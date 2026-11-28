@@ -82,3 +82,77 @@ Putting a domain behind Cloudflare does not make your origin IP secret. Automate
 - **DNS-only subdomains**: If another subdomain on the same VPS (such as a development, staging, or direct-SSH subdomain) has Cloudflare's proxy turned off, looking up that subdomain returns your real VPS IP.
 
 Once a scanner connects to your IP directly, Cloudflare is no longer in the loop. Its caching, rate limits, bot management, and web application firewall never see those packets.
+
+### How to check if your server is exposed
+
+Inside Nginx, if your site configuration is the only active file in `/etc/nginx/sites-enabled/`, Nginx treats it as the default destination for every incoming request on ports `80` and `443`. When a bot connects straight to your IP address, Nginx accepts the connection and writes it straight into your site access log.
+
+To see why Nginx was receiving direct-IP traffic, I checked the active firewall rules on my VPS.
+
+```bash
+sudo ufw status
+```
+
+```output
+Status: active
+
+To                         Action      From
+--                         ------      ----
+Nginx Full                 ALLOW       Anywhere
+OpenSSH                    ALLOW       Anywhere
+22/tcp                     ALLOW       Anywhere
+Nginx Full (v6)            ALLOW       Anywhere (v6)
+OpenSSH (v6)               ALLOW       Anywhere (v6)
+22/tcp (v6)                ALLOW       Anywhere (v6)
+```
+
+With `Nginx Full` allowing both IPv4 and IPv6 connections from `Anywhere`, nothing stopped bots from hammering the server directly. To see what those requests looked like, I grouped and counted the most frequent entries in my Nginx access log.
+
+```bash
+sudo awk '{print $7, $9}' /var/log/nginx/<your_domain>.com-access.log | sort | uniq -c | sort -rn | head -n 5
+```
+
+```output
+  11633 400 "-"
+    800 /api/health 200
+    215 / 200
+     69 /api/articles/recommendations 200
+     38 /_profiler/phpinfo 200
+```
+
+That command links five tools together with `|` and passes each step's output to the next from left to right:
+
+- **`awk '{print $7, $9}'`**: Splits each log line on spaces and extracts only the seventh field (the request path) and the ninth field (the HTTP status code).
+- **`sort`**: Orders matching lines next to one another so duplicate requests can be counted cleanly.
+- **`uniq -c`**: Collapses consecutive identical lines and places the total occurrence count before each one.
+- **`sort -rn`**: Sorts those grouped counts numerically (`-n`) in reverse order (`-r`) so the biggest spikes appear first.
+- **`head -n 5`**: Prints only the top five results instead of flooding your terminal with every page on the site.
+
+Out of 16,388 entries logged up to that point on November 21, 11,633 lines were `400 "-"` entries. Checking the client IP addresses confirmed that nearly all of those probes came from a single external subnet (`185.177.72.0/24`) hitting the server directly.
+
+The first line prints `400 "-"` instead of a URL path and status code because malformed probes break the space-separated layout that `awk` expects. Compare a normal Nginx access log entry against a scanner probe:
+
+```output
+Normal:  172.70.10.5 - - [21/Nov/2026:10:15:02 +0000] "GET /api/health HTTP/2.0" 200 124 "-" "Mozilla/5.0"
+Scanner: 185.177.72.5 - - [21/Nov/2026:10:15:03 +0000] "-" 400 157 "-" "-"
+```
+
+On the normal line, `"GET /api/health HTTP/2.0"` spans three space-separated tokens, so `$7` is `/api/health` and `$9` is `200`. When a scanner connects on port `80` or `443` and sends invalid bytes or mismatched TLS probes without a valid HTTP request line, Nginx logs `"-"` as a single token instead of three. That shifts the status code `400` into `$7` and the empty referer `"-"` into `$9`.
+
+::: info Verifying whether your server is exposed
+You can test whether your own VPS accepts direct web connections from outside Cloudflare in two steps.
+
+First, run this command on your VPS to see whether ports `80` and `443` are open to `Anywhere`:
+
+```bash
+sudo ufw status
+```
+
+Second, from your local laptop or another machine outside your server, try requesting your VPS public IP directly with a short timeout:
+
+```bash
+curl -I --connect-timeout 5 http://<your_vps_ip>
+```
+
+If `curl` prints an HTTP response (such as `301 Moved Permanently` or `200 OK`) instead of timing out, your server is reachable directly by IP and traffic can bypass Cloudflare.
+:::
