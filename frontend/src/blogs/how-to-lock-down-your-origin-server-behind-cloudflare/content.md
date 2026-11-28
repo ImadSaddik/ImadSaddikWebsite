@@ -59,3 +59,16 @@ Before following along, make sure you have:
 If you manage your infrastructure through cloud security groups, automation tools, or an orchestrator like Kubernetes, you can apply the exact same Cloudflare IP allowlist and `404` rules in your own firewall and ingress layer.
 :::
 
+## Why Cloudflare does not hide your server
+
+Enabling Cloudflare's proxy changes where your domain name resolves, not whether your VPS accepts direct-IP traffic. Knowing how direct requests reach Nginx and how to verify them in your logs lets you confirm whether your server is exposed before changing any firewall rule.
+
+### Domain routing versus direct IP access
+
+When you connect your domain to Cloudflare and enable its proxy, DNS queries for `<your_domain>.com` return Cloudflare edge IP addresses instead of your VPS IP. Normal browsers, search engines, and legitimate crawlers connect using that domain name, so their traffic flows through Cloudflare first.
+
+Your VPS, however, still keeps its own public IPv4 and IPv6 addresses on the internet. Cloudflare does not sit as a physical wire in front of your server. It acts as a reverse proxy that only handles traffic arriving through your domain name. If your firewall leaves ports `80` and `443` open to everyone, any client that connects straight to `<your_vps_ip>` bypasses Cloudflare and reaches Nginx directly.
+
+::: image ./3_cloudflare_vs_direct_ip.svg "Diagram showing normal visitor traffic flowing through Cloudflare versus scanner bots connecting directly to the VPS IP address."
+Normal visitors reach your server through Cloudflare via your domain name, while scanners targeting your public IP skip Cloudflare completely.
+:::
