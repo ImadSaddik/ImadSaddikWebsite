@@ -45,3 +45,17 @@ Automated scanners found my VPS IP address and sent thousands of malformed reque
 When bots looked for missing configuration files or framework paths through Nginx, parts of my configuration returned HTTP `200 OK` responses instead of `404 Not Found`. Seeing a `200` status convinced those bots they had found real endpoints, so they kept hammering the server.
 
 In this guide, you will learn why placing Cloudflare in front of a VPS does not hide your server from direct-IP traffic, how to restrict ports 80 and 443 in UFW to Cloudflare IP ranges manually and with a reusable script, and how to configure Nginx to return real `404` responses for missing files without breaking your asset caching.
+
+::: info Before you start
+This guide assumes you already have a live setup running behind Cloudflare and want to lock it down. Wherever you see text inside angle brackets like `<your_domain>.com` or `<your_vps_ip>`, replace the placeholder with your real value and remove the brackets before running any command.
+
+Before following along, make sure you have:
+
+- A custom domain already connected to and proxied through **Cloudflare**
+- Administrative access to your origin firewall (the commands here use **UFW** over **SSH** with `sudo` on Linux)
+- Access to your web server configuration and logs (the examples here configure **Nginx**)
+- Basic familiarity with terminal commands and editing server configuration files
+
+If you manage your infrastructure through cloud security groups, automation tools, or an orchestrator like Kubernetes, you can apply the exact same Cloudflare IP allowlist and `404` rules in your own firewall and ingress layer.
+:::
+
