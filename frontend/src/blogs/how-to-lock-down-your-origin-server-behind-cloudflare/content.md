@@ -9,11 +9,11 @@ tags: ["Security", "Cloudflare", "Nginx", "UFW", "Linux"]
 
 When I first deployed my personal website, everything lived on a single VPS hosted in Germany. Visitors close to Europe got fast load times, while people visiting from distant regions like the United States, Canada, or China waited seconds for pages to load.
 
-To solve that latency problem, I placed Cloudflare in front of my VPS as a Content Delivery Network (CDN). Once DNS propagation finished, I assumed every request hitting my server had to pass through Cloudflare first.
+To solve that latency problem, I placed Cloudflare in front of my VPS as a [Content Delivery Network](https://www.cloudflare.com/learning/cdn/what-is-a-cdn/) (CDN). Once DNS propagation finished, I assumed every request hitting my server had to pass through Cloudflare first.
 
 I inspect my server traffic through [GoAccess](https://goaccess.io/), which parses the raw Nginx access logs into a visual dashboard. On a normal day, the numbers follow a steady rhythm of around 420 to 550 unique visitors and 2,500 to 3,500 hits, roughly a 6-to-1 ratio as browsers load HTML, stylesheets, scripts, and images.
 
-Over the past month, however, a few days stood out. On November 4, hits jumped to 15,173 while unique visitors stayed at 504. Two weeks later, hits surged again to 14,570 on November 20 and 19,643 on November 21, even though unique visitors hovered around 470. Seeing a 42-to-1 ratio made me pause and ask whether someone was trying to DDoS the server or whether automated bots were hammering my pages.
+Over the past month, however, a few days stood out. On November 4, hits jumped to 15,173 while unique visitors stayed at 504. Two weeks later, hits surged again to 14,570 on November 20 and 19,643 on November 21, even though unique visitors hovered around 470. Seeing a 42-to-1 ratio made me pause and ask whether someone was trying to [DDoS](https://www.cloudflare.com/learning/ddos/what-is-a-ddos-attack/) the server or whether automated bots were hammering my pages.
 
 ::: image ./1_goaccess_traffic_spikes.svg "Chart of daily Nginx hits versus unique visitors over 30 days showing massive spikes on November 4, 20, and 21."
 Daily Nginx hits compared to unique visitors over 30 days. Hits jumped above 14,000 on November 4, 20, and 21 while unique visitors stayed steady around 470 to 500.
