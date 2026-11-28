@@ -19,17 +19,23 @@ Over the past month, however, a few days stood out. On November 4, hits jumped t
 Daily Nginx hits compared to unique visitors over 30 days. Hits jumped above 14,000 on November 4, 20, and 21 while unique visitors stayed steady around 470 to 500.
 :::
 
-To see where those extra requests came from, I compared my GoAccess numbers against Cloudflare's analytics for the same 30 days. When a CDN sits in front of your server, traffic splits into two paths.
+To see where those extra requests came from, I compared my GoAccess numbers against Cloudflare's analytics for the same 30 days. When a CDN sits in front of your server, incoming traffic splits into two paths.
 
-- **Requests for cached assets**, like images, stylesheets, and bundled scripts, stop at Cloudflare's edge servers and never reach your VPS.
-- **Requests for dynamic endpoints**, uncached pages, or missing URLs cannot be served from cache, so Cloudflare forwards them to Nginx.
+- **Cached requests** serve static files like bundled JavaScript, stylesheets, and images directly from Cloudflare's edge servers and never reach your VPS.
+- **Uncached requests** (`total requests - cached requests`) cover dynamic API calls, uncached pages, and missing URLs that Cloudflare forwards to Nginx, minus any traffic Cloudflare blocks at the edge.
 
-Because Nginx also skips logging certain static files, your server logs should record roughly the same number of requests as Cloudflare's uncached count or fewer.
+Because Nginx also skips logging certain static files with `access_log off`, your origin logs follow a clear rule when every request passes through Cloudflare.
 
-On November 4, 20, and 21, however, the numbers did not match. Cloudflare forwarded only 3,150 uncached requests on November 4, 3,650 on November 20, and 6,200 on November 21. On those exact days, Nginx recorded 15,173, 14,570, and 19,643 hits. Over 10,000 requests per day were reaching my server directly without passing through Cloudflare.
+$$
+\text{Nginx logged hits} \le \text{Cloudflare uncached requests}
+$$
+
+On normal days in the chart below, that rule holds. For example, on October 23 Cloudflare forwarded 4,570 uncached requests and Nginx logged 3,795 hits. Even on November 11, when a bot burst pushed Cloudflare uncached traffic to 11,500 requests, Nginx logged only 4,907 because Cloudflare and Nginx filtering absorbed the rest.
+
+On November 4, 20, and 21, however, that rule broke. Cloudflare forwarded only 3,150 uncached requests on November 4, 3,650 on November 20, and 6,200 on November 21, while Nginx recorded 15,173, 14,570, and 19,643 hits on those same days. Whenever Nginx logs exceed Cloudflare's uncached count, the difference comes from traffic hitting your server directly without passing through Cloudflare.
 
 ::: image ./2_cloudflare_vs_nginx_hits.svg "Comparison between Cloudflare uncached requests forwarded to the origin and total requests logged by Nginx over 30 days."
-Cloudflare forwarded far fewer uncached requests on November 4, 20, and 21 than Nginx logged, showing that thousands of requests bypassed the CDN.
+Cloudflare forwarded far fewer uncached requests on November 4, 20, and 21 than Nginx logged. Thousands of requests bypassed the CDN.
 :::
 
 Two separate issues caused this noise.
