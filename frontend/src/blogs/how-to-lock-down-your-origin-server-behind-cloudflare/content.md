@@ -72,3 +72,13 @@ Your VPS, however, still keeps its own public IPv4 and IPv6 addresses on the int
 ::: image ./3_cloudflare_vs_direct_ip.svg "Diagram showing normal visitor traffic flowing through Cloudflare versus scanner bots connecting directly to the VPS IP address."
 Normal visitors reach your server through Cloudflare via your domain name, while scanners targeting your public IP skip Cloudflare completely.
 :::
+
+### How scanners find your server IP
+
+Putting a domain behind Cloudflare does not make your origin IP secret. Automated scanners discover your VPS IP in several reliable ways:
+
+- **Internet-wide port scans**: Automated tools continuously sweep every IPv4 address on ports `80` and `443` looking for listening web servers.
+- **Historical DNS records**: Security databases record which IP address a domain pointed to before you switched nameservers to Cloudflare.
+- **DNS-only subdomains**: If another subdomain on the same VPS (such as a development, staging, or direct-SSH subdomain) has Cloudflare's proxy turned off, looking up that subdomain returns your real VPS IP.
+
+Once a scanner connects to your IP directly, Cloudflare is no longer in the loop. Its caching, rate limits, bot management, and web application firewall never see those packets.
