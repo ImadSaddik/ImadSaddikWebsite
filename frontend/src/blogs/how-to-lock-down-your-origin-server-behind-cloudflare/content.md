@@ -558,3 +558,25 @@ curl -sI https://<your_domain>.com/assets/<your_bundle_file> | grep -i cache-con
 ```
 
 If `location ^~ /assets/` took precedence over the generic regex rule as intended, the response prints `public, max-age=31536000, immutable`.
+
+### Checking the traffic drop in production
+
+After deploying the firewall and Nginx changes on November 22 and running those `curl` checks, I monitored the server for a full week and compared my GoAccess logs against Cloudflare's uncached analytics.
+
+Over the three days before updating the configuration (`November 19` to `November 21`), Nginx logged `8,540`, `14,570`, and `19,643` hits while Cloudflare forwarded only `4,140`, `3,650`, and `6,200` uncached requests.
+
+Across the seven full days after the update (`November 22` to `November 28`), Cloudflare forwarded between `2,490` and `5,250` uncached requests per day, while Nginx hits stayed between `1,702` and `2,427`. Every day stayed under Cloudflare's uncached count.
+
+::: image ./4_after_lockdown_comparison.svg "Bar chart comparing Cloudflare uncached requests to Nginx logged hits from November 15 to November 28, showing direct-IP spikes disappearing on November 22."
+Daily Cloudflare uncached requests compared to Nginx logged hits before and after deploying the fix on November 22. After updating the firewall and Nginx rules, Nginx logged hits stayed below Cloudflare uncached requests every single day.
+:::
+
+Between November 22 and November 29, the total count of `400 Bad Request` entries in GoAccess did not change. Both that flat count and the `curl` timeouts on ports `80` and `443` confirm that UFW stops direct-IP connections before they reach Nginx rather than a bot stopping on its own.
+
+Bots did not stop scanning the domain, either. On November 26, unique visitors stayed at `360` while Cloudflare uncached traffic climbed to `5,250` requests. Nginx logged only `2,098` hits that day because the updated scanner rules returned `404` and skipped writing noise to the access log. Meanwhile, on November 24, unique visitors grew to `580` (higher than during the November 20 and November 21 spikes), yet Nginx logged only `2,077` hits.
+
+Going forward, watching both bars alongside GoAccess unique visitors tells you what any future traffic change means. When unique visitors and Nginx hits rise together at a steady ratio (around `4:1` to `6:1`), your site is getting more real visitors.
+
+If Nginx hits jump while unique visitors stay flat, check whether Nginx hits remain at or below Cloudflare uncached requests. When that rule holds, bots are hitting valid pages or dynamic API routes through Cloudflare, which still inflates your server hits. To handle those crawlers, look into Cloudflare's Web Application Firewall (WAF) and rate limiting rules at the edge.
+
+Only if Nginx hits exceed Cloudflare uncached requests again do you know that direct-IP traffic has started bypassing the firewall.
