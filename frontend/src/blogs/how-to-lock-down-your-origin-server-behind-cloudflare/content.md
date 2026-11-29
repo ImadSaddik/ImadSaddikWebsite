@@ -9,7 +9,7 @@ tags: ["Security", "Cloudflare", "Nginx", "UFW", "Linux"]
 
 When I first deployed my personal website, everything lived on a single VPS hosted in Germany. Visitors close to Europe got fast load times, while people visiting from distant regions like the United States, Canada, or China waited seconds for pages to load.
 
-To solve that latency problem, I placed Cloudflare in front of my VPS as a [Content Delivery Network](https://www.cloudflare.com/learning/cdn/what-is-a-cdn/) (CDN). Once DNS propagation finished, I assumed every request hitting my server had to pass through Cloudflare first.
+To solve that latency problem, I placed Cloudflare in front of my VPS as a [Content Delivery Network](https://www.cloudflare.com/learning/cdn/what-is-a-cdn/) (CDN). Once DNS propagation finished, I assumed that every request hitting my server had to pass through Cloudflare first.
 
 I inspect my server traffic through [GoAccess](https://goaccess.io/), which parses the raw Nginx access logs into a visual dashboard. On a normal day, the numbers follow a steady rhythm of around 420 to 550 unique visitors and 2,500 to 3,500 hits, roughly a 6-to-1 ratio as browsers load HTML, stylesheets, scripts, and images.
 
@@ -42,7 +42,7 @@ After inspecting the server logs, I found two separate issues causing this noise
 
 Automated scanners found my VPS IP address and sent thousands of malformed requests straight to ports 80 and 443 because my firewall still accepted web traffic from anywhere on the internet.
 
-When bots looked for missing configuration files or framework paths through Nginx, parts of my configuration returned HTTP `200 OK` responses instead of `404 Not Found`. Seeing a `200` status convinced those bots they had found real endpoints, so they kept hammering the server.
+When bots looked for missing configuration files or framework paths through Nginx, parts of my configuration returned HTTP `200 OK` responses instead of `404 Not Found`. Seeing a `200` status convinced those bots that they had found real endpoints, so they kept hammering the server.
 
 In this guide, you will learn why placing Cloudflare in front of a VPS does not hide your server from direct-IP traffic, how to restrict ports 80 and 443 in UFW to Cloudflare IP ranges manually and with a reusable script, and how to configure Nginx to return real `404` responses for missing files without breaking your asset caching.
 
@@ -123,9 +123,9 @@ sudo awk '{print $7, $9}' /var/log/nginx/<your_domain>.com-access.log | sort | u
 That command links five tools together with `|` and passes each step's output to the next from left to right:
 
 - **`awk '{print $7, $9}'`**: Splits each log line on spaces and extracts only the seventh field (the request path) and the ninth field (the HTTP status code).
-- **`sort`**: Orders matching lines next to one another so duplicate requests can be counted cleanly.
+- **`sort`**: Orders matching lines next to one another so that duplicate requests can be counted cleanly.
 - **`uniq -c`**: Collapses consecutive identical lines and places the total occurrence count before each one.
-- **`sort -rn`**: Sorts those grouped counts numerically (`-n`) in reverse order (`-r`) so the biggest spikes appear first.
+- **`sort -rn`**: Sorts those grouped counts numerically (`-n`) in reverse order (`-r`) so that the biggest spikes appear first.
 - **`head -n 5`**: Prints only the top five results instead of flooding your terminal with every page on the site.
 
 Out of 16,388 entries logged up to that point on November 21, 11,633 lines were `400 "-"` entries. Checking the client IP addresses confirmed that nearly all of those probes came from a single external subnet (`185.177.72.0/24`) hitting the server directly.
@@ -163,7 +163,7 @@ Once you confirm that your VPS accepts direct traffic, the fix happens at the fi
 
 ### Allowing Cloudflare IP ranges manually
 
-Before adding any new firewall rules, confirm that your server still has an active SSH rule in UFW so you never lock yourself out of your terminal session.
+Before adding any new firewall rules, confirm that your server still has an active SSH rule in UFW so that you never lock yourself out of your terminal session.
 
 ```bash
 sudo ufw status
@@ -219,7 +219,7 @@ Cloudflare maintains 22 CIDR blocks across both IP versions (15 IPv4 ranges and 
 
 ### Grouping the rules into a safe script
 
-Instead of typing all 22 `ufw` commands manually, I grouped those steps into a reusable Bash script called `sync_cloudflare_ufw.sh`. The script runs in dry-run mode by default so you can preview every rule change before modifying your firewall.
+Instead of typing all 22 `ufw` commands manually, I grouped those steps into a reusable Bash script called `sync_cloudflare_ufw.sh`. The script runs in dry-run mode by default so that you can preview every rule change before modifying your firewall.
 
 ```bash
 #!/usr/bin/env bash
@@ -323,7 +323,7 @@ if [ "$APPLY" = true ] && [ "$EUID" -ne 0 ]; then
 fi
 ```
 
-`set -euo pipefail` stops execution if any command fails (`-e`), if an undefined variable appears (`-u`), or if any stage inside a pipe returns an error (`-o pipefail`). Without that safeguard, a network hiccup during `curl` could leave the IP lists empty and let the rest of the script proceed. Checking `$EUID` (where `0` means `root`) ensures `--apply` exits right away when you forget `sudo` while dry runs continue to work as a normal user.
+`set -euo pipefail` stops execution if any command fails (`-e`), if an undefined variable appears (`-u`), or if any stage inside a pipe returns an error (`-o pipefail`). Without that safeguard, a network hiccup during `curl` could leave the IP lists empty and let the rest of the script proceed. Checking `$EUID` (where `0` means `root`) ensures that `--apply` exits right away when you forget `sudo` while dry runs continue to work as a normal user.
 
 Next, `fetch_cidrs` downloads and validates each Cloudflare IP list before it ever touches `ufw`:
 
@@ -340,7 +340,7 @@ fetch_cidrs() {
 }
 ```
 
-Passing `-fsSL` tells `curl` to follow redirects and fail immediately on HTTP errors rather than silently saving an HTML error page into `$output`. Checking `-z "$output"` aborts on an empty response, and `grep -E '^[0-9a-fA-F.:]+/[0-9]+$'` filters the output so only valid IPv4 or IPv6 CIDR patterns pass through.
+Passing `-fsSL` tells `curl` to follow redirects and fail immediately on HTTP errors rather than silently saving an HTML error page into `$output`. Checking `-z "$output"` aborts on an empty response, and `grep -E '^[0-9a-fA-F.:]+/[0-9]+$'` filters the output so that only valid IPv4 or IPv6 CIDR patterns pass through.
 
 Before modifying any rules under `--apply`, the script checks that SSH access is allowed:
 
@@ -353,7 +353,7 @@ if [ "$APPLY" = true ]; then
 fi
 ```
 
-If `ufw status` does not list an active `ALLOW` rule for `OpenSSH` or `22/tcp`, the script aborts so you do not lose remote access mid-run. If you configured SSH on a custom port instead of `22`, update that regular expression to match your port before running `--apply`.
+If `ufw status` does not list an active `ALLOW` rule for `OpenSSH` or `22/tcp`, the script aborts so that you do not lose remote access mid-run. If you configured SSH on a custom port instead of `22`, update that regular expression to match your port before running `--apply`.
 
 Finally, the two loops apply the rules in the safe order shown earlier:
 
@@ -375,11 +375,11 @@ if [ "$PRUNE_ANYWHERE" = true ]; then
 fi
 ```
 
-Every Cloudflare CIDR range is added first, and `--prune-anywhere` removes `Nginx Full` afterward so live visitors are never disconnected during the transition.
+Every Cloudflare CIDR range is added first, and `--prune-anywhere` removes `Nginx Full` afterward so that live visitors are never disconnected during the transition.
 
 Adding `|| true` on `ufw delete allow "Nginx Full"` keeps future runs safe under `set -e`. Once `Nginx Full` is already deleted, `ufw delete` exits with a failure code because the rule no longer exists, and `|| true` lets the script reload UFW cleanly when you re-run it later to sync updated Cloudflare ranges.
 
-Save `sync_cloudflare_ufw.sh` in a root-owned directory such as `/usr/local/sbin`. Set `root:root` ownership and `755` permissions so only `root` can modify the file, then run a dry run before you apply the changes.
+Save `sync_cloudflare_ufw.sh` in a root-owned directory such as `/usr/local/sbin`. Set `root:root` ownership and `755` permissions so that only `root` can modify the file, then run a dry run before you apply the changes.
 
 ```bash
 sudo chown root:root <path_to_script>/sync_cloudflare_ufw.sh
@@ -388,7 +388,7 @@ sudo chmod 755 <path_to_script>/sync_cloudflare_ufw.sh
 sudo <path_to_script>/sync_cloudflare_ufw.sh --apply --prune-anywhere
 ```
 
-Cloudflare updates its IP lists rarely, and months or years can pass between changes. Even so, missing a newly added range means visitors routed through those new edge servers will time out at your firewall. To keep the rules updated automatically without maintaining a custom `sudo` rule in `visudo`, open root's crontab with `sudo crontab -e` so the job runs directly as `root`.
+Cloudflare updates its IP lists rarely, and months or years can pass between changes. Even so, missing a newly added range means visitors routed through those new edge servers will time out at your firewall. To keep the rules updated automatically without maintaining a custom `sudo` rule in `visudo`, open root's crontab with `sudo crontab -e` so that the job runs directly as `root`.
 
 ```bash
 sudo crontab -e
