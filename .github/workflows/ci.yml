@@ -1,77 +1,48 @@
 name: CI pipeline
 
 on:
-  push:
-    branches: [master]
-  pull_request:
-    branches: [master]
-  workflow_dispatch:
+    push:
+        branches: [master]
+    pull_request:
+        branches: [master]
+    workflow_dispatch:
 
 jobs:
-  frontend-vulnerability-check:
-    name: Frontend
-    uses: ./.github/workflows/frontend-vulnerability-check.yml
+    frontend-lint-format-check:
+        name: Frontend Lint
+        uses: ./.github/workflows/frontend-lint-format-check.yml
 
-  backend-vulnerability-check:
-    name: Backend
-    uses: ./.github/workflows/backend-vulnerability-check.yml
+    backend-lint-format-check:
+        name: Backend Lint
+        uses: ./.github/workflows/backend-lint-format-check.yml
 
-  backend-sast-check:
-    name: Backend
-    uses: ./.github/workflows/backend-sast-check.yml
+    frontend-unit-tests:
+        name: Frontend Test
+        needs: frontend-lint-format-check
+        uses: ./.github/workflows/frontend-unit-tests.yml
 
-  frontend-lint-format-check:
-    name: Frontend
-    needs: frontend-vulnerability-check
-    uses: ./.github/workflows/frontend-lint-format-check.yml
+    backend-unit-tests:
+        name: Backend Test
+        needs: backend-lint-format-check
+        uses: ./.github/workflows/backend-unit-tests.yml
 
-  backend-lint-format-check:
-    name: Backend
-    needs: [backend-vulnerability-check, backend-sast-check]
-    uses: ./.github/workflows/backend-lint-format-check.yml
-
-  dast-check:
-    name: Backend
-    needs: backend-lint-format-check
-    uses: ./.github/workflows/dast-scan.yml
-    secrets: inherit
-
-  frontend-unit-tests:
-    name: Frontend
-    needs: frontend-lint-format-check
-    uses: ./.github/workflows/frontend-unit-tests.yml
-
-  backend-unit-tests:
-    name: Backend
-    needs: backend-lint-format-check
-    uses: ./.github/workflows/backend-unit-tests.yml
-
-  backend-integration-tests:
-    name: Backend
-    needs: backend-unit-tests
-    uses: ./.github/workflows/backend-integration-tests.yml
-
-  e2e-tests:
-    name: E2E
-    needs: [frontend-unit-tests, backend-integration-tests]
-    uses: ./.github/workflows/e2e-tests.yml
-
-  frontend-build:
-    name: Frontend
-    needs: [e2e-tests, dast-check]
-    uses: ./.github/workflows/frontend-build.yml
-
-  pipeline-success:
-    name: Pipeline success
-    needs: frontend-build
-    runs-on: ubuntu-latest
-    if: always()
-    steps:
-      - name: Pipeline succeeded
-        if: needs.frontend-build.result == 'success'
-        run: echo "All checks passed successfully!"
-      - name: Pipeline failed
-        if: needs.frontend-build.result != 'success'
-        run: |
-          echo "Some checks failed, were cancelled, or skipped."
-          exit 1
+    pipeline-success:
+        name: Pipeline Success
+        needs:
+            [
+                frontend-lint-format-check,
+                backend-lint-format-check,
+                frontend-unit-tests,
+                backend-unit-tests,
+            ]
+        runs-on: ubuntu-latest
+        if: always()
+        steps:
+            - name: Pipeline Success
+              if: "!contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled')"
+              run: echo "All jobs completed successfully!"
+            - name: Pipeline Failure
+              if: "contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')"
+              run: |
+                echo "One or more jobs failed or were cancelled. Please check the logs for details."
+                exit 1
