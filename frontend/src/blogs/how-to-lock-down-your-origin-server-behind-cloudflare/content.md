@@ -1,8 +1,8 @@
 ---
 title: "How to stop bots from bypassing Cloudflare and hitting your server directly"
 subtitle: "Lock down your VPS firewall to Cloudflare IP ranges and fix the Nginx soft-404 responses that keep scanners coming back."
-date: "November 22, 2026"
-tags: ["Security", "Cloudflare", "Nginx", "UFW", "Linux"]
+date: "November 29, 2026"
+tags: ["Security", "Cloudflare", "Nginx", "UFW", "Linux", "Firewall"]
 ---
 
 ## Introduction
