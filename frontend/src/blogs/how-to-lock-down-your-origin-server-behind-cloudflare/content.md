@@ -488,3 +488,26 @@ location ^~ /assets/ {
 With `location ^~ /assets/`, Nginx matches `/assets/` in Tier 2 and never runs the generic `.js` and `.css` regex rule against your hashed bundles. Adding `try_files $uri =404;` and `log_not_found off;` inside this block also ensures that missing requests under `/assets/` return a real `404` without filling `error.log`.
 
 If your framework places hashed bundles under a different folder (such as `/_next/static/` or `/static/`), add `^~` to that location prefix instead.
+
+### Dropping unknown hostnames on port 80
+
+Add a fallback `default_server` block at the bottom of your Nginx configuration on port `80` to drop plain HTTP requests with an unknown `Host` header (or direct requests to your server IP if you ever pause UFW rules temporarily).
+
+```nginx
+server {
+    listen 80 default_server;
+    server_name _;
+    access_log off;
+    return 444;
+}
+```
+
+Setting `listen 80 default_server;` with `server_name _;` routes any port-`80` request that does not match your real `server_name` into this fallback block. Nginx's `444` status closes the connection right away without sending a response body or headers, and `access_log off;` prevents those dropped probes from cluttering your logs.
+
+This block complements UFW rather than replacing it, because UFW blocks unwanted traffic before packets ever reach Nginx.
+
+Once you update your Nginx configuration, validate the syntax before reloading the service so that a typo does not take your site offline.
+
+```bash
+sudo nginx -t && sudo systemctl reload nginx
+```
