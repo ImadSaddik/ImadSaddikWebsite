@@ -216,3 +216,205 @@ OpenSSH (v6)               ALLOW       Anywhere (v6)
 ```
 
 Cloudflare maintains 22 CIDR blocks across both IP versions (15 IPv4 ranges and 7 IPv6 ranges) and periodically updates those lists, so running every command by hand becomes tedious and error-prone.
+
+### Grouping the rules into a safe script
+
+Instead of typing all 22 `ufw` commands manually, I grouped those steps into a reusable Bash script called `sync_cloudflare_ufw.sh`. The script runs in dry-run mode by default so you can preview every rule change before modifying your firewall.
+
+```bash
+#!/usr/bin/env bash
+set -euo pipefail
+
+APPLY=false
+PRUNE_ANYWHERE=false
+
+for arg in "$@"; do
+  case "$arg" in
+    --apply)
+      APPLY=true
+      ;;
+    --prune-anywhere)
+      PRUNE_ANYWHERE=true
+      ;;
+    -h|--help)
+      cat <<'EOF'
+Usage: sync_cloudflare_ufw.sh [--apply] [--prune-anywhere]
+
+Restricts ports 80 and 443 in UFW to official Cloudflare IPv4 and IPv6 ranges.
+Runs in dry-run mode by default unless --apply is passed.
+
+Options:
+  --apply           Apply the UFW rules (requires root).
+  --prune-anywhere  Remove broad "Nginx Full" ALLOW Anywhere rules after adding Cloudflare CIDRs.
+EOF
+      exit 0
+      ;;
+    *)
+      echo "Unknown option: $arg" >&2
+      exit 1
+      ;;
+  esac
+done
+
+if [ "$APPLY" = true ] && [ "$EUID" -ne 0 ]; then
+  echo "Error: --apply must be run as root (for example with sudo)." >&2
+  exit 1
+fi
+
+fetch_cidrs() {
+  local url="$1"
+  local output
+  output=$(curl -fsSL "$url")
+  if [ -z "$output" ]; then
+    echo "Error: received empty CIDR list from $url" >&2
+    exit 1
+  fi
+  printf '%s\n' "$output" | grep -E '^[0-9a-fA-F.:]+/[0-9]+$'
+}
+
+IPV4_CIDRS=$(fetch_cidrs "https://www.cloudflare.com/ips-v4")
+IPV6_CIDRS=$(fetch_cidrs "https://www.cloudflare.com/ips-v6")
+
+if [ -z "$IPV4_CIDRS" ] || [ -z "$IPV6_CIDRS" ]; then
+  echo "Error: failed to parse Cloudflare IPv4 or IPv6 CIDR ranges." >&2
+  exit 1
+fi
+
+if [ "$APPLY" = true ]; then
+  if ! ufw status | grep -qE '(OpenSSH|22/tcp)[[:space:]]+ALLOW'; then
+    echo "Error: no active SSH allow rule found in UFW. Refusing to modify firewall rules." >&2
+    exit 1
+  fi
+fi
+
+for cidr in $IPV4_CIDRS $IPV6_CIDRS; do
+  if [ "$APPLY" = true ]; then
+    ufw allow proto tcp from "$cidr" to any port 80,443 comment "Cloudflare" >/dev/null
+  else
+    echo "[dry-run] ufw allow proto tcp from $cidr to any port 80,443 comment 'Cloudflare'"
+  fi
+done
+
+if [ "$PRUNE_ANYWHERE" = true ]; then
+  if [ "$APPLY" = true ]; then
+    ufw delete allow "Nginx Full" || true
+  else
+    echo "[dry-run] ufw delete allow 'Nginx Full'"
+  fi
+fi
+
+if [ "$APPLY" = true ]; then
+  ufw reload >/dev/null
+  echo "Applied Cloudflare UFW rules for ports 80 and 443."
+  ufw status numbered
+else
+  echo "Dry run complete. Re-run with --apply (and optionally --prune-anywhere) as root to update UFW."
+fi
+```
+
+Starting at the top, `set -euo pipefail` paired with the root check prevents half-finished firewall changes:
+
+```bash
+set -euo pipefail
+
+if [ "$APPLY" = true ] && [ "$EUID" -ne 0 ]; then
+  echo "Error: --apply must be run as root (for example with sudo)." >&2
+  exit 1
+fi
+```
+
+`set -euo pipefail` stops execution if any command fails (`-e`), if an undefined variable appears (`-u`), or if any stage inside a pipe returns an error (`-o pipefail`). Without that safeguard, a network hiccup during `curl` could leave the IP lists empty and let the rest of the script proceed. Checking `$EUID` (where `0` means `root`) ensures `--apply` exits right away when you forget `sudo` while dry runs continue to work as a normal user.
+
+Next, `fetch_cidrs` downloads and validates each Cloudflare IP list before it ever touches `ufw`:
+
+```bash
+fetch_cidrs() {
+  local url="$1"
+  local output
+  output=$(curl -fsSL "$url")
+  if [ -z "$output" ]; then
+    echo "Error: received empty CIDR list from $url" >&2
+    exit 1
+  fi
+  printf '%s\n' "$output" | grep -E '^[0-9a-fA-F.:]+/[0-9]+$'
+}
+```
+
+Passing `-fsSL` tells `curl` to follow redirects and fail immediately on HTTP errors rather than silently saving an HTML error page into `$output`. Checking `-z "$output"` aborts on an empty response, and `grep -E '^[0-9a-fA-F.:]+/[0-9]+$'` filters the output so only valid IPv4 or IPv6 CIDR patterns pass through.
+
+Before modifying any rules under `--apply`, the script checks that SSH access is allowed:
+
+```bash
+if [ "$APPLY" = true ]; then
+  if ! ufw status | grep -qE '(OpenSSH|22/tcp)[[:space:]]+ALLOW'; then
+    echo "Error: no active SSH allow rule found in UFW. Refusing to modify firewall rules." >&2
+    exit 1
+  fi
+fi
+```
+
+If `ufw status` does not list an active `ALLOW` rule for `OpenSSH` or `22/tcp`, the script aborts so you do not lose remote access mid-run. If you configured SSH on a custom port instead of `22`, update that regular expression to match your port before running `--apply`.
+
+Finally, the two loops apply the rules in the safe order shown earlier:
+
+```bash
+for cidr in $IPV4_CIDRS $IPV6_CIDRS; do
+  if [ "$APPLY" = true ]; then
+    ufw allow proto tcp from "$cidr" to any port 80,443 comment "Cloudflare" >/dev/null
+  else
+    echo "[dry-run] ufw allow proto tcp from $cidr to any port 80,443 comment 'Cloudflare'"
+  fi
+done
+
+if [ "$PRUNE_ANYWHERE" = true ]; then
+  if [ "$APPLY" = true ]; then
+    ufw delete allow "Nginx Full" || true
+  else
+    echo "[dry-run] ufw delete allow 'Nginx Full'"
+  fi
+fi
+```
+
+Every Cloudflare CIDR range is added first, and `--prune-anywhere` removes `Nginx Full` afterward so live visitors are never disconnected during the transition.
+
+Adding `|| true` on `ufw delete allow "Nginx Full"` keeps future runs safe under `set -e`. Once `Nginx Full` is already deleted, `ufw delete` exits with a failure code because the rule no longer exists, and `|| true` lets the script reload UFW cleanly when you re-run it later to sync updated Cloudflare ranges.
+
+Save `sync_cloudflare_ufw.sh` in a root-owned directory such as `/usr/local/sbin`. Set `root:root` ownership and `755` permissions so only `root` can modify the file, then run a dry run before you apply the changes.
+
+```bash
+sudo chown root:root <path_to_script>/sync_cloudflare_ufw.sh
+sudo chmod 755 <path_to_script>/sync_cloudflare_ufw.sh
+<path_to_script>/sync_cloudflare_ufw.sh --prune-anywhere
+sudo <path_to_script>/sync_cloudflare_ufw.sh --apply --prune-anywhere
+```
+
+Cloudflare updates its IP lists rarely, and months or years can pass between changes. Even so, missing a newly added range means visitors routed through those new edge servers will time out at your firewall. To keep the rules updated automatically without maintaining a custom `sudo` rule in `visudo`, open root's crontab with `sudo crontab -e` so the job runs directly as `root`.
+
+```bash
+sudo crontab -e
+```
+
+Add a weekly entry that sets `PATH` explicitly because `cron` defaults to `/usr/bin:/bin` and omits `/usr/sbin`, where `ufw` lives on Ubuntu.
+
+```text
+0 3 * * 0 PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin <path_to_script>/sync_cloudflare_ufw.sh --apply >/dev/null 2>&1
+```
+
+The script automatically appends any new Cloudflare ranges each week, though older `# Cloudflare` rules stay in UFW unless you remove retired ranges yourself.
+
+::: info Let's Encrypt SSL renewals behind Cloudflare
+Certbot HTTP-01 renewals continue to work after locking UFW down to Cloudflare IPs. When Let's Encrypt verifies domain ownership at `http://<your_domain>.com/.well-known/acme-challenge/`, DNS routes that validation request through Cloudflare on port `80`. Your firewall sees a normal Cloudflare edge connection as long as your Nginx config does not block the `/.well-known/` directory.
+
+You can confirm that renewals pass through Cloudflare and UFW without modifying your live certificates by running a simulated renewal.
+
+```bash
+sudo certbot renew --dry-run
+```
+
+If Cloudflare, UFW, and Nginx allow the ACME challenge through, Certbot prints a confirmation line at the bottom of the output.
+
+```output
+Congratulations, all simulated renewals succeeded:
+  /etc/letsencrypt/live/<your_domain>.com/fullchain.pem (success)
+```
+:::
