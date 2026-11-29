@@ -5,6 +5,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v2.9.0] - 2026-11-29
+
+### Added
+
+- **Origin firewall automation:** Added `infrastructure/scripts/sync_cloudflare_ufw.sh` (with dry-run support and `--apply`/`--prune-anywhere` flags) to restrict UFW HTTP/HTTPS rules to official Cloudflare IPv4 and IPv6 ranges, and documented the script in `infrastructure/README.md`.
+- **Content:**
+  - Added a new technical article: "How to stop bots from bypassing Cloudflare and hitting your server directly".
+  - Added an "Updating Voxtype" section (covering manual `.deb` upgrades and an automated `update-voxtype` helper script) to "How to set up Voxtype for local voice-to-text on Linux".
+
+### Fixed
+
+- **Origin exposure & Nginx soft-404s:** Added a port 80 `default_server` fallback block returning `444` for unmatched hostnames, prioritized `/assets/` with `try_files $uri =404`, expanded blocked sensitive extensions and framework paths, extended static asset caching and routing extensions, and suppressed `log_not_found` noise for static assets.
+
 ## [v2.8.0] - 2026-11-15
 
 ### Added
@@ -238,6 +251,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **Monitoring:** Real-time resource tracking with Btop and traffic analysis with GoAccess.
   - **Performance:** Global delivery optimization via Cloudflare CDN.
 
+[v2.9.0]: https://github.com/ImadSaddik/ImadSaddikWebsite/compare/v2.8.0...v2.9.0
 [v2.8.0]: https://github.com/ImadSaddik/ImadSaddikWebsite/compare/v2.7.0...v2.8.0
 [v2.7.0]: https://github.com/ImadSaddik/ImadSaddikWebsite/compare/v2.6.0...v2.7.0
 [v2.6.0]: https://github.com/ImadSaddik/ImadSaddikWebsite/compare/v2.5.0...v2.6.0
