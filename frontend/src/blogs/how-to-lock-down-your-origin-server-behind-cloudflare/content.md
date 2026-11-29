@@ -156,3 +156,63 @@ curl -I --connect-timeout 5 http://<your_vps_ip>
 
 If `curl` prints an HTTP response (such as `301 Moved Permanently` or `200 OK`) instead of timing out, your server is reachable directly by IP and traffic can bypass Cloudflare.
 :::
+
+## Restricting ports 80 and 443 to Cloudflare IPs
+
+Once you confirm that your VPS accepts direct traffic, the fix happens at the firewall rather than inside Nginx. You replace the wide-open `Nginx Full` rule with allow rules restricted to Cloudflare's published IPv4 and IPv6 ranges, then verify that your SSH access and automated SSL renewals stay intact.
+
+### Allowing Cloudflare IP ranges manually
+
+Before adding any new firewall rules, confirm that your server still has an active SSH rule in UFW so you never lock yourself out of your terminal session.
+
+```bash
+sudo ufw status
+```
+
+Make sure either `OpenSSH` or `22/tcp` appears with `ALLOW` next to it before touching your web ports. Next, fetch Cloudflare's current IPv4 and IPv6 lists from its public endpoints.
+
+```bash
+curl -fsSL https://www.cloudflare.com/ips-v4
+curl -fsSL https://www.cloudflare.com/ips-v6
+```
+
+Each output prints CIDR blocks (such as `173.245.48.0/20` for IPv4 and `2400:cb00::/32` for IPv6) that represent all edge servers Cloudflare uses to reach your origin. You allow a single range on ports `80` and `443` with one `ufw allow` command.
+
+```bash
+sudo ufw allow proto tcp from <cloudflare_cidr> to any port 80,443 comment "Cloudflare"
+```
+
+Notice the order of operations here. You add every IPv4 and IPv6 range first and keep `Nginx Full` active until the last range is in place. If you delete `Nginx Full` before adding all Cloudflare ranges, UFW drops live visitor traffic while you enter the remaining rules.
+
+Once every Cloudflare range is added, remove the open rule and reload UFW.
+
+```bash
+sudo ufw delete allow "Nginx Full"
+sudo ufw reload
+```
+
+Check `sudo ufw status` once more to verify that `Nginx Full` is gone and only Cloudflare ranges appear next to ports `80` and `443` on both IPv4 and IPv6.
+
+```bash
+sudo ufw status
+```
+
+```output
+Status: active
+
+To                         Action      From
+--                         ------      ----
+OpenSSH                    ALLOW       Anywhere
+22/tcp                     ALLOW       Anywhere
+80,443/tcp                 ALLOW       173.245.48.0/20            # Cloudflare
+80,443/tcp                 ALLOW       103.21.244.0/22            # Cloudflare
+80,443/tcp                 ALLOW       103.22.200.0/22            # Cloudflare
+...
+OpenSSH (v6)               ALLOW       Anywhere (v6)
+22/tcp (v6)                ALLOW       Anywhere (v6)
+80,443/tcp                 ALLOW       2400:cb00::/32             # Cloudflare
+80,443/tcp                 ALLOW       2606:4700::/32             # Cloudflare
+...
+```
+
+Cloudflare maintains 22 CIDR blocks across both IP versions (15 IPv4 ranges and 7 IPv6 ranges) and periodically updates those lists, so running every command by hand becomes tedious and error-prone.
