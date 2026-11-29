@@ -38,11 +38,10 @@ On November 4, 20, and 21, however, that rule broke. Cloudflare forwarded only 3
 Cloudflare forwarded far fewer uncached requests on November 4, 20, and 21 than Nginx logged. Thousands of requests bypassed the CDN.
 :::
 
-After inspecting the server logs, I found two separate issues causing this noise.
+After inspecting the server logs, I found two separate issues causing this noise:
 
-Automated scanners found my VPS IP address and sent thousands of malformed requests straight to ports 80 and 443 because my firewall still accepted web traffic from anywhere on the internet.
-
-When bots looked for missing configuration files or framework paths through Nginx, parts of my configuration returned HTTP `200 OK` responses instead of `404 Not Found`. Seeing a `200` status convinced those bots that they had found real endpoints, so they kept hammering the server.
+- **Open firewall ports** let automated scanners reach my VPS IP address directly and send thousands of malformed requests straight to ports 80 and 443.
+- **Nginx soft-`404` responses** returned HTTP `200 OK` instead of `404 Not Found` when bots scanned for missing configuration files or framework paths, which convinced those bots that they had found real endpoints and kept them hammering the server.
 
 In this guide, you will learn why placing Cloudflare in front of a VPS does not hide your server from direct-IP traffic, how to restrict ports 80 and 443 in UFW to Cloudflare IP ranges manually and with a reusable script, and how to configure Nginx to return real `404` responses for missing files without breaking your asset caching.
 
@@ -56,7 +55,7 @@ Before following along, make sure you have:
 - Access to your web server configuration and logs (the examples here configure **Nginx**)
 - Basic familiarity with terminal commands and editing server configuration files
 
-If you manage your infrastructure through cloud security groups, automation tools, or an orchestrator like Kubernetes, you can apply the exact same Cloudflare IP allowlist and `404` rules in your own firewall and ingress layer.
+If you manage your infrastructure through cloud security groups, automation tools, or an orchestrator like Kubernetes, you can apply the same Cloudflare IP allowlist and `404` rules in your own firewall and ingress layer.
 :::
 
 ## Why Cloudflare does not hide your server
@@ -128,16 +127,16 @@ That command links five tools together with `|` and passes each step's output to
 - **`sort -rn`**: Sorts those grouped counts numerically (`-n`) in reverse order (`-r`) so that the biggest spikes appear first.
 - **`head -n 5`**: Prints only the top five results instead of flooding your terminal with every page on the site.
 
-Out of 16,388 entries logged up to that point on November 21, 11,633 lines were `400 "-"` entries. Checking the client IP addresses confirmed that nearly all of those probes came from a single external subnet (`185.177.72.0/24`) hitting the server directly.
+Out of 16,388 entries logged up to that point on November 21, 11,633 lines were `400 "-"` entries. Checking the client IP addresses confirmed that nearly all of those requests came from a single external subnet (`185.177.72.0/24`) hitting the server directly.
 
-The first line prints `400 "-"` instead of a URL path and status code because malformed probes break the space-separated layout that `awk` expects. Compare a normal Nginx access log entry against a scanner probe:
+The first line prints `400 "-"` instead of a URL path and status code because malformed requests break the space-separated layout that `awk` expects. Compare a normal Nginx access log entry against a scanner request:
 
 ```output
 Normal:  172.70.10.5 - - [21/Nov/2026:10:15:02 +0000] "GET /api/health HTTP/2.0" 200 124 "-" "Mozilla/5.0"
 Scanner: 185.177.72.5 - - [21/Nov/2026:10:15:03 +0000] "-" 400 157 "-" "-"
 ```
 
-On the normal line, `"GET /api/health HTTP/2.0"` spans three space-separated tokens, so `$7` is `/api/health` and `$9` is `200`. When a scanner connects on port `80` or `443` and sends invalid bytes or mismatched TLS probes without a valid HTTP request line, Nginx logs `"-"` as a single token instead of three. That shifts the status code `400` into `$7` and the empty referer `"-"` into `$9`.
+On the normal line, `"GET /api/health HTTP/2.0"` spans three space-separated fields, so `$7` is `/api/health` and `$9` is `200`. When a scanner connects on port `80` or `443` and sends invalid bytes without a valid HTTP request line, Nginx logs `"-"` as a single field instead of three. That shifts the status code `400` into `$7` and the empty referer `"-"` into `$9`.
 
 ::: info Verifying whether your server is exposed
 You can test whether your own VPS accepts direct web connections from outside Cloudflare in two steps.
@@ -176,7 +175,7 @@ curl -fsSL https://www.cloudflare.com/ips-v4
 curl -fsSL https://www.cloudflare.com/ips-v6
 ```
 
-Each output prints CIDR blocks (such as `173.245.48.0/20` for IPv4 and `2400:cb00::/32` for IPv6) that represent all edge servers Cloudflare uses to reach your origin. You allow a single range on ports `80` and `443` with one `ufw allow` command.
+Each output prints [CIDR blocks](https://en.wikipedia.org/wiki/Classless_Inter-Domain_Routing) (such as `173.245.48.0/20` for IPv4 and `2400:cb00::/32` for IPv6) that represent all edge servers Cloudflare uses to reach your origin. You allow a single range on ports `80` and `443` with one `ufw allow` command.
 
 ```bash
 sudo ufw allow proto tcp from <cloudflare_cidr> to any port 80,443 comment "Cloudflare"
@@ -422,9 +421,9 @@ Congratulations, all simulated renewals succeeded:
 
 ## Closing Nginx soft-404 and caching traps
 
-Locking UFW down to Cloudflare IP ranges stopped the 11,600 malformed probes hitting my VPS directly, yet Cloudflare analytics still showed bots probing missing configuration and framework paths through the domain name. Updating Nginx closes those soft-404 loopholes, preserves long-term browser caching on hashed asset bundles, and drops mismatched HTTP host headers.
+Locking UFW down to Cloudflare IP ranges stopped the 11,600 malformed requests hitting my VPS directly, yet Cloudflare analytics still showed bots scanning missing configuration and framework paths through the domain name. Updating Nginx closes those soft-404 loopholes, preserves long-term browser caching on hashed asset bundles, and drops mismatched HTTP host headers.
 
-### Blocking framework probes and missing static files
+### Blocking framework scans and missing static files
 
 My access logs showed 38 requests to `/_profiler/phpinfo` returning HTTP `200 OK`, even though Symfony does not exist on my server.
 
@@ -456,7 +455,7 @@ location ~* \.(ico|png|svg|xml|txt|js|css|map|json|yaml|yml|toml|hcl|woff2?|ttf|
 
 The first block stops known exploit and framework scanners unconditionally with `return 404;`. It covers common backend extensions alongside paths like `wp-content`, `wp-json`, `_profiler` (Symfony), `_ignition` (Laravel), `actuator` (Spring Boot), and `vendor/phpunit`. If your own application uses PHP, WordPress, or any extension in that list, remove those entries from the regex to avoid blocking real routes.
 
-Turning on `access_log off;` and `log_not_found off;` keeps high-volume scanner probes out of both your access log and `error.log`.
+Turning on `access_log off;` and `log_not_found off;` keeps high-volume scanner traffic out of both your access log and `error.log`.
 
 The second block handles real static file extensions that your site serves, such as `.js`, `.css`, `.json`, `.yaml`, `.svg`, `.woff2`, and `.txt`. Instead of blindly returning `404`, `try_files $uri =404;` tells Nginx to serve the file with a 1-day cache if it exists on disk (such as `/robots.txt` or `/favicon.svg`), and return a hard `404` if it is missing (such as `/app.config.js` or `/serverless.yaml`).
 
@@ -466,7 +465,7 @@ If you also block dotfiles in Nginx (`location ~ /\.(?!well-known).*`), keep the
 
 Adding `.js`, `.css`, and `.svg` to a regex location introduces a subtle caching bug if your site also serves bundled frontend assets from a folder like `/assets/`. Nginx does not choose a `location` block strictly from top to bottom in your configuration file. It evaluates `location` blocks in four fixed precedence tiers:
 
-- **Exact matches (`location = /path`)**: Nginx checks these first and stops searching immediately when an exact URI matches.
+- **Exact matches (`location = /path`)**: Nginx checks these first and stops searching immediately when an exact request path matches.
 - **Preferential prefix matches (`location ^~ /prefix/`)**: Nginx evaluates these next, and if the longest matching prefix carries `^~`, it skips all regular expression blocks.
 - **Regular expression matches (`location ~` or `location ~*`)**: Nginx evaluates these in file order, and the first matching regex overrides any plain prefix block.
 - **Plain prefix matches (`location /prefix/`)**: Nginx finds the longest matching prefix first, then overrides it whenever any regular expression block matches.
@@ -502,7 +501,7 @@ server {
 }
 ```
 
-Setting `listen 80 default_server;` with `server_name _;` routes any port-`80` request that does not match your real `server_name` into this fallback block. Nginx's `444` status closes the connection right away without sending a response body or headers, and `access_log off;` prevents those dropped probes from cluttering your logs.
+Setting `listen 80 default_server;` with `server_name _;` routes any port-`80` request that does not match your real `server_name` into this fallback block. Nginx's `444` status closes the connection right away without sending a response body or headers, and `access_log off;` prevents those dropped requests from cluttering your logs.
 
 This block complements UFW rather than replacing it, because UFW blocks unwanted traffic before packets ever reach Nginx.
 
@@ -575,7 +574,7 @@ Between November 22 and November 29, the total count of `400 Bad Request` entrie
 
 Bots did not stop scanning the domain, either. On November 26, unique visitors stayed at `360` while Cloudflare uncached traffic climbed to `5,250` requests. Nginx logged only `2,098` hits that day because the updated scanner rules returned `404` and skipped writing noise to the access log. Meanwhile, on November 24, unique visitors grew to `580` (higher than during the November 20 and November 21 spikes), yet Nginx logged only `2,077` hits.
 
-Going forward, comparing both numbers alongside unique visitors in your server analytics tells you what any future traffic change means. When unique visitors and Nginx hits rise together at a steady ratio (around `4:1` to `6:1`), your site is getting more real visitors.
+Going forward, comparing both numbers alongside unique visitors in your server analytics tells you what any future traffic change means. When unique visitors and Nginx hits rise together at a steady ratio, your site is getting more real visitors.
 
 If Nginx hits jump while unique visitors stay flat, check whether Nginx hits remain at or below Cloudflare uncached requests. When that rule holds, bots are hitting valid pages or dynamic API routes through Cloudflare, which still inflates your server hits. To handle those crawlers, look into Cloudflare's Web Application Firewall (WAF) and rate limiting rules at the edge.
 
