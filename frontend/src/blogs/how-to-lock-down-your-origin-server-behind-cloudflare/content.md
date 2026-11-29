@@ -419,3 +419,45 @@ Congratulations, all simulated renewals succeeded:
 ```
 
 :::
+
+## Closing Nginx soft-404 and caching traps
+
+Locking UFW down to Cloudflare IP ranges stopped the 11,600 malformed probes hitting my VPS directly, yet Cloudflare analytics still showed bots probing missing configuration and framework paths through the domain name. Updating Nginx closes those soft-404 loopholes, preserves long-term browser caching on hashed asset bundles, and drops mismatched HTTP host headers.
+
+### Blocking framework probes and missing static files
+
+My access logs showed 38 requests to `/_profiler/phpinfo` returning HTTP `200 OK`, even though Symfony does not exist on my server.
+
+```output
+...
+    38 /_profiler/phpinfo 200
+```
+
+That happens because single-page applications (such as Vue, React, or Angular apps) configure `location /` with `try_files $uri $uri/index.html /index.html;` so that client-side routing works when a visitor refreshes a nested page.
+
+When a scanner requests a missing URL like `/_profiler/phpinfo`, `/app.config.js`, or `/serverless.yaml` that is not matched by a stricter rule first, Nginx falls back to `index.html` and replies with `200 OK`. Bots treat `200 OK` as proof that the file exists and continue scanning neighboring paths.
+
+To fix that, expand both the scanner block and the static-file rule in your Nginx server block so that missing endpoints return a real `404` right away.
+
+```nginx
+location ~* \.(php|pl|py|jsp|asp|aspx|sh|cgi|bak|old|sql|conf|ini|zip|tar|gz|log|env|lock)$|^/(wp-admin|wp-includes|wp-content|wp-json|node_modules|_profiler|_ignition|actuator|vendor/phpunit) {
+    access_log off;
+    log_not_found off;
+    return 404;
+}
+
+location ~* \.(ico|png|svg|xml|txt|js|css|map|json|yaml|yml|toml|hcl|woff2?|ttf|eot)$ {
+    try_files $uri =404;
+    expires 1d;
+    access_log off;
+    log_not_found off;
+}
+```
+
+The first block stops known exploit and framework scanners unconditionally with `return 404;`. It covers common backend extensions alongside paths like `wp-content`, `wp-json`, `_profiler` (Symfony), `_ignition` (Laravel), `actuator` (Spring Boot), and `vendor/phpunit`. If your own application uses PHP, WordPress, or any extension in that list, remove those entries from the regex to avoid blocking real routes.
+
+Turning on `access_log off;` and `log_not_found off;` keeps high-volume scanner probes out of both your access log and `error.log`.
+
+The second block handles real static file extensions that your site serves, such as `.js`, `.css`, `.json`, `.yaml`, `.svg`, `.woff2`, and `.txt`. Instead of blindly returning `404`, `try_files $uri =404;` tells Nginx to serve the file with a 1-day cache if it exists on disk (such as `/robots.txt` or `/favicon.svg`), and return a hard `404` if it is missing (such as `/app.config.js` or `/serverless.yaml`).
+
+If you also block dotfiles in Nginx (`location ~ /\.(?!well-known).*`), keep the `(?!well-known)` negative lookahead in place so that Certbot HTTP-01 challenges continue to pass.

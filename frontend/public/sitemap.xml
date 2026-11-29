@@ -8,25 +8,25 @@
 >
     <url>
         <loc>https://imadsaddik.com/</loc>
-        <lastmod>2026-11-29T08:07:58.416Z</lastmod>
+        <lastmod>2026-11-29T08:11:11.017Z</lastmod>
         <changefreq>daily</changefreq>
         <priority>1.0</priority>
     </url>
     <url>
         <loc>https://imadsaddik.com/about-me</loc>
-        <lastmod>2026-11-29T08:07:58.416Z</lastmod>
+        <lastmod>2026-11-29T08:11:11.017Z</lastmod>
         <changefreq>monthly</changefreq>
         <priority>0.8</priority>
     </url>
     <url>
         <loc>https://imadsaddik.com/hire-me</loc>
-        <lastmod>2026-11-29T08:07:58.416Z</lastmod>
+        <lastmod>2026-11-29T08:11:11.017Z</lastmod>
         <changefreq>monthly</changefreq>
         <priority>0.8</priority>
     </url>
     <url>
         <loc>https://imadsaddik.com/resume</loc>
-        <lastmod>2026-11-29T08:07:58.416Z</lastmod>
+        <lastmod>2026-11-29T08:11:11.017Z</lastmod>
         <changefreq>yearly</changefreq>
         <priority>0.5</priority>
     </url>
@@ -104,7 +104,7 @@
     </url>
     <url>
         <loc>https://imadsaddik.com/blogs/how-to-lock-down-your-origin-server-behind-cloudflare</loc>
-        <lastmod>2026-11-29T08:07:58.314Z</lastmod>
+        <lastmod>2026-11-29T08:11:10.918Z</lastmod>
         <changefreq>monthly</changefreq>
         <priority>0.7</priority>
     </url>
