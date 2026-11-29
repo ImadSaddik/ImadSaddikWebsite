@@ -575,7 +575,7 @@ Between November 22 and November 29, the total count of `400 Bad Request` entrie
 
 Bots did not stop scanning the domain, either. On November 26, unique visitors stayed at `360` while Cloudflare uncached traffic climbed to `5,250` requests. Nginx logged only `2,098` hits that day because the updated scanner rules returned `404` and skipped writing noise to the access log. Meanwhile, on November 24, unique visitors grew to `580` (higher than during the November 20 and November 21 spikes), yet Nginx logged only `2,077` hits.
 
-Going forward, watching both bars alongside GoAccess unique visitors tells you what any future traffic change means. When unique visitors and Nginx hits rise together at a steady ratio (around `4:1` to `6:1`), your site is getting more real visitors.
+Going forward, comparing both numbers alongside unique visitors in your server analytics tells you what any future traffic change means. When unique visitors and Nginx hits rise together at a steady ratio (around `4:1` to `6:1`), your site is getting more real visitors.
 
 If Nginx hits jump while unique visitors stay flat, check whether Nginx hits remain at or below Cloudflare uncached requests. When that rule holds, bots are hitting valid pages or dynamic API routes through Cloudflare, which still inflates your server hits. To handle those crawlers, look into Cloudflare's Web Application Firewall (WAF) and rate limiting rules at the edge.
 
