@@ -511,3 +511,50 @@ Once you update your Nginx configuration, validate the syntax before reloading t
 ```bash
 sudo nginx -t && sudo systemctl reload nginx
 ```
+
+## Verifying the setup
+
+UFW now restricts web traffic to Cloudflare IP ranges, and Nginx returns real `404` responses without breaking asset caching. Before wrapping up, I tested those changes from outside the server (checks that you can repeat on your own VPS) and watched a full week of production logs to verify that the bypass spikes stopped.
+
+### Testing firewall and Nginx responses
+
+From your local computer (not over SSH inside the VPS), try reaching your VPS public IP directly over HTTP and HTTPS with a short five-second timeout.
+
+```bash
+curl -I --connect-timeout 5 http://<your_vps_ip>
+curl -I --connect-timeout 5 https://<your_vps_ip>
+```
+
+Both commands should hang for five seconds and exit with a connection timeout because UFW now drops packets from non-Cloudflare IP addresses on ports `80` and `443`.
+
+```output
+curl: (28) Failed to connect to <your_vps_ip> port 80 after 5002 ms: Timeout was reached
+curl: (28) Failed to connect to <your_vps_ip> port 443 after 5002 ms: Timeout was reached
+```
+
+Next, test your live domain through Cloudflare so that you can verify real routes alongside common scanner paths.
+
+```bash
+for path in / /robots.txt /app.config.js /serverless.yaml /_profiler/phpinfo /_ignition/execute-solution; do
+  echo "$path -> $(curl -s -o /dev/null -w '%{http_code}' "https://<your_domain>.com$path")"
+done
+```
+
+Real pages and root static files return `200`, while every missing configuration file and framework path returns `404` instead of falling back to `index.html`.
+
+```output
+/ -> 200
+/robots.txt -> 200
+/app.config.js -> 404
+/serverless.yaml -> 404
+/_profiler/phpinfo -> 404
+/_ignition/execute-solution -> 404
+```
+
+You can also inspect headers on one of your hashed bundle URLs under `/assets/` to verify that `Cache-Control` still keeps its one-year `immutable` lifetime.
+
+```bash
+curl -sI https://<your_domain>.com/assets/<your_bundle_file> | grep -i cache-control
+```
+
+If `location ^~ /assets/` took precedence over the generic regex rule as intended, the response prints `public, max-age=31536000, immutable`.
