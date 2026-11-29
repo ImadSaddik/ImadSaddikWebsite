@@ -461,3 +461,30 @@ Turning on `access_log off;` and `log_not_found off;` keeps high-volume scanner 
 The second block handles real static file extensions that your site serves, such as `.js`, `.css`, `.json`, `.yaml`, `.svg`, `.woff2`, and `.txt`. Instead of blindly returning `404`, `try_files $uri =404;` tells Nginx to serve the file with a 1-day cache if it exists on disk (such as `/robots.txt` or `/favicon.svg`), and return a hard `404` if it is missing (such as `/app.config.js` or `/serverless.yaml`).
 
 If you also block dotfiles in Nginx (`location ~ /\.(?!well-known).*`), keep the `(?!well-known)` negative lookahead in place so that Certbot HTTP-01 challenges continue to pass.
+
+### Fixing the regex priority trap on `/assets/`
+
+Adding `.js`, `.css`, and `.svg` to a regex location introduces a subtle caching bug if your site also serves bundled frontend assets from a folder like `/assets/`. Nginx does not choose a `location` block strictly from top to bottom in your configuration file. It evaluates `location` blocks in four fixed precedence tiers:
+
+- **Exact matches (`location = /path`)**: Nginx checks these first and stops searching immediately when an exact URI matches.
+- **Preferential prefix matches (`location ^~ /prefix/`)**: Nginx evaluates these next, and if the longest matching prefix carries `^~`, it skips all regular expression blocks.
+- **Regular expression matches (`location ~` or `location ~*`)**: Nginx evaluates these in file order, and the first matching regex overrides any plain prefix block.
+- **Plain prefix matches (`location /prefix/`)**: Nginx finds the longest matching prefix first, then overrides it whenever any regular expression block matches.
+
+If your bundle directory uses a plain prefix (`location /assets/`), any request for `/assets/app-abc123.js` matches both `location /assets/` (Tier 4) and `location ~* \.(...|js|css|...)$` (Tier 3). Tier 3 wins regardless of line order in your configuration file.
+
+As a result, Nginx skips the `/assets/` block altogether. Your hashed JavaScript and CSS bundles lose their 1-year `immutable` `Cache-Control` header and fall back to the `expires 1d` rule from the generic regex block instead.
+
+Adding the `^~` modifier fixes that priority order.
+
+```nginx
+location ^~ /assets/ {
+    try_files $uri =404;
+    log_not_found off;
+    add_header Cache-Control "public, max-age=31536000, immutable";
+}
+```
+
+With `location ^~ /assets/`, Nginx matches `/assets/` in Tier 2 and never runs the generic `.js` and `.css` regex rule against your hashed bundles. Adding `try_files $uri =404;` and `log_not_found off;` inside this block also ensures that missing requests under `/assets/` return a real `404` without filling `error.log`.
+
+If your framework places hashed bundles under a different folder (such as `/_next/static/` or `/static/`), add `^~` to that location prefix instead.
