@@ -580,3 +580,11 @@ Going forward, comparing both numbers alongside unique visitors in your server a
 If Nginx hits jump while unique visitors stay flat, check whether Nginx hits remain at or below Cloudflare uncached requests. When that rule holds, bots are hitting valid pages or dynamic API routes through Cloudflare, which still inflates your server hits. To handle those crawlers, look into Cloudflare's Web Application Firewall (WAF) and rate limiting rules at the edge.
 
 Only if Nginx hits exceed Cloudflare uncached requests again do you know that direct-IP traffic has started bypassing the firewall.
+
+## Conclusion
+
+You have now moved your origin server from relying on DNS obfuscation to enforcing a strict firewall boundary behind Cloudflare. By pairing `sync_cloudflare_ufw.sh` with a weekly `cron` job, your VPS accepts web traffic only from Cloudflare's IPv4 and IPv6 ranges, keeps Certbot SSL renewals working, and updates itself without manual effort.
+
+At the Nginx layer, I showed you how to close the soft-`404` traps that convinced bots to keep scanning missing files, protect your long-term `/assets/` cache headers with `^~`, and drop mismatched hostnames on port `80`. Your logs now stay quiet and reflect real visitors rather than automated bot scans.
+
+Next time you check your server analytics and see origin hits climbing while unique visitors stay flat, compare your Nginx logs against Cloudflare's uncached count. As long as your server hits stay at or below Cloudflare's traffic, you know that your firewall rules are holding.
