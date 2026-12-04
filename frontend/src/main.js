@@ -8,4 +8,6 @@ axios.defaults.baseURL = "/";
 const app = createApp(App);
 
 app.use(router, axios);
+
+await router.isReady();
 app.mount("#app");
