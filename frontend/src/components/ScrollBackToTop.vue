@@ -8,7 +8,12 @@
     @click="scrollToTop"
     @keydown.enter="scrollToTop"
   >
-    <img class="scroll-back-to-top-button-icon" src="@/assets/rocket.svg" alt="Scroll back to the top of the page." />
+    <img
+      class="scroll-back-to-top-button-icon"
+      src="@/assets/rocket.svg"
+      alt="Scroll back to the top of the page."
+      loading="lazy"
+    />
   </div>
 </template>
 
