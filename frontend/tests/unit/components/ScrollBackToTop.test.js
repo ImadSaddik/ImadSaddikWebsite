@@ -47,4 +47,10 @@ describe("ScrollBackToTop", () => {
     await wrapper.find(".scroll-back-to-top-button").trigger("keydown.enter");
     expect(window.scrollTo).toHaveBeenCalledWith({ top: 0, behavior: "smooth" });
   });
+
+  it("sets loading='lazy' on the rocket icon", () => {
+    const wrapper = mount(ScrollBackToTop);
+    const icon = wrapper.find(".scroll-back-to-top-button-icon");
+    expect(icon.attributes("loading")).toBe("lazy");
+  });
 });
