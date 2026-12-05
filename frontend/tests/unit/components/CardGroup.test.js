@@ -64,6 +64,7 @@ describe("CardGroup", () => {
         viewCount: sampleCards[index].viewCount,
         readCount: sampleCards[index].readCount,
         clapsCount: sampleCards[index].clapsCount,
+        loading: "lazy",
       });
     });
   });
@@ -93,5 +94,20 @@ describe("CardGroup", () => {
       },
     });
     expect(wrapper.findAllComponents(BaseCard)).toHaveLength(0);
+  });
+
+  it("forwards loading prop to BaseCard components", () => {
+    const wrapper = factory({ loading: "eager" });
+    const cards = wrapper.findAllComponents(BaseCard);
+    cards.forEach((card) => {
+      expect(card.props("loading")).toBe("eager");
+    });
+  });
+
+  it("validates the loading prop against allowed values", () => {
+    const { validator } = CardGroup.props.loading;
+    expect(validator("lazy")).toBe(true);
+    expect(validator("eager")).toBe(true);
+    expect(validator("invalid")).toBe(false);
   });
 });
