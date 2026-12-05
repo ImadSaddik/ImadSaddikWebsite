@@ -21,7 +21,7 @@ describe("imageTransformer", () => {
     it("should transform ::: image into ImageWithCaption component", () => {
       const input = '::: image ./image.png "alt text"\nMy Caption\n:::';
       const output = markdownItInstance.render(input);
-      expect(output).toContain('<ImageWithCaption image-src="./image.png" image-alt="alt text">');
+      expect(output).toContain('<ImageWithCaption image-src="./image.png" image-alt="alt text" loading="lazy">');
     });
 
     it("should set the correct image-src attribute", () => {
@@ -53,13 +53,34 @@ describe("imageTransformer", () => {
       const output = markdownItInstance.render(input);
       expect(output).toContain('image-src="./screenshot.png"');
       expect(output).toContain('image-alt=""');
+      expect(output).toContain('loading="lazy"');
     });
 
     it("should render the component with no slot content when the container body is empty", () => {
       const input = '::: image ./diagram.png "Diagram"\n:::';
       const output = markdownItInstance.render(input);
-      expect(output).toContain('<ImageWithCaption image-src="./diagram.png" image-alt="Diagram">');
+      expect(output).toContain('<ImageWithCaption image-src="./diagram.png" image-alt="Diagram" loading="lazy">');
       expect(output).toContain("</ImageWithCaption>");
+    });
+
+    it("should pass loading='eager' when the optional eager keyword is provided", () => {
+      const input = '::: image ./hero.png "Hero diagram" eager\nHero caption.\n:::';
+      const output = markdownItInstance.render(input);
+      expect(output).toContain('<ImageWithCaption image-src="./hero.png" image-alt="Hero diagram" loading="eager">');
+    });
+
+    it("should pass loading='eager' without alt text", () => {
+      const input = "::: image ./hero.png eager\nHero caption.\n:::";
+      const output = markdownItInstance.render(input);
+      expect(output).toContain('<ImageWithCaption image-src="./hero.png" image-alt="" loading="eager">');
+    });
+
+    it("should handle double quotes in alt text alongside the eager keyword", () => {
+      const input = '::: image ./test.png "Foo "Bar"" eager\nCaption.\n:::';
+      const output = markdownItInstance.render(input);
+      expect(output).toContain(
+        '<ImageWithCaption image-src="./test.png" image-alt="Foo &quot;Bar&quot;" loading="eager">'
+      );
     });
   });
 
@@ -160,8 +181,8 @@ describe("imageTransformer", () => {
       const input =
         '::: image ./a.png "First image"\nFirst caption.\n:::\n\n::: image ./b.png "Second image"\nSecond caption.\n:::';
       const output = markdownItInstance.render(input);
-      expect(output).toContain('<ImageWithCaption image-src="./a.png" image-alt="First image">');
-      expect(output).toContain('<ImageWithCaption image-src="./b.png" image-alt="Second image">');
+      expect(output).toContain('<ImageWithCaption image-src="./a.png" image-alt="First image" loading="lazy">');
+      expect(output).toContain('<ImageWithCaption image-src="./b.png" image-alt="Second image" loading="lazy">');
     });
   });
 
