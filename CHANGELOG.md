@@ -5,6 +5,25 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v2.10.0] - 2026-12-05
+
+### Added
+
+- **Markdown images:** Added an optional `eager` keyword to the markdown image transformer to opt specific images out of lazy loading, and documented it in the markdown image container docs.
+- **Test coverage:** Added unit tests for lazy and eager image loading (articles, cards, footer, scroll-back-to-top), homepage lazy illustrations, and the responsive hero `picture` element, and updated Playwright E2E specs for lazy-loaded footer timing and article read tracking.
+
+### Changed
+
+- **Image lazy loading:** Lazy loaded below-the-fold and hidden images across the site, including article and story images, article recommendation and hub card thumbnails, the global footer, and the scroll-back-to-top button, while keeping above-the-fold and initial cards eager.
+- **Hero illustration:** Rendered the hero illustration with a responsive `picture` element and deferred below-the-fold and hidden homepage illustrations.
+- **CI:** Added a `setup-meilisearch` composite action with a pinned Meilisearch release and caching, shared across workflows, and switched Playwright E2E tests to run against the production preview build with a shared API proxy config.
+
+### Fixed
+
+- **Production mount deadlock:** Deferred initial app mounting via `router.isReady().then(...)` so lazy route components resolve before `FooterSection` mounts without triggering a production ESM top-level `await` deadlock.
+- **CSP fonts:** Allowed `data:` URIs in the Nginx `font-src` CSP directive so data-embedded fonts load in production.
+- **Security audits:** Resolved frontend dependency audit vulnerabilities, including a `minimatch` override update.
+
 ## [v2.9.0] - 2026-11-29
 
 ### Added
@@ -251,6 +270,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **Monitoring:** Real-time resource tracking with Btop and traffic analysis with GoAccess.
   - **Performance:** Global delivery optimization via Cloudflare CDN.
 
+[v2.10.0]: https://github.com/ImadSaddik/ImadSaddikWebsite/compare/v2.9.0...v2.10.0
 [v2.9.0]: https://github.com/ImadSaddik/ImadSaddikWebsite/compare/v2.8.0...v2.9.0
 [v2.8.0]: https://github.com/ImadSaddik/ImadSaddikWebsite/compare/v2.7.0...v2.8.0
 [v2.7.0]: https://github.com/ImadSaddik/ImadSaddikWebsite/compare/v2.6.0...v2.7.0
