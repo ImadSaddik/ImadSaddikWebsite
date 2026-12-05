@@ -57,17 +57,23 @@ Syntax and example:
 
 ### Images with captions
 
-Because standard Markdown does not support image captions, use this format instead:
+Because standard Markdown does not support image captions, use this format instead. Images default to `loading="lazy"` so off-screen assets defer loading; append the optional `eager` keyword for above-the-fold images.
 
 Syntax and example:
 
 ```markdown
-::: image [path] "[alt text]"
+::: image [path] "[alt text]" [eager]
 Caption goes here.
 :::
 
 ::: image ./image.png "This is an alt text"
 This is the caption that appears below the image.
+:::
+
+<!-- Above-the-fold image loaded eagerly -->
+
+::: image ./hero.png "Above-the-fold illustration" eager
+This image loads eagerly.
 :::
 ```
 
