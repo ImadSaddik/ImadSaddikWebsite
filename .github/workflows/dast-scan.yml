@@ -12,8 +12,6 @@ jobs:
       MEILISEARCH_URL: "http://localhost:7700"
       MEILISEARCH_INDEX_NAME: "articles_test"
       ENVIRONMENT: "development"
-      MEILISEARCH_DOWNLOAD_MAX_RETRIES: "3"
-      MEILISEARCH_DOWNLOAD_RETRY_DELAY: "5"
     defaults:
       run:
         working-directory: ./backend
@@ -30,45 +28,10 @@ jobs:
       - name: Install backend dependencies
         run: pip install -r requirements.txt
 
-      - name: Download Meilisearch binary
-        working-directory: ./backend
-        run: |
-          MAX_RETRIES="${MEILISEARCH_DOWNLOAD_MAX_RETRIES}"
-          RETRY_DELAY="${MEILISEARCH_DOWNLOAD_RETRY_DELAY}"
-          for i in $(seq 1 $MAX_RETRIES); do
-            echo "Attempt $i of $MAX_RETRIES to download Meilisearch..."
-            if curl -L https://install.meilisearch.com | sh; then
-              echo "Meilisearch downloaded successfully!"
-              chmod +x meilisearch
-              break
-            else
-              if [ $i -lt $MAX_RETRIES ]; then
-                echo "Download failed. Retrying in $RETRY_DELAY seconds..."
-                sleep $RETRY_DELAY
-              else
-                echo "Download failed after $MAX_RETRIES attempts"
-                exit 1
-              fi
-            fi
-          done
-
-      - name: Start Meilisearch
-        working-directory: ./backend
-        run: |
-          ./meilisearch --master-key="${MEILISEARCH_MASTER_KEY}" &
-          echo "Waiting for Meilisearch to start..."
-          for i in {1..30}; do
-            if curl -s http://localhost:7700/health | grep -q "available"; then
-              echo "Meilisearch is ready!"
-              break
-            fi
-            echo "Attempt $i: Meilisearch not ready yet..."
-            sleep 1
-          done
-          if ! curl -s http://localhost:7700/health | grep -q "available"; then
-            echo "Meilisearch failed to start after 30 attempts"
-            exit 1
-          fi
+      - name: Setup Meilisearch
+        uses: ./.github/actions/setup-meilisearch
+        with:
+          master-key: ${{ env.MEILISEARCH_MASTER_KEY }}
 
       - name: Seed test data
         run: python -m tests.test_data

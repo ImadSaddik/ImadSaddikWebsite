@@ -1,0 +1,68 @@
+name: Setup Meilisearch
+description: Cache, download (from pinned GitHub release), and start Meilisearch
+
+inputs:
+  version:
+    description: Meilisearch release tag to install
+    required: false
+    default: "v1.18.0"
+  master-key:
+    description: Master key passed to Meilisearch
+    required: true
+  working-directory:
+    description: Directory where the Meilisearch binary is stored and started
+    required: false
+    default: "backend"
+
+runs:
+  using: "composite"
+  steps:
+    - name: Cache Meilisearch binary
+      id: meilisearch-cache
+      uses: actions/cache@v6
+      with:
+        path: ${{ inputs.working-directory }}/meilisearch
+        key: ${{ runner.os }}-${{ runner.arch }}-meilisearch-${{ inputs.version }}
+
+    - name: Download Meilisearch binary
+      if: steps.meilisearch-cache.outputs.cache-hit != 'true'
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      env:
+        MEILISEARCH_VERSION: ${{ inputs.version }}
+      run: |
+        set -euo pipefail
+        case "${{ runner.arch }}" in
+          X64) ARCH="amd64" ;;
+          ARM64) ARCH="aarch64" ;;
+          *)
+            echo "Unsupported architecture: ${{ runner.arch }}"
+            exit 1
+            ;;
+        esac
+
+        DOWNLOAD_URL="https://github.com/meilisearch/meilisearch/releases/download/${MEILISEARCH_VERSION}/meilisearch-linux-${ARCH}"
+        echo "Downloading Meilisearch ${MEILISEARCH_VERSION} (${ARCH}) from ${DOWNLOAD_URL}..."
+        curl -fsSL --retry 3 --retry-delay 5 -o meilisearch "${DOWNLOAD_URL}"
+        chmod +x meilisearch
+
+    - name: Start Meilisearch
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      env:
+        MEILISEARCH_MASTER_KEY: ${{ inputs.master-key }}
+      run: |
+        ./meilisearch --master-key="${MEILISEARCH_MASTER_KEY}" > /tmp/meilisearch.log 2>&1 &
+        echo "Waiting for Meilisearch to start..."
+        for i in {1..30}; do
+          if curl -sf http://localhost:7700/health | grep -q "available"; then
+            echo "Meilisearch is ready!"
+            exit 0
+          fi
+          echo "Attempt $i: Meilisearch not ready yet..."
+          sleep 1
+        done
+
+        echo "Meilisearch failed to start after 30 attempts"
+        cat /tmp/meilisearch.log || true
+        exit 1
