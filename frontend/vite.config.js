@@ -7,6 +7,13 @@ import { fileURLToPath, URL } from "node:url";
 import { visualizer } from "rollup-plugin-visualizer";
 import { getMarkdownTransformers } from "./vite/markdown/index.js";
 
+const apiProxy = {
+  "/api": {
+    target: "http://localhost:8000",
+    changeOrigin: true,
+  },
+};
+
 export default defineConfig({
   plugins: [
     vue({
@@ -75,15 +82,11 @@ export default defineConfig({
   },
   server: {
     port: 8080,
-    proxy: {
-      "/api": {
-        target: "http://localhost:8000",
-        changeOrigin: true,
-      },
-    },
+    proxy: apiProxy,
   },
   preview: {
     port: 8080,
+    proxy: apiProxy,
   },
   test: {
     globals: true,
