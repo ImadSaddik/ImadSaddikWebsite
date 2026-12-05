@@ -30,4 +30,19 @@ describe("HeroSection", () => {
     await wrapper.find(".secondary-button").trigger("click");
     expect(push).toHaveBeenCalledWith({ path: "courses" });
   });
+
+  it("renders responsive picture element with eager loading for the hero illustration", () => {
+    const wrapper = factory();
+    const picture = wrapper.find("picture.hero-picture");
+    expect(picture.exists()).toBe(true);
+
+    const source = picture.find("source");
+    expect(source.attributes("media")).toBe("(max-width: 900px)");
+    expect(source.attributes("srcset")).toContain("bigDipperHorizontal.svg");
+
+    const images = picture.findAll("img");
+    expect(images).toHaveLength(1);
+    expect(images[0].attributes("src")).toContain("bigDipperVertical.svg");
+    expect(images[0].attributes("loading")).toBe("eager");
+  });
 });
