@@ -21,6 +21,7 @@
           <ImageWithCaption
             :image-src="meLookingAtSunset"
             image-alt="Me looking at the sunset"
+            loading="eager"
             @open-image-modal="handleOpenImageModal"
             >A photo of me looking at the sunset.</ImageWithCaption
           >
