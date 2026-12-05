@@ -1,7 +1,7 @@
 <template>
   <section class="image-with-caption-container">
     <figure>
-      <img :src="imageSrc" :alt="imageAlt" @click="handleImageClick" />
+      <img :src="imageSrc" :alt="imageAlt" :loading="loading" @click="handleImageClick" />
       <figcaption class="image-caption">
         <slot></slot>
       </figcaption>
@@ -21,6 +21,11 @@ export default {
     imageAlt: {
       type: String,
       required: true,
+    },
+    loading: {
+      type: String,
+      default: "lazy",
+      validator: (value) => ["lazy", "eager"].includes(value),
     },
   },
   methods: {
