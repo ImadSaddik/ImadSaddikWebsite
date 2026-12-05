@@ -79,14 +79,17 @@ test.describe("Article metric tracking", () => {
 
       const initialReadCount = await getArticleStatCount(page, cardIndex, ".fa-book-open");
 
-      await page.locator(".cards-group").first().locator("a").nth(cardIndex).click();
+      await Promise.all([
+        page.waitForResponse((res) => res.url().includes("/increment-view-count") && res.status() === 200),
+        page.locator(".cards-group").first().locator("a").nth(cardIndex).click(),
+      ]);
+      await page.locator(".article-body").waitFor({ state: "visible" });
       await page.waitForLoadState("networkidle");
 
-      const readPatchPromise = page.waitForResponse(
-        (res) => res.url().includes("/increment-read-count") && res.status() === 200
-      );
-      await page.clock.fastForward("10:00");
-      await readPatchPromise;
+      await Promise.all([
+        page.waitForResponse((res) => res.url().includes("/increment-read-count") && res.status() === 200),
+        page.clock.fastForward("10:00"),
+      ]);
 
       await expect(async () => {
         await page.goto(ROUTES.BLOGS_HUB.path);
