@@ -15,6 +15,7 @@
         :view-count="card.viewCount"
         :read-count="card.readCount"
         :claps-count="card.clapsCount"
+        :loading="loading"
       />
     </div>
 
@@ -46,6 +47,11 @@ export default {
     path: {
       type: String,
       required: true,
+    },
+    loading: {
+      type: String,
+      default: "lazy",
+      validator: (value) => ["lazy", "eager"].includes(value),
     },
   },
   data() {

@@ -1,7 +1,7 @@
 <template>
   <RouterLink :to="articleRoute" class="card-container">
     <div class="image-wrapper">
-      <img :src="imageSrc" :alt="altText" />
+      <img :src="imageSrc" :alt="altText" :loading="loading" />
     </div>
     <h3 class="card-title">{{ title }}</h3>
     <div class="card-subtitle">
@@ -64,6 +64,11 @@ export default {
       type: Number,
       required: false,
       default: 0,
+    },
+    loading: {
+      type: String,
+      default: "lazy",
+      validator: (value) => ["lazy", "eager"].includes(value),
     },
   },
   data() {
