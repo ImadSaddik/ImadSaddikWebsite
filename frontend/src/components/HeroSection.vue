@@ -12,16 +12,15 @@
     </div>
 
     <div class="image-column">
-      <img
-        class="vertical-big-dipper"
-        :src="verticalBigDipper"
-        alt="Ursa major constellation with connecting lines and colorful stars and galaxies."
-      />
-      <img
-        class="horizontal-big-dipper"
-        :src="horizontalBigDipper"
-        alt="Ursa major constellation with connecting lines and colorful stars and galaxies."
-      />
+      <picture class="hero-picture">
+        <source media="(max-width: 900px)" :srcset="horizontalBigDipper" />
+        <img
+          class="hero-big-dipper"
+          :src="verticalBigDipper"
+          alt="Ursa major constellation with connecting lines and colorful stars and galaxies."
+          loading="eager"
+        />
+      </picture>
     </div>
   </section>
 </template>
@@ -89,18 +88,20 @@ export default {
   width: 100%;
 }
 
-.vertical-big-dipper {
+.hero-picture {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+}
+
+.hero-big-dipper {
   display: block;
   width: 75%;
   height: auto;
 }
 
-.horizontal-big-dipper {
-  display: none;
-}
-
 @media screen and (max-width: 1100px) {
-  .vertical-big-dipper {
+  .hero-big-dipper {
     width: 70%;
   }
 
@@ -114,12 +115,7 @@ export default {
     flex-direction: column-reverse;
   }
 
-  .vertical-big-dipper {
-    display: none;
-  }
-
-  .horizontal-big-dipper {
-    display: block;
+  .hero-big-dipper {
     width: 100%;
     height: auto;
   }

@@ -8,11 +8,13 @@
         class="orion-image"
         :src="orionIllustration"
         alt="Orion constellation with connecting lines and colorful stars and galaxies."
+        loading="lazy"
       />
       <img
         class="scorpius-image"
         :src="scorpiusIllustration"
         alt="Scorpius constellation with connecting lines and colorful stars and galaxies."
+        loading="lazy"
       />
 
       <CardGroup title="Blogs" :cards-data="blogsCardData" button-text="View all blogs" path="blogs" />
@@ -20,11 +22,13 @@
         class="horizontal-solar-system-image"
         :src="horizontalSolarSystemIllustration"
         alt="Stylized illustration of a solar system showing 4 planets and a sun."
+        loading="lazy"
       />
       <img
         class="vertical-solar-system-image"
         :src="verticalSolarSystemIllustration"
         alt="Stylized illustration of a solar system showing 4 planets and a sun."
+        loading="lazy"
       />
 
       <CardGroup title="Courses" :cards-data="coursesCardData" button-text="View all courses" path="courses" />
@@ -32,6 +36,7 @@
         class="quasar-image"
         :src="quasarIllustration"
         alt="Blue quasar at the center of a spiral galaxy with energetic jets."
+        loading="lazy"
       />
 
       <CardGroup title="Universe" :cards-data="universeImagesCardData" button-text="View all images" path="astronomy" />
