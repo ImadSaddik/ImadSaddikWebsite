@@ -21,26 +21,26 @@
           <h4 class="footer-column-title">Connect</h4>
 
           <div class="footer-icon-text-container">
-            <img :src="emailLogo" alt="Email logo" />
+            <img :src="emailLogo" alt="Email logo" loading="lazy" />
             <a class="clickable" href="mailto:simad3647@gmail.com" target="_blank" rel="noopener noreferrer">Email</a>
           </div>
 
           <div class="footer-icon-text-container">
-            <img :src="githubLogo" alt="GitHub logo" />
+            <img :src="githubLogo" alt="GitHub logo" loading="lazy" />
             <a class="clickable" href="https://github.com/ImadSaddik" target="_blank" rel="noopener noreferrer"
               >GitHub</a
             >
           </div>
 
           <div class="footer-icon-text-container">
-            <img :src="mediumLogo" alt="Medium logo" />
+            <img :src="mediumLogo" alt="Medium logo" loading="lazy" />
             <a class="clickable" href="https://medium.com/@imadsaddik" target="_blank" rel="noopener noreferrer"
               >Medium</a
             >
           </div>
 
           <div class="footer-icon-text-container">
-            <img :src="linkedinLogo" alt="LinkedIn logo" />
+            <img :src="linkedinLogo" alt="LinkedIn logo" loading="lazy" />
             <a
               class="clickable"
               href="https://www.linkedin.com/in/imadsaddik/"
@@ -51,21 +51,21 @@
           </div>
 
           <div class="footer-icon-text-container">
-            <img :src="youtubeLogo" alt="YouTube logo" />
+            <img :src="youtubeLogo" alt="YouTube logo" loading="lazy" />
             <a class="clickable" href="https://www.youtube.com/@3CodeCampers" target="_blank" rel="noopener noreferrer"
               >YouTube</a
             >
           </div>
 
           <div class="footer-icon-text-container">
-            <img :src="huggingFaceLogo" alt="Hugging Face logo" />
+            <img :src="huggingFaceLogo" alt="Hugging Face logo" loading="lazy" />
             <a class="clickable" href="https://huggingface.co/ImadSaddik" target="_blank" rel="noopener noreferrer"
               >Hugging Face</a
             >
           </div>
 
           <div class="footer-icon-text-container">
-            <img :src="calendlyLogo" alt="Calendly logo" />
+            <img :src="calendlyLogo" alt="Calendly logo" loading="lazy" />
             <a class="clickable" href="https://calendly.com/simad3647/30min" target="_blank" rel="noopener noreferrer"
               >Book a meeting</a
             >
@@ -76,14 +76,14 @@
           <h4 class="footer-column-title">Support</h4>
 
           <div class="footer-icon-text-container">
-            <img :src="heartLogo" alt="Heart logo" />
+            <img :src="heartLogo" alt="Heart logo" loading="lazy" />
             <a class="clickable" href="https://github.com/sponsors/ImadSaddik" target="_blank" rel="noopener noreferrer"
               >GitHub Sponsors</a
             >
           </div>
 
           <div class="footer-icon-text-container">
-            <img :src="githubLogo" alt="GitHub logo" />
+            <img :src="githubLogo" alt="GitHub logo" loading="lazy" />
             <a
               class="clickable"
               href="https://github.com/ImadSaddik/ImadSaddikWebsite/issues/new"
@@ -94,14 +94,14 @@
           </div>
 
           <div class="footer-icon-text-container">
-            <img :src="patreonLogo" alt="Patreon logo" />
+            <img :src="patreonLogo" alt="Patreon logo" loading="lazy" />
             <a class="clickable" href="https://www.patreon.com/3CodeCamp" target="_blank" rel="noopener noreferrer"
               >Patreon</a
             >
           </div>
 
           <div class="footer-icon-text-container">
-            <img :src="paypalLogo" alt="PayPal logo" />
+            <img :src="paypalLogo" alt="PayPal logo" loading="lazy" />
             <a
               class="clickable"
               href="https://www.paypal.com/paypalme/ImadSaddik"
@@ -230,9 +230,9 @@
       </div>
 
       <div class="footer-images">
-        <img class="landscape-image" :src="footerLandscape" alt="A beautiful landscape." />
+        <img class="landscape-image" :src="footerLandscape" alt="A beautiful landscape." loading="lazy" />
         <div class="moon-wrapper">
-          <img class="moon-image" :src="moonPhaseImage" alt="An image of today's moon phase." />
+          <img class="moon-image" :src="moonPhaseImage" alt="An image of today's moon phase." loading="lazy" />
           <span class="moon-tooltip">Illumination: {{ lunarData.percentage }}%</span>
         </div>
       </div>

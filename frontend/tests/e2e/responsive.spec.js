@@ -124,6 +124,7 @@ test.describe("Responsive Design", () => {
 
     test("should show moon and landscape images on desktop", async ({ page }) => {
       await page.goto(ROUTES.HOME.path);
+      await page.locator(".footer-container").scrollIntoViewIfNeeded();
       await expect(page.locator(".moon-image")).toBeVisible();
       await expect(page.locator(".landscape-image")).toBeVisible();
     });

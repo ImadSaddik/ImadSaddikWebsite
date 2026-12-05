@@ -185,6 +185,7 @@ test.describe("User Preferences", () => {
 
   test("should apply wide articles class when toggled and remove it when untoggled", async ({ page }) => {
     await page.goto("/about-me");
+    await page.locator(".footer-container").scrollIntoViewIfNeeded();
 
     let wideArticlesLabel = page.locator('label[for="wide-articles"]');
     let pageContent = page.locator(".about-me-full-story-content");
@@ -197,6 +198,7 @@ test.describe("User Preferences", () => {
     }
 
     await page.goto("/hire-me");
+    await page.locator(".footer-container").scrollIntoViewIfNeeded();
 
     pageContent = page.locator(".hire-me-content");
     if (await wideArticlesLabel.isVisible()) {
@@ -207,6 +209,7 @@ test.describe("User Preferences", () => {
     }
 
     await page.goto(`${ROUTES.BLOGS_HUB.path}/elasticsearch-pre-filtering-with-knn-search`);
+    await page.locator(".footer-container").scrollIntoViewIfNeeded();
     pageContent = page.locator(".article-body");
     if (await wideArticlesLabel.isVisible()) {
       // At this point, the checkbox should still be unchecked.
