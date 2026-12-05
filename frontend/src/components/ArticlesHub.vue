@@ -81,6 +81,7 @@
             :view-count="card.viewCount"
             :read-count="card.readCount"
             :claps-count="card.clapsCount"
+            :loading="getCardLoadingMode(idx)"
           />
         </div>
 
@@ -111,6 +112,8 @@ import SearchBar from "@/components/SearchBar.vue";
 
 // Constants
 import { TIME_OUT_MILLISECONDS, SORT_ORDER, SORTABLE_FIELDS, DEFAULT_BATCH_SIZE } from "@/constants";
+
+const EAGER_HUB_CARDS_COUNT = 4;
 
 export default {
   name: "ArticlesHub",
@@ -311,6 +314,9 @@ export default {
         .sort((firstYear, secondYear) => secondYear.count - firstYear.count);
 
       this.yearOptions = sortedYears;
+    },
+    getCardLoadingMode(index) {
+      return index < EAGER_HUB_CARDS_COUNT ? "eager" : "lazy";
     },
   },
 };

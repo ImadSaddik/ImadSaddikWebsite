@@ -46,4 +46,21 @@ describe("BaseCard", () => {
     expect(wrapper.find(".card-dot-separator").exists()).toBe(false);
     expect(wrapper.findAll(".stat-item")).toHaveLength(0);
   });
+
+  it("defaults cover image loading attribute to 'lazy'", () => {
+    const wrapper = factory();
+    expect(wrapper.find("img").attributes("loading")).toBe("lazy");
+  });
+
+  it("accepts 'eager' for the loading prop", () => {
+    const wrapper = factory({ loading: "eager" });
+    expect(wrapper.find("img").attributes("loading")).toBe("eager");
+  });
+
+  it("validates the loading prop against allowed values", () => {
+    const { validator } = BaseCard.props.loading;
+    expect(validator("lazy")).toBe(true);
+    expect(validator("eager")).toBe(true);
+    expect(validator("invalid")).toBe(false);
+  });
 });

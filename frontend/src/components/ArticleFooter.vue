@@ -14,6 +14,7 @@
         :view-count="card.viewCount"
         :read-count="card.readCount"
         :claps-count="card.clapsCount"
+        loading="lazy"
       />
     </div>
     <p v-else class="article-footer-no-recommendations-message">

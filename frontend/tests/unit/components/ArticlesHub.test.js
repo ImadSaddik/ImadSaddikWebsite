@@ -1,5 +1,6 @@
 import axios from "axios";
 import ArticlesHub from "@/components/ArticlesHub.vue";
+import BaseCard from "@/components/BaseCard.vue";
 import { mount } from "@vue/test-utils";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { DEFAULT_BATCH_SIZE, ARTICLE_TYPES } from "@/constants";
@@ -170,5 +171,19 @@ describe("ArticlesHub", () => {
 
     expect(wrapper.emitted("show-toast")).toBeTruthy();
     expect(wrapper.emitted("show-toast")[0][0].type).toBe("error");
+  });
+
+  it("loads the first 4 hub cards eagerly and defers the rest", async () => {
+    const hits = Array.from({ length: 6 }, (_, index) => formatHit(`Article ${index + 1}`));
+    utils.getCardsDataFromDocumentHits.mockReturnValue(hits);
+
+    const wrapper = factory();
+    await wrapper.vm.$nextTick();
+    await wrapper.vm.performSearchRequest();
+
+    const cards = wrapper.findAllComponents(BaseCard);
+    expect(cards).toHaveLength(6);
+    expect(cards.slice(0, 4).map((card) => card.props("loading"))).toEqual(["eager", "eager", "eager", "eager"]);
+    expect(cards.slice(4).map((card) => card.props("loading"))).toEqual(["lazy", "lazy"]);
   });
 });

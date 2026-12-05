@@ -68,6 +68,7 @@ describe("ArticleFooter", () => {
         viewCount: sampleCards[index].viewCount,
         readCount: sampleCards[index].readCount,
         clapsCount: sampleCards[index].clapsCount,
+        loading: "lazy",
       });
     });
   });
