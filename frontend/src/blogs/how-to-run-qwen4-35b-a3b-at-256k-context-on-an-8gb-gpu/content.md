@@ -67,22 +67,60 @@ Across those 10 sparse attention layers, the combined KV and indexer cache sizes
 
 | Context length | `q8_0` cache | `q4_0` cache |
 | -------------- | -----------: | -----------: |
-| 64K            |     0.83 GiB |     0.44 GiB |
-| 128K           |     1.66 GiB |     0.88 GiB |
-| 256K           |     3.32 GiB |     1.76 GiB |
-| 512K           |     6.64 GiB |     3.52 GiB |
+| 64K            |      0.83 GB |      0.44 GB |
+| 128K           |      1.66 GB |      0.88 GB |
+| 256K           |      3.32 GB |      1.76 GB |
+| 512K           |      6.64 GB |      3.52 GB |
 
 Because the 10 sparse attention layers attend to a fixed budget of 2,048 tokens rather than scanning the entire history on every step, generation stays fast deep into a long session.
 
-The table also explains why 256K is the practical ceiling on an 8 GB GPU. On top of the 2.33 GiB used by the 4-bit non-MoE weights and DeltaNet states, the temporary compute buffer used for intermediate inference calculations grows with context length from 0.37 GiB at 64K to 1.13 GiB at 256K and 2.08 GiB at 512K.
+The table also explains why 256K is the practical ceiling on an 8 GB GPU. On top of the 2.33 GB used by the 4-bit non-MoE weights and DeltaNet states, the temporary compute buffer used for intermediate inference calculations grows with context length from 0.37 GB at 64K to 1.13 GB at 256K and 2.08 GB at 512K.
 
-Adding the weights, cache, and compute buffer together shows why 512K in `q4_0` exceeds the RTX 4070's 7.62 GiB of usable VRAM, even without MTP speculative decoding or GPU MoE caching.
+Adding the weights, cache, and compute buffer together shows why 512K in `q4_0` exceeds the RTX 4070's 7.62 GB of usable VRAM, even without MTP speculative decoding or GPU MoE caching.
 
 $$
 \begin{aligned}
-\text{256K (q4\_0)} &= 2.33 + 1.76 + 1.13 = 5.22\text{ GiB} \\
-\text{512K (q4\_0)} &= 2.33 + 3.52 + 2.08 = 7.93\text{ GiB}
+\text{256K (q4\_0)} &= 2.33 + 1.76 + 1.13 = 5.22\text{ GB} \\
+\text{512K (q4\_0)} &= 2.33 + 3.52 + 2.08 = 7.93\text{ GB}
 \end{aligned}
 $$
 
-At 256K in `q4_0`, that leaves over 2 GiB of free VRAM for CUDA overhead, MTP speculative decoding, and a small GPU MoE cache.
+At 256K in `q4_0`, that leaves over 2 GB of free VRAM for CUDA overhead, MTP speculative decoding, and a small GPU MoE cache.
+
+## How to choose a quantization and download the model
+
+With 32 GB of system RAM, 4-bit dynamic quantizations from [Unsloth's Qwen4-35B-A3B GGUF repository](https://huggingface.co/unsloth/Qwen4-35B-A3B-GGUF) give you strong accuracy while leaving enough memory free for the rest of your system.
+
+### Choose a 4-bit quantization
+
+I narrowed the choices down to three 4-bit dynamic quants published by Unsloth.
+
+| Quant        | Total download | Score (diff vs. BF16) | BFCL tool calling |
+| ------------ | -------------: | --------------------: | ----------------: |
+| `UD-IQ4_XS`  |        32.0 GB |          95.2% (-0.1) |             0.868 |
+| `UD-IQ4_NL`  |        33.1 GB |          95.0% (-0.3) |             0.885 |
+| `UD-Q4_K_XL` |        36.2 GB |          95.0% (-0.3) |             0.863 |
+
+::: info What is BFCL?
+The [Berkeley Function Calling Leaderboard](https://gorilla.cs.berkeley.edu/leaderboard.html) (BFCL) measures how reliably a model selects and formats tool calls. If you plan to use Qwen4 with coding agents or multi-step automation tools, this score matters more than general text quality alone.
+:::
+
+I chose `UD-IQ4_NL`. Based on Unsloth's benchmarks, it scored highest among the 4-bit quants on BFCL tool calling (`0.885`) and stayed within `0.3` percentage points of the full BF16 model, while using 3.1 GB less RAM than `UD-Q4_K_XL`. That extra 3.1 GB stays free for your desktop apps and Linux's page cache.
+
+Unsloth also offers a standalone 21.8 GB 8-bit version of the engram table, but their tests show only a small quality improvement when paired with 4-bit quants. Keeping the bundled 11.5 GB engram saves over 10 GB of disk space and puts far less pressure on your RAM cache.
+
+### Download the model files
+
+I store my models in `~/.cache/llama.cpp/`, which is the default folder used by `llama.cpp`, and the commands in this guide follow that path. You can save the files anywhere you like, and you can either grab them with `huggingface-cli` below or download them manually from the Hugging Face repository. Include `mmproj-BF16.gguf` only if you plan to pass images or video to the model.
+
+```bash
+huggingface-cli download unsloth/Qwen4-35B-A3B-GGUF \
+    --include "UD-IQ4_NL/*" "mmproj-BF16.gguf" \
+    --local-dir ~/.cache/llama.cpp/Qwen4-35B-A3B-GGUF
+```
+
+Once the download finishes, you will have three files in that directory.
+
+- **`Qwen4-35B-A3B-UD-IQ4_NL-00001-of-00002.gguf`** (21.6 GB): Contains the main model weights.
+- **`Qwen4-35B-A3B-UD-IQ4_NL-00002-of-00002.gguf`** (11.5 GB): Holds the engram table, which `llama.cpp` finds automatically in the same folder and loads lazily from disk.
+- **`mmproj-BF16.gguf`** (903 MB): Provides the vision projector for multimodal inputs.
