@@ -35,4 +35,6 @@ All benchmarks in this guide were run on my Linux laptop:
 - **OS and inference engine**: Ubuntu 26.04.1 LTS with `llama.cpp` (build `12976`, compiled with CUDA)
 
 You only need `llama.cpp` to follow this guide. If you have not set it up yet, my earlier article on building a [local AI stack on Linux](/blogs/local-ai-stack-on-linux) walks through the installation, along with `llama-swap` as an optional way to manage multiple model profiles.
+
+Memory sizes and speeds throughout this guide are rounded from my measurements and serve as a reference. Your exact numbers will vary slightly depending on your quantization, GPU driver, and `llama.cpp` build.
 :::
