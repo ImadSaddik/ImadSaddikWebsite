@@ -38,3 +38,51 @@ You only need `llama.cpp` to follow this guide. If you have not set it up yet, m
 
 Memory sizes and speeds throughout this guide are rounded from my measurements and serve as a reference. Your exact numbers will vary slightly depending on your quantization, GPU driver, and `llama.cpp` build.
 :::
+
+## How Qwen4 splits memory across GPU, RAM, and SSD
+
+Even though Qwen4-35B-A3B has 55 billion parameters in total (35B in the main model plus a 20B n-gram table), you can still run it with a 256K context window on an 8 GB GPU. This works because the model does not need to fit all of its weights into fast GPU memory at the same time. You can split them across your GPU, RAM, and SSD based on how each part is used.
+
+### Memory layout
+
+Aside from the main weights and the engram table, Qwen4 also includes a built-in Multi-Token Prediction (MTP) head for speculative decoding. When you load the model in `llama.cpp`, you can place each piece where it runs best.
+
+::: image ./2_three_tier_memory_architecture.svg "Diagram showing how Qwen4-35B-A3B splits across 8 GB GPU VRAM, 32 GB system RAM, and an NVMe SSD."
+How Qwen4-35B-A3B splits across GPU VRAM, system RAM, and an NVMe SSD.
+:::
+
+Here is where each part of the model lives during inference.
+
+- **GPU VRAM**: Holds the core non-MoE layers (embeddings, attention layers, routers, shared experts, and the MTP head), the KV cache, and an optional cache for frequently used experts.
+- **System RAM**: Holds the routed experts, where the CPU computes only the active subset needed for each token.
+- **NVMe SSD**: Holds the engram table. Memory mapping with lazy loading reads only the rows needed per token from disk, while the operating system caches frequently accessed rows in spare RAM instead of loading the whole table upfront.
+
+### Sparse attention and KV cache math
+
+On a standard Transformer, full attention scales quadratically with sequence length, and every layer stores a growing KV cache. At 256K context, that slows generation down and consumes tens of gigabytes of VRAM. Qwen4 avoids this because 30 of its 40 layers use [Gated DeltaNet linear attention](https://github.com/rasbt/LLMs-from-scratch/blob/main/ch04/08_deltanet/README.md), which maintains a small fixed state regardless of context length.
+
+Only the remaining 10 layers use Qwen Sparse Attention. Each of those layers stores a KV cache alongside a small indexer cache that selects which past tokens to read, and `llama.cpp` quantizes both together when you configure the KV cache format.
+
+Across those 10 sparse attention layers, the combined KV and indexer cache sizes scale as follows.
+
+| Context length | `q8_0` cache | `q4_0` cache |
+| -------------- | -----------: | -----------: |
+| 64K            |     0.83 GiB |     0.44 GiB |
+| 128K           |     1.66 GiB |     0.88 GiB |
+| 256K           |     3.32 GiB |     1.76 GiB |
+| 512K           |     6.64 GiB |     3.52 GiB |
+
+Because the 10 sparse attention layers attend to a fixed budget of 2,048 tokens rather than scanning the entire history on every step, generation stays fast deep into a long session.
+
+The table also explains why 256K is the practical ceiling on an 8 GB GPU. On top of the 2.33 GiB used by the 4-bit non-MoE weights and DeltaNet states, the temporary compute buffer used for intermediate inference calculations grows with context length from 0.37 GiB at 64K to 1.13 GiB at 256K and 2.08 GiB at 512K.
+
+Adding the weights, cache, and compute buffer together shows why 512K in `q4_0` exceeds the RTX 4070's 7.62 GiB of usable VRAM, even without MTP speculative decoding or GPU MoE caching.
+
+$$
+\begin{aligned}
+\text{256K (q4\_0)} &= 2.33 + 1.76 + 1.13 = 5.22\text{ GiB} \\
+\text{512K (q4\_0)} &= 2.33 + 3.52 + 2.08 = 7.93\text{ GiB}
+\end{aligned}
+$$
+
+At 256K in `q4_0`, that leaves over 2 GiB of free VRAM for CUDA overhead, MTP speculative decoding, and a small GPU MoE cache.
