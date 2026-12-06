@@ -8,25 +8,25 @@
 >
     <url>
         <loc>https://imadsaddik.com/</loc>
-        <lastmod>2026-12-06T10:20:01.142Z</lastmod>
+        <lastmod>2026-12-06T10:27:15.143Z</lastmod>
         <changefreq>daily</changefreq>
         <priority>1.0</priority>
     </url>
     <url>
         <loc>https://imadsaddik.com/about-me</loc>
-        <lastmod>2026-12-06T10:20:01.142Z</lastmod>
+        <lastmod>2026-12-06T10:27:15.143Z</lastmod>
         <changefreq>monthly</changefreq>
         <priority>0.8</priority>
     </url>
     <url>
         <loc>https://imadsaddik.com/hire-me</loc>
-        <lastmod>2026-12-06T10:20:01.142Z</lastmod>
+        <lastmod>2026-12-06T10:27:15.143Z</lastmod>
         <changefreq>monthly</changefreq>
         <priority>0.8</priority>
     </url>
     <url>
         <loc>https://imadsaddik.com/resume</loc>
-        <lastmod>2026-12-06T10:20:01.142Z</lastmod>
+        <lastmod>2026-12-06T10:27:15.143Z</lastmod>
         <changefreq>yearly</changefreq>
         <priority>0.5</priority>
     </url>
@@ -134,7 +134,7 @@
     </url>
     <url>
         <loc>https://imadsaddik.com/blogs/how-to-run-qwen4-35b-a3b-at-256k-context-on-an-8gb-gpu</loc>
-        <lastmod>2026-12-06T10:20:00.950Z</lastmod>
+        <lastmod>2026-12-06T10:26:53.652Z</lastmod>
         <changefreq>monthly</changefreq>
         <priority>0.7</priority>
     </url>
