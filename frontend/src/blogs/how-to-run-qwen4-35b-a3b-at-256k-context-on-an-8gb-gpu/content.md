@@ -178,3 +178,89 @@ Doubling `--ubatch-size` from `512` to `1024` lifts prompt processing by 50% for
 ::: tip Choose between prompt speed and VRAM headroom
 If you run short tasks at a smaller `--ctx-size` or skip GPU expert caching, raise `--ubatch-size` to `1024` or `2048` for faster prompt processing. If you want maximum room for MTP speculative decoding and GPU MoE caching at 256K context, start at `--ubatch-size 512` and test `1024` only after measuring peak VRAM.
 :::
+
+## How to tune MTP speculative decoding and GPU MoE caching
+
+After settling on `--threads 6` and `--ubatch-size 512`, you are left with 2.57 GB of free VRAM on an 8 GB GPU. You can spend that headroom on [Multi-Token Prediction](https://sebastianraschka.com/llm-architecture-gallery/mtp/) (MTP) speculative decoding and GPU MoE expert caching to push token generation faster. Since both features pull from the same memory budget, I tested them in `llama-cli` while sampling live VRAM and GPU utilization with `nvidia-smi`.
+
+### Enable MTP speculative decoding
+
+Every Qwen4 GGUF includes a built-in MTP head in the main model file so that you can enable speculative decoding without downloading a separate draft model. To get a clean baseline without random sampling noise, I ran a coding task with temperature set to zero at 256K `q4_0`, without GPU MoE caching.
+
+```bash
+llama-cli \
+    --model ~/.cache/llama.cpp/Qwen4-35B-A3B-GGUF/UD-IQ4_NL/Qwen4-35B-A3B-UD-IQ4_NL-00001-of-00002.gguf \
+    --n-gpu-layers 99 \
+    --cpu-moe \
+    --load-mode mmap \
+    --lazy-mode on \
+    --override-tensor per_layer_token_embd=CPU \
+    --flash-attn on \
+    --cache-type-k q4_0 \
+    --cache-type-v q4_0 \
+    --ctx-size 262144 \
+    --ubatch-size 512 \
+    --batch-size 2048 \
+    --threads 6 \
+    --temp 0.0 \
+    --spec-type draft-mtp \
+    --spec-draft-n-max 2
+```
+
+Comparing runs without MTP against drafting 1, 2, or 3 tokens per step shows both the speed gain and the extra VRAM cost.
+
+| Draft tokens | Decode speed (t/s) |   Peak VRAM |
+| -----------: | -----------------: | ----------: |
+|      MTP off |               30.6 | **5.05 GB** |
+|            1 |           **38.7** |     6.08 GB |
+|            2 |               36.8 |     6.08 GB |
+|            3 |               34.3 |     6.08 GB |
+
+Enabling MTP adds 1.03 GB of VRAM for its own draft context and compute buffers. Without GPU MoE caching, drafting 1 token lifted decode from 30.6 t/s to 38.7 t/s, while drafting 2 or 3 tokens slowed down.
+
+When a whole model fits on a GPU, verifying several draft tokens in one batch adds little overhead because weights stay in fast VRAM. When the routed experts live in system RAM instead, each extra draft token in the batch can activate different experts and force the CPU to pull more weights across the slower DDR5 memory bus.
+
+That balance flips once you turn on GPU MoE caching in the next step. Keeping hot experts in VRAM makes verifying a larger batch cheaper, which is why the command above sets `--spec-draft-n-max 2`.
+
+### Turn on GPU MoE caching without slowing down
+
+`llama.cpp` provides `--moe-cache-mib` to keep frequently used routed experts on the GPU instead of reading them from system RAM. When I turned it on with default settings, generation speed dropped nearly in half until I set `--moe-cache-cpu-share` to run missed experts on the CPU.
+
+| GPU cache (MiB) |   CPU fallback | Decode speed (t/s) |   Peak VRAM | Avg / peak GPU util |
+| --------------: | -------------: | -----------------: | ----------: | ------------------: |
+|               0 |              - |               36.8 | **6.08 GB** |           35% / 88% |
+|             512 | 0.00 (default) |               20.1 |     6.57 GB |           88% / 98% |
+|             512 |           1.00 |           **43.0** |     6.58 GB |           40% / 67% |
+
+A 512 MiB cache holds only a small share of the routed experts. Because `--moe-cache-cpu-share` defaults to `0.00`, every cache miss forces `llama.cpp` to upload the missed expert over PCIe to the GPU and evict another one, which saturates the bus and spikes GPU utilization to 88%.
+
+Setting `--moe-cache-cpu-share 1.0` keeps cache hits on the GPU and lets the CPU compute every cache miss in place from system RAM. That single flag flipped GPU MoE caching from a 45% slowdown (`20.1 t/s`) into a clear gain (`43.0 t/s`).
+
+It also shows why high GPU utilization can be misleading. With default settings, utilization sat at 88% because the GPU stayed busy [thrashing](<https://en.wikipedia.org/wiki/Thrashing_(computer_science)>) over PCIe, whereas CPU fallback dropped utilization to 40% while more than doubling generation speed.
+
+With hot experts cached in VRAM, drafting 2 tokens beats drafting 1 token on both short tasks (43.0 vs. 39.7 t/s) and 16K prompts (41.2 vs. 39.0 t/s) for the same VRAM footprint.
+
+### Find the safe VRAM ceiling with a 16K-token stress test
+
+On a short task generating 512 tokens, pushing `--moe-cache-mib` up to `1280` ran fine at 42.2 t/s and 7.34 GB of VRAM. Short tasks do not expose the peak allocations that appear under heavier prompts.
+
+I used a 16K-token prompt because it triggers realistic memory allocations during prompt processing and still keeps all 10 test runs fast enough to finish. Running every configuration past 200K tokens would take hours, so I tested different GPU cache sizes across micro-batch sizes `512`, `1024`, and `2048` with `--spec-draft-n-max 2` and `--moe-cache-cpu-share 1.0` turned on. Once this quick test rules out the settings that crash or slow down, I test how the best setup scales all the way to 248K tokens in the next section.
+
+| Micro-batch | GPU cache (MiB) | Prompt speed (t/s) | Decode speed (t/s) |   Peak VRAM |
+| ----------: | --------------: | -----------------: | -----------------: | ----------: |
+|         512 |               0 |              285.9 |               37.7 | **6.11 GB** |
+|         512 |             512 |              295.3 |               41.2 |     6.59 GB |
+|         512 |             768 |              298.8 |               41.9 |     6.84 GB |
+|         512 |            1280 |              303.0 |               42.5 |     7.36 GB |
+|         512 |            1536 |              306.5 |           **42.9** |     7.61 GB |
+|         512 |            1664 |                  - |                  - |     7.62 GB |
+|        1024 |             512 |              491.2 |               42.3 |     6.96 GB |
+|        1024 |            1024 |              495.5 |               38.1 |     7.44 GB |
+|        2048 |             256 |          **755.3** |               38.1 |     7.51 GB |
+|        2048 |             512 |                  - |                  - |     7.61 GB |
+
+A `-` in a speed column means that run ran out of GPU VRAM and crashed.
+
+Two things stand out from these 16K-token results. First, pushing right up against the RTX 4070's 7.62 GB usable limit either causes a crash or slows down generation as VRAM fills up. Runs crashed at a micro-batch size of `512` with `1664` MiB of cache, and at `2048` with `512` MiB of cache. Even when a run finished, squeezing a `1024` MiB cache into a `1024` micro-batch dropped decode speed from 42.3 t/s down to 38.1 t/s.
+
+Second, because `llama.cpp` keeps the compute buffer small enough, I was able to pair `--ubatch-size 1024` with `--moe-cache-mib 512` at 6.96 GB of peak VRAM. That setup still leaves 0.66 GB of safety margin below the limit, holds 42.3 t/s generation speed, and raises prompt processing from 295.3 t/s to 491.2 t/s compared to keeping `--ubatch-size` at `512`.
