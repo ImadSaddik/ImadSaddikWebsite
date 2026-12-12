@@ -56,6 +56,11 @@ export default {
   color: var(--color-text-primary);
 }
 
+.custom-table :deep(td strong) {
+  font-weight: 700;
+  color: var(--color-secondary);
+}
+
 .custom-table :deep(tbody tr:last-child td) {
   border-bottom: none;
 }
