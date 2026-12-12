@@ -32,7 +32,7 @@ All benchmarks in this guide were run on my Linux laptop:
 - **CPU**: Intel Core i7-13650HX (14 cores, 6 P-cores and 8 E-cores)
 - **RAM**: 32 GB dual-channel DDR5-4800
 - **Storage**: 1 TB PCIe Gen4 NVMe SSD
-- **OS and inference engine**: Ubuntu 26.04.1 LTS with `llama.cpp` (build `12976`, compiled with CUDA)
+- **OS and inference engine**: Ubuntu 26.04.1 LTS with `llama.cpp` (build `b13210`, compiled with CUDA)
 
 You only need `llama.cpp` to follow this guide. If you have not set it up yet, my earlier article on building a [local AI stack on Linux](/blogs/local-ai-stack-on-linux) walks through the installation, along with `llama-swap` as an optional way to manage multiple model profiles.
 
@@ -74,18 +74,18 @@ Across those 10 sparse attention layers, the combined KV and indexer cache sizes
 
 Because the 10 sparse attention layers attend to a fixed budget of 2,048 tokens rather than scanning the entire history on every step, generation stays fast deep into a long session.
 
-The table also explains why 256K is the practical ceiling on an 8 GB GPU. On top of the 2.33 GB used by the 4-bit non-MoE weights and DeltaNet states, the temporary compute buffer used for intermediate inference calculations grows with context length from 0.37 GB at 64K to 1.13 GB at 256K and 2.08 GB at 512K.
+The table also explains why 256K is the practical ceiling on an 8 GB GPU. On top of the 2.33 GB used by the 4-bit non-MoE weights and DeltaNet states, the temporary compute buffer used for intermediate inference calculations grows with context length from 0.37 GB at 64K to 0.75 GB at 256K and 1.32 GB at 512K.
 
-Adding the weights, cache, and compute buffer together shows why 512K in `q4_0` exceeds the RTX 4070's 7.62 GB of usable VRAM, even without MTP speculative decoding or GPU MoE caching.
+Adding the weights, cache, and compute buffer together shows why 512K in `q4_0` leaves almost no headroom inside the RTX 4070's 7.62 GB of usable VRAM once CUDA overhead is included.
 
 $$
 \begin{aligned}
-\text{256K (q4\_0)} &= 2.33 + 1.76 + 1.13 = 5.22\text{ GB} \\
-\text{512K (q4\_0)} &= 2.33 + 3.52 + 2.08 = 7.93\text{ GB}
+\text{256K (q4\_0)} &= 2.33 + 1.76 + 0.75 = 4.84\text{ GB} \\
+\text{512K (q4\_0)} &= 2.33 + 3.52 + 1.32 = 7.17\text{ GB}
 \end{aligned}
 $$
 
-At 256K in `q4_0`, that leaves over 2 GB of free VRAM for CUDA overhead, MTP speculative decoding, and a small GPU MoE cache.
+With CUDA overhead included, 512K leaves only 0.25 GB free, which is not enough for MTP speculative decoding or GPU MoE caching. At 256K in `q4_0`, you keep 2.57 GB free for CUDA overhead, MTP speculative decoding, GPU MoE caching, and larger micro-batches.
 
 ## How to choose a quantization and download the model
 
@@ -155,26 +155,26 @@ Each test evaluates a 2,048-token prompt and generates 128 tokens using a `--uba
 
 | Threads | Prompt speed (t/s) | Decode speed (t/s) |
 | ------: | -----------------: | -----------------: |
-|   **6** |  **513.48 ± 7.76** |   **33.04 ± 0.23** |
-|       8 |      481.39 ± 6.63 |       32.40 ± 0.39 |
-|      10 |      477.58 ± 4.93 |       32.24 ± 0.04 |
-|      12 |      485.43 ± 7.12 |       32.60 ± 0.00 |
-|      14 |      484.80 ± 5.70 |       32.56 ± 0.12 |
+|       6 |      477.65 ± 9.14 |       29.50 ± 0.16 |
+|       8 |      474.99 ± 6.19 |       31.43 ± 0.19 |
+|      10 |      469.29 ± 4.54 |       30.38 ± 0.05 |
+|      12 |      476.42 ± 7.32 |       31.43 ± 0.11 |
+|      14 |  **478.19 ± 5.29** |   **31.69 ± 0.17** |
 
-Across every thread count from 6 to 14, token generation stayed flat around 32 to 33 t/s. Running the active MoE experts on the CPU is limited by system memory bandwidth rather than core count. On my laptop, six threads on the performance cores already saturate that bandwidth, so adding more threads across the efficiency cores brings no extra speed and only competes with background desktop apps. Because of that, I kept `--threads 6` for all remaining tests.
+Across every thread count from 6 to 14, token generation stayed flat around 30 to 32 t/s. More than doubling the thread count across all 8 efficiency cores added only 2.2 t/s over 6 performance-core threads because running the active MoE experts on the CPU is limited by system memory bandwidth rather than core count. Six threads on the performance cores already saturate almost all of that bandwidth without competing with desktop applications, so I kept `--threads 6` for all remaining tests.
 
 ### Balance micro-batch speed against VRAM
 
 While thread count made little difference, changing `--ubatch-size` had a major impact on prompt processing speed and VRAM usage. Using `--threads 6` and a 256K context window at `q4_0`, I tested different micro-batch sizes to see how speed and memory trade off.
 
-| Micro-batch |   Prompt speed (t/s) | Decode speed (t/s) |   VRAM used |   Free VRAM |
-| ----------: | -------------------: | -----------------: | ----------: | ----------: |
-|         512 |        513.48 ± 7.76 |   **33.04 ± 0.23** | **5.43 GB** | **2.19 GB** |
-|        1024 |        721.80 ± 7.55 |       32.66 ± 0.06 |     5.92 GB |     1.70 GB |
-|        2048 | **1,016.19 ± 30.88** |       32.15 ± 0.37 |     6.89 GB |     0.73 GB |
+| Micro-batch |  Prompt speed (t/s) | Decode speed (t/s) |   VRAM used |   Free VRAM |
+| ----------: | ------------------: | -----------------: | ----------: | ----------: |
+|         512 |      510.04 ± 11.96 |       30.91 ± 0.19 | **5.05 GB** | **2.57 GB** |
+|        1024 |      764.10 ± 15.64 |       30.69 ± 0.33 |     5.16 GB |     2.46 GB |
+|        2048 | **1,101.17 ± 8.45** |   **31.14 ± 0.40** |     5.45 GB |     2.17 GB |
 
-Doubling `--ubatch-size` from `512` to `1024` lifts prompt processing by 41% at a cost of 0.49 GB of VRAM, and raising it to `2048` pushes prompt processing past 1,000 t/s. That leaves only 0.73 GB of free VRAM on an 8 GB card, which is not enough headroom for MTP speculative decoding or GPU MoE caching. Keeping `--ubatch-size 512` gives you the space needed for the next tuning steps.
+Doubling `--ubatch-size` from `512` to `1024` lifts prompt processing by 50% for only 0.11 GB of extra VRAM, while raising it to `2048` pushes prompt processing past 1,100 t/s at 5.45 GB of VRAM. Once you add MTP speculative decoding and a GPU MoE cache on real multi-thousand-token prompts, `2048` leaves too little headroom on an 8 GB card. Starting with `--ubatch-size 512` preserves the full 2.57 GB of free VRAM before turning on those features, and `1024` remains viable when there is enough safety margin left.
 
-::: tip Choose between prompt speed and context length
-If you run short tasks that do not need a large context window and want the fastest prompt processing possible, shrink `--ctx-size` to free up VRAM and raise `--ubatch-size` to `1024` or `2048`. If you need a 256K context window, keep `--ubatch-size` at `512` so that you retain enough VRAM headroom for speculative decoding and expert caching.
+::: tip Choose between prompt speed and VRAM headroom
+If you run short tasks at a smaller `--ctx-size` or skip GPU expert caching, raise `--ubatch-size` to `1024` or `2048` for faster prompt processing. If you want maximum room for MTP speculative decoding and GPU MoE caching at 256K context, start at `--ubatch-size 512` and test `1024` only after measuring peak VRAM.
 :::
