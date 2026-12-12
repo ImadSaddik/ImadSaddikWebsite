@@ -124,3 +124,57 @@ Once the download finishes, you will have three files in that directory.
 - **`Qwen4-35B-A3B-UD-IQ4_NL-00001-of-00002.gguf`** (21.6 GB): Contains the main model weights.
 - **`Qwen4-35B-A3B-UD-IQ4_NL-00002-of-00002.gguf`** (11.5 GB): Holds the engram table, which `llama.cpp` finds automatically in the same folder and loads lazily from disk.
 - **`mmproj-BF16.gguf`** (903 MB): Provides the vision projector for multimodal inputs.
+
+## How to tune CPU threads and micro-batch size
+
+Before testing GPU caching or speculative decoding, I set a baseline for the CPU thread count and micro-batch size. Because the routed MoE experts run on the CPU while the attention layers stay on the GPU, those two settings control both your generation speed and how much VRAM remains free for longer context.
+
+### Find the right thread count
+
+My laptop's Intel Core i7-13650HX has 6 performance cores and 8 efficiency cores. To see whether using more threads speeds up the experts offloaded to the CPU, I ran `llama-bench` across 6, 8, 10, 12, and 14 threads with all 40 MoE layers kept in system RAM and the engram table loaded lazily from disk.
+
+```bash
+llama-bench \
+    --model ~/.cache/llama.cpp/Qwen4-35B-A3B-GGUF/UD-IQ4_NL/Qwen4-35B-A3B-UD-IQ4_NL-00001-of-00002.gguf \
+    --n-gpu-layers 99 \
+    --n-cpu-moe 40 \
+    --flash-attn on \
+    --load-mode mmap \
+    --lazy-mode on \
+    --override-tensor per_layer_token_embd=CPU \
+    --cache-type-k q4_0 \
+    --cache-type-v q4_0 \
+    --threads 6,8,10,12,14 \
+    --ubatch-size 512,1024,2048 \
+    --n-prompt 2048 \
+    --n-gen 128 \
+    --repetitions 2
+```
+
+Each test evaluates a 2,048-token prompt and generates 128 tokens using a `--ubatch-size` of `512`. In these runs, adding more threads made almost no difference.
+
+| Threads | Prompt speed (t/s) | Decode speed (t/s) |
+| ------: | -----------------: | -----------------: |
+|   **6** |  **513.48 ± 7.76** |   **33.04 ± 0.23** |
+|       8 |      481.39 ± 6.63 |       32.40 ± 0.39 |
+|      10 |      477.58 ± 4.93 |       32.24 ± 0.04 |
+|      12 |      485.43 ± 7.12 |       32.60 ± 0.00 |
+|      14 |      484.80 ± 5.70 |       32.56 ± 0.12 |
+
+Across every thread count from 6 to 14, token generation stayed flat around 32 to 33 t/s. Running the active MoE experts on the CPU is limited by system memory bandwidth rather than core count. On my laptop, six threads on the performance cores already saturate that bandwidth, so adding more threads across the efficiency cores brings no extra speed and only competes with background desktop apps. Because of that, I kept `--threads 6` for all remaining tests.
+
+### Balance micro-batch speed against VRAM
+
+While thread count made little difference, changing `--ubatch-size` had a major impact on prompt processing speed and VRAM usage. Using `--threads 6` and a 256K context window at `q4_0`, I tested different micro-batch sizes to see how speed and memory trade off.
+
+| Micro-batch |   Prompt speed (t/s) | Decode speed (t/s) |   VRAM used |   Free VRAM |
+| ----------: | -------------------: | -----------------: | ----------: | ----------: |
+|         512 |        513.48 ± 7.76 |   **33.04 ± 0.23** | **5.43 GB** | **2.19 GB** |
+|        1024 |        721.80 ± 7.55 |       32.66 ± 0.06 |     5.92 GB |     1.70 GB |
+|        2048 | **1,016.19 ± 30.88** |       32.15 ± 0.37 |     6.89 GB |     0.73 GB |
+
+Doubling `--ubatch-size` from `512` to `1024` lifts prompt processing by 41% at a cost of 0.49 GB of VRAM, and raising it to `2048` pushes prompt processing past 1,000 t/s. That leaves only 0.73 GB of free VRAM on an 8 GB card, which is not enough headroom for MTP speculative decoding or GPU MoE caching. Keeping `--ubatch-size 512` gives you the space needed for the next tuning steps.
+
+::: tip Choose between prompt speed and context length
+If you run short tasks that do not need a large context window and want the fastest prompt processing possible, shrink `--ctx-size` to free up VRAM and raise `--ubatch-size` to `1024` or `2048`. If you need a 256K context window, keep `--ubatch-size` at `512` so that you retain enough VRAM headroom for speculative decoding and expert caching.
+:::
