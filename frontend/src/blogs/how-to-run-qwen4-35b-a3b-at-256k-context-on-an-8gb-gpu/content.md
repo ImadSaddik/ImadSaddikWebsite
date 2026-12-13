@@ -17,13 +17,13 @@ When the 3.8 generation arrived, Alibaba released [Qwen3.8-Flash-Next](https://q
 Official benchmark results published by the Qwen team showing Qwen4-35B-A3B outperforming Qwen3.8-27B across almost every test.
 :::
 
-MoE models matter a lot if you do not have a high-end GPU with 16 GB or 32 GB of VRAM. When you are limited to 8 GB of VRAM or less, you do not have the luxury of loading massive dense models, so seeing a strong MoE release like this is exciting.
+MoE models matter a lot if you do not have a high-end GPU with 16 or 32 GB of VRAM. When you are limited to 8 GB of VRAM or less, you do not have the luxury of loading massive dense models, so seeing a strong MoE release like this is exciting.
 
 What makes Qwen4-35B-A3B interesting is how it handles long context and knowledge on modest hardware. The architecture combines linear-attention and sparse-attention layers to scale to large context windows, and it adds a 20B n-gram embedding table that `llama.cpp` can load on demand from an NVMe SSD. Instead of packing everything into a much larger model in memory, the model stores recurring token patterns on disk and looks them up as needed, like checking a reference book in a library.
 
-My goal was to run Qwen4-35B-A3B with a **256K context window** on my 8 GB VRAM laptop. Picking a context size on limited hardware is always a trade-off. You can push up to 512K, but token generation slows down. You can stay at 64K for extra speed, but you hit the context limit quickly when working with large codebases or documents. Targeting 256K hits the sweet spot between generation speed and room for longer sessions.
+My goal was to run Qwen4-35B-A3B with a **256K context window** on my 8 GB VRAM laptop. Picking a context size on limited hardware is always a trade-off. You can push up to 512K, but token generation slows down. You can stay at 64K for extra speed, but you hit the context limit quickly when working with large codebases or documents. Targeting 256K hits the sweet spot between generation speed and enough context for longer sessions.
 
-After tuning the configuration, generation speed reached **41 to 42 t/s** on prompts up to 64K tokens and stayed above **34 t/s** all the way out to 248K tokens, with prompt processing holding steady at **470 to 495 t/s**. In this guide, I will show you how Qwen4 splits its memory across your GPU, RAM, and SSD, how to find the right configuration for your hardware, and how to navigate the bottlenecks that can slow down long-context inference.
+After tuning the configuration, generation speed reached **41 to 42 t/s** on prompts up to 64K tokens and stayed above **34 t/s** all the way out to 248K tokens, with prompt processing holding steady at **470 to 495 t/s**. In this guide, I will show you how Qwen4 splits its memory across your GPU, RAM, and SSD, how to find the right configuration for your hardware, and how to navigate the bottlenecks that can slow down long-context inference. If you want the commands right away, you can jump straight to the [final server configurations](#final-server-configurations).
 
 ::: info Test setup
 All benchmarks in this guide were run on my Linux laptop:
@@ -36,7 +36,7 @@ All benchmarks in this guide were run on my Linux laptop:
 
 You only need `llama.cpp` to follow this guide. If you have not set it up yet, my earlier article on building a [local AI stack on Linux](/blogs/local-ai-stack-on-linux) walks through the installation, along with `llama-swap` as an optional way to manage multiple model profiles.
 
-Memory sizes and speeds throughout this guide are rounded from my measurements and serve as a reference. Your exact numbers will vary slightly depending on your quantization, GPU driver, and `llama.cpp` build.
+Memory sizes and speeds throughout this guide are rounded from my measurements and serve as a reference. Your exact numbers will vary slightly depending on your hardware, the quantization you choose, and your `llama.cpp` build.
 :::
 
 ## How Qwen4 splits memory across GPU, RAM, and SSD
