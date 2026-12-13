@@ -23,7 +23,7 @@ What makes Qwen4-35B-A3B interesting is how it handles long context and knowledg
 
 My goal was to run Qwen4-35B-A3B with a **256K context window** on my 8 GB VRAM laptop. Picking a context size on limited hardware is always a trade-off. You can push up to 512K, but token generation slows down. You can stay at 64K for extra speed, but you hit the context limit quickly when working with large codebases or documents. Targeting 256K hits the sweet spot between generation speed and room for longer sessions.
 
-After tuning the configuration, generation speed reached **36 to 42 t/s** on short-to-medium prompts and stayed above **21 t/s** all the way out to 248K tokens, with prompt processing holding steady at **320 to 360 t/s**. In this guide, I will show you how Qwen4 splits its memory across your GPU, RAM, and SSD, how to find the right configuration for your hardware, and how to navigate the bottlenecks that can slow down long-context inference.
+After tuning the configuration, generation speed reached **41 to 42 t/s** on prompts up to 64K tokens and stayed above **34 t/s** all the way out to 248K tokens, with prompt processing holding steady at **470 to 495 t/s**. In this guide, I will show you how Qwen4 splits its memory across your GPU, RAM, and SSD, how to find the right configuration for your hardware, and how to navigate the bottlenecks that can slow down long-context inference.
 
 ::: info Test setup
 All benchmarks in this guide were run on my Linux laptop:
@@ -41,17 +41,17 @@ Memory sizes and speeds throughout this guide are rounded from my measurements a
 
 ## How Qwen4 splits memory across GPU, RAM, and SSD
 
-Even though Qwen4-35B-A3B has 55 billion parameters in total (35B in the main model plus a 20B n-gram table), you can still run it with a 256K context window on an 8 GB GPU. This works because the model does not need to fit all of its weights into fast GPU memory at the same time. You can split them across your GPU, RAM, and SSD based on how each part is used.
+Even though Qwen4-35B-A3B has 56B to 57B parameters in total (35B in the main model, 20B in the n-gram table, plus a 2B MTP head), you can still run it with a 256K context window on an 8 GB GPU. This works because the model does not need to fit all of its weights into fast GPU memory at the same time. You can split them across your GPU, RAM, and SSD based on how each part is used.
 
 ### Memory layout
 
-Aside from the main weights and the engram table, Qwen4 also includes a built-in Multi-Token Prediction (MTP) head for speculative decoding. When you load the model in `llama.cpp`, you can place each piece where it runs best.
+Aside from the main weights and the n-gram table, Qwen4 also includes a built-in Multi-Token Prediction (MTP) head for speculative decoding. When you load the model in `llama.cpp`, you can place each piece where it runs best.
 
 Here is where each part of the model lives during inference.
 
 - **GPU VRAM**: Holds the core non-MoE layers (embeddings, attention layers, routers, shared experts, and the MTP head), the KV cache, and an optional cache for frequently used experts.
 - **System RAM**: Holds the routed experts, where the CPU computes only the active subset needed for each token.
-- **NVMe SSD**: Holds the engram table. Memory mapping with lazy loading reads only the rows needed per token from disk, while the operating system caches frequently accessed rows in spare RAM instead of loading the whole table upfront.
+- **NVMe SSD**: Holds the n-gram table. Memory mapping with lazy loading reads only the rows needed per token from disk, while the operating system caches frequently accessed rows in spare RAM instead of loading the whole table upfront.
 
 ### Sparse attention and KV cache math
 
@@ -68,7 +68,7 @@ Across those 10 sparse attention layers, the combined KV and indexer cache sizes
 | 256K           |      3.32 GB |      1.76 GB |
 | 512K           |      6.64 GB |      3.52 GB |
 
-Because the 10 sparse attention layers attend to a fixed budget of 2,048 tokens rather than scanning the entire history on every step, generation stays fast deep into a long session.
+Because the 10 sparse attention layers attend to a fixed budget of roughly 2,048 tokens rather than attending to the entire history on every step, generation stays fast deep into a long session.
 
 The table also explains why 256K is the practical ceiling on an 8 GB GPU. On top of the 2.33 GB used by the 4-bit non-MoE weights and DeltaNet states, the temporary compute buffer used for intermediate inference calculations grows with context length from 0.37 GB at 64K to 0.75 GB at 256K and 1.32 GB at 512K.
 
@@ -81,7 +81,7 @@ $$
 \end{aligned}
 $$
 
-With CUDA overhead included, 512K leaves only 0.25 GB free, which is not enough for MTP speculative decoding or GPU MoE caching. At 256K in `q4_0`, you keep 2.57 GB free for CUDA overhead, MTP speculative decoding, GPU MoE caching, and larger micro-batches.
+With CUDA overhead included, 512K leaves only 0.25 GB free, which is not enough for MTP speculative decoding or GPU MoE caching. Under the same conditions, 256K in `q4_0` still leaves 2.57 GB free for MTP speculative decoding, GPU MoE caching, and larger micro-batches.
 
 ## How to choose a quantization and download the model
 
@@ -103,7 +103,7 @@ The [Berkeley Function Calling Leaderboard](https://gorilla.cs.berkeley.edu/lead
 
 I chose `UD-IQ4_NL`. Based on Unsloth's benchmarks, it scored highest among the 4-bit quants on BFCL tool calling (`0.885`) and stayed within `0.3` percentage points of the full BF16 model, while using 3.1 GB less RAM than `UD-Q4_K_XL`. That extra 3.1 GB stays free for your desktop apps and Linux's page cache.
 
-Unsloth also offers a standalone 21.8 GB 8-bit version of the engram table, but their tests show only a small quality improvement when paired with 4-bit quants. Keeping the bundled 11.5 GB engram saves over 10 GB of disk space and puts far less pressure on your RAM cache.
+Unsloth also offers a standalone 21.8 GB 8-bit version of the n-gram table, but their tests show only a small quality improvement when paired with 4-bit quants. Keeping the bundled 11.5 GB n-gram table saves over 10 GB of disk space and puts far less pressure on your RAM cache.
 
 ### Download the model files
 
@@ -115,10 +115,10 @@ huggingface-cli download unsloth/Qwen4-35B-A3B-GGUF \
     --local-dir ~/.cache/llama.cpp/Qwen4-35B-A3B-GGUF
 ```
 
-Once the download finishes, you will have three files in that directory.
+Once the download finishes, you will have three files across that directory (the two model shards inside `UD-IQ4_NL/` and the vision projector at the top level).
 
 - **`Qwen4-35B-A3B-UD-IQ4_NL-00001-of-00002.gguf`** (21.6 GB): Contains the main model weights.
-- **`Qwen4-35B-A3B-UD-IQ4_NL-00002-of-00002.gguf`** (11.5 GB): Holds the engram table, which `llama.cpp` finds automatically in the same folder and loads lazily from disk.
+- **`Qwen4-35B-A3B-UD-IQ4_NL-00002-of-00002.gguf`** (11.5 GB): Holds the n-gram table, which `llama.cpp` finds automatically in the same folder and loads lazily from disk.
 - **`mmproj-BF16.gguf`** (903 MB): Provides the vision projector for multimodal inputs.
 
 ## How to tune CPU threads and micro-batch size
@@ -127,7 +127,7 @@ Before testing GPU caching or speculative decoding, I set a baseline for the CPU
 
 ### Find the right thread count
 
-My laptop's Intel Core i7-13650HX has 6 performance cores and 8 efficiency cores. To see whether using more threads speeds up the experts offloaded to the CPU, I ran `llama-bench` across 6, 8, 10, 12, and 14 threads with all 40 MoE layers kept in system RAM and the engram table loaded lazily from disk.
+My laptop's Intel Core i7-13650HX has 6 performance cores and 8 efficiency cores. To see whether using more threads speeds up the experts offloaded to the CPU, I ran `llama-bench` across 6, 8, 10, 12, and 14 threads with all 40 MoE layers kept in system RAM and the n-gram table loaded lazily from disk.
 
 ```bash
 llama-bench \
@@ -317,7 +317,7 @@ At 256K context, turning MTP off drops memory usage to 6.24 GB while running at 
 
 While running long-context benchmarks on a 32 GB laptop, Ubuntu forced background desktop apps to close even though `free -h` still showed over 20 GB of available memory.
 
-Ubuntu defaults to `vm.swappiness=60` and a 4 GB `/swap.img` file. When `llama.cpp` maps 33.1 GB of model and engram files alongside an active desktop session, Linux moves idle application pages to swap so that it can keep more model pages warm in RAM cache. Once that 4 GB swap file crosses 90% usage, Ubuntu's `systemd-oomd` service steps in and terminates background applications.
+Ubuntu defaults to `vm.swappiness=60` and a 4 GB `/swap.img` file. When `llama.cpp` maps 33.1 GB of model and n-gram files alongside an active desktop session, Linux moves idle application pages to swap so that it can keep more model pages warm in RAM cache. Once that 4 GB swap file crosses 90% usage, Ubuntu's `systemd-oomd` service steps in and terminates background applications.
 
 I fixed this behavior with two changes before considering a RAM upgrade. First, I lowered `vm.swappiness` from `60` to `10` so that Linux drops cold file cache pages before pushing application memory into swap. Second, I expanded `/swap.img` from 4 GB to 16 GB so that several gigabytes of swapped idle pages stay well below the 90% limit.
 
