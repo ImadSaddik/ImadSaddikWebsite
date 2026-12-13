@@ -434,3 +434,18 @@ If you never pass images or video to the model, remove the `--mmproj` flag from 
 
 - **128K text-only:** Raise `--ubatch-size` to `1024` and add `--moe-cache-mib 1024 --moe-cache-cpu-share 1.0` for maximum generation speed, or raise `--ubatch-size` to `2048` with `--moe-cache-mib 512 --moe-cache-cpu-share 1.0` for faster cold prompt processing.
 - **256K text-only:** Raise `--ubatch-size` to `1024` and add `--spec-type draft-mtp --spec-draft-n-max 2 --moe-cache-mib 512 --moe-cache-cpu-share 1.0` to get fast speculative decoding across the full 256K window.
+
+## Conclusion
+
+Seeing the Qwen team release Qwen4-35B-A3B was genuinely exciting for anyone running local models on modest hardware. Instead of sticking with slow dense models when you only have 8 GB of VRAM, this MoE design paired with an n-gram table makes a capable coding model practical on a regular laptop.
+
+Getting to reliable daily profiles meant working through each bottleneck in order. First, the model splits naturally across GPU VRAM, system RAM, and SSD storage, and a 4-bit quantization like `UD-IQ4_NL` fits comfortably inside 32 GB of RAM. From there, I matched CPU threads to the performance cores, balanced micro-batch size against free VRAM, and unlocked faster generation by pairing MTP speculative decoding with GPU MoE caching.
+
+Once those pieces worked on 16K-token tests, I checked how speed scales toward 256K tokens, adapted the settings for images and video, and tuned Ubuntu's swap configuration so that background apps stay alive during long sessions.
+
+If you tune Qwen4-35B-A3B on similar hardware, keep four rules in mind:
+
+- **Match CPU threads to performance cores:** Six threads saturate dual-channel DDR5 memory bandwidth without fighting background desktop apps.
+- **Keep `--moe-cache-cpu-share 1.0` with `--moe-cache-mib`:** Letting the CPU compute cache misses directly from system RAM avoids saturating PCIe transfers.
+- **Drop `--mmproj` when you do not need images:** Reclaiming projector VRAM lets you enable MTP speculative decoding at 256K context or raise `--ubatch-size` for faster prompt processing.
+- **Tune swap before buying RAM:** Lowering `vm.swappiness` to `10` and expanding `/swap.img` to 16 GB stops `systemd-oomd` from closing desktop apps when mapping 33.1 GB of model weights.
