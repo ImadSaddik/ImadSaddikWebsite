@@ -108,5 +108,11 @@ describe("codeTransformer", () => {
       const output = markdownItInstance.render(input);
       expect(output).toContain("first\nsecond");
     });
+
+    it("should preserve leading spaces on the first line for aligned output", () => {
+      const input = "```output\n               total        used\nMem:            30Gi       7.0Gi\n```";
+      const output = markdownItInstance.render(input);
+      expect(output).toContain("               total        used\nMem:");
+    });
   });
 });

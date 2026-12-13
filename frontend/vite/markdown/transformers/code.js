@@ -3,7 +3,7 @@ export function codeTransformer(markdownItInstance) {
     const token = tokens[index];
     const info = token.info ? token.info.trim() : "";
     const language = info.split(/\s+/g)[0] || "text";
-    const code = token.content.trim();
+    const code = token.content.replace(/^(?:\r?\n)+/, "").trimEnd();
 
     const escapedCode = code
       .replace(/&/g, "&amp;")
