@@ -264,3 +264,55 @@ A `-` in a speed column means that run ran out of GPU VRAM and crashed.
 Two things stand out from these 16K-token results. First, pushing right up against the RTX 4070's 7.62 GB usable limit either causes a crash or slows down generation as VRAM fills up. Runs crashed at a micro-batch size of `512` with `1664` MiB of cache, and at `2048` with `512` MiB of cache. Even when a run finished, squeezing a `1024` MiB cache into a `1024` micro-batch dropped decode speed from 42.3 t/s down to 38.1 t/s.
 
 Second, because `llama.cpp` keeps the compute buffer small enough, I was able to pair `--ubatch-size 1024` with `--moe-cache-mib 512` at 6.96 GB of peak VRAM. That setup still leaves 0.66 GB of safety margin below the limit, holds 42.3 t/s generation speed, and raises prompt processing from 295.3 t/s to 491.2 t/s compared to keeping `--ubatch-size` at `512`.
+
+## How speed scales to 256K tokens
+
+So far, the tuning tests gave me a balanced setup to work with. At 256K context with a `q4_0` cache, that means `--threads 6`, `--ubatch-size 1024`, `--moe-cache-mib 512` with `--moe-cache-cpu-share 1.0`, and `--spec-draft-n-max 2`. It fits inside 8 GB of VRAM and delivers fast prompt processing and generation on a 16K-token prompt.
+
+Now I want to see how this setup holds up under heavier workloads. First, I will measure how speed and VRAM change as the context fills up toward the 256K limit. After that, I will tune a faster 128K profile and check how much headroom you need when working with images and video.
+
+### Measure speed as the context fills up
+
+At 16K tokens, the 256K `q4_0` setup above reached 491.2 t/s for prompt processing and 42.3 t/s for decode while VRAM usage peaked at 6.96 GB. To see whether those speeds hold up in longer sessions, I tested prompts at 64K, 128K, and 248K tokens and stopped short of the 256K limit so that the model still had room to reply.
+
+| Context depth | Prompt speed (t/s) | Decode speed (t/s) |   Peak VRAM |
+| ------------: | -----------------: | -----------------: | ----------: |
+|    64K tokens |          **495.1** |           **41.1** | **6.96 GB** |
+|   128K tokens |              487.5 |               38.2 |     6.98 GB |
+|   248K tokens |              473.9 |               34.9 |     7.04 GB |
+
+As the prompt grew from 16K to 248K tokens, VRAM usage only increased by 0.08 GB to 7.04 GB, which leaves 0.58 GB below the 7.62 GB limit. Prompt processing stayed steady between 473.9 t/s and 495.1 t/s, while generation speed gradually dropped from 42.3 t/s at 16K tokens to 34.9 t/s at 248K tokens as the context filled up.
+
+Even though Qwen Sparse Attention only reads roughly 2,048 tokens per step across its 10 sparse layers, the learned indexer still has to scan and score every 4-token block in the prefix as the context grows. That extra scoring work slows generation down over long sessions, and if you push to 512K or 1M tokens on a GPU with more VRAM, expect that speed to keep trending downward.
+
+### Tune a faster 128K profile
+
+When your session fits inside 128K tokens, cutting the context window in half shrinks the compute and MTP draft buffers. That lets you upgrade to a `q8_0` cache and still free up 0.91 GB of VRAM compared to 256K `q4_0`. I tested whether raising `--moe-cache-mib` to `1024` or bumping `--ubatch-size` to `2048` works better on a 16K-token prompt with `--spec-draft-n-max 2` turned on.
+
+| Micro-batch | GPU cache (MiB) | Prompt speed (t/s) | Decode speed (t/s) |   Peak VRAM |
+| ----------: | --------------: | -----------------: | -----------------: | ----------: |
+|        1024 |             512 |              494.5 |               41.9 | **6.05 GB** |
+|        1024 |            1024 |              504.1 |           **42.4** |     6.54 GB |
+|        2048 |             512 |          **788.5** |               39.9 |     6.56 GB |
+
+Looking at the last two rows, both upgraded setups use almost the same VRAM at 6.54 GB and 6.56 GB, so choosing between them comes down to how well your [agent harness](https://en.wikipedia.org/wiki/Agent_harness) keeps its prompt cache warm. When a harness keeps the prompt prefix stable across turns, `llama-server` reuses the KV cache and only evaluates new tokens, which makes the 42.4 t/s decode speed of `--ubatch-size 1024` and `--moe-cache-mib 1024` pay off across multi-step tool calls.
+
+When a harness breaks the prefix cache between turns, prompt processing matters far more than a 2.5 t/s difference in decode speed. On a 60,000-token cold prompt, jumping from 504.1 t/s to 788.5 t/s with `--ubatch-size 2048` and `--moe-cache-mib 512` cuts your wait from 119 seconds down to 76 seconds. Losing 2.5 t/s on generation only adds 1.5 seconds per 1,000 output tokens, so you would need over 29,000 generated tokens without a cache miss to erase those 43 seconds saved up front.
+
+Like in the 256K tests, I also checked how `--ubatch-size 1024` and `--moe-cache-mib 1024` scale near the top of the 128K window. On a 120K-token prompt, prompt speed stayed at 497.5 t/s while decode dropped to 38.3 t/s, and VRAM usage peaked at 6.57 GB.
+
+### Adapt the parameters for multimodal inputs
+
+When you pass images through the `mmproj-BF16.gguf` vision projector, your VRAM budget changes because encoding images loads the projector weights and needs extra memory to run it. When I kept MTP speculative decoding turned on at 256K `q4_0` with one `1920x1280` image, VRAM usage climbed to 7.61 GB and the run crashed out of memory.
+
+To find settings that handle images as inputs reliably, I tested both the 128K `q8_0` and 256K `q4_0` profiles on a 16K-token prompt along with that same `1920x1280` image, with GPU MoE caching turned off.
+
+| Context | Micro-batch | MTP | Prompt speed (t/s) | Decode speed (t/s) |   Peak VRAM |
+| ------: | ----------: | --: | -----------------: | -----------------: | ----------: |
+|    128K |         512 |  On |              295.0 |           **39.2** |     6.99 GB |
+|    128K |        1024 |  On |          **467.1** |               36.4 |     7.22 GB |
+|    256K |         512 | Off |              304.6 |               29.2 | **6.24 GB** |
+
+At 128K context with MTP turned on, setting `--ubatch-size` to `512` generated tokens faster than `1024` and kept VRAM usage well below the 7.62 GB limit at 6.99 GB. When I turned on a `512` MiB GPU MoE cache here, a single-image run pushed VRAM usage to 7.48 GB and left almost no room for multi-image prompts.
+
+At 256K context, turning MTP off drops memory usage to 6.24 GB while running at 304.6 t/s for prompt processing and 29.2 t/s for decode. With 1.38 GB of free VRAM remaining, you can pass multiple images as inputs without running close to the memory limit.
