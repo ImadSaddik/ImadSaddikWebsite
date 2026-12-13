@@ -355,3 +355,82 @@ Before buying new memory sticks, check whether your machine runs single-channel 
 
 Moving to 2x32 GB DDR5-4800 keeps the exact same memory bandwidth, which means CPU MoE generation speed stays unchanged. Upgrading to 64 GB only makes sense if you run heavy Docker stacks or multiple IDEs alongside Qwen4, or if you plan to run larger models later.
 :::
+
+## Final server configurations
+
+In day-to-day coding, I ended up keeping two vision-enabled `llama-server` profiles instead of text-only setups. Even when most of your work is code, being able to drop in a screenshot of a UI layout or an error message without restarting the server is worth the small VRAM tradeoff.
+
+I set `--parallel 1` because I am the only person using this machine and I do not run multiple agents at the same time on an 8 GB GPU. If you plan to handle more than one request in parallel, keep a close eye on VRAM and tighten `--ctx-size`, MTP, or GPU caching to stay under the limit. Both profiles also use `--threads 6` from the baseline tests along with Qwen4's recommended sampling flags for thinking mode.
+
+### Daily fast profile at 128K context
+
+This is my default setup for everyday work under 128K tokens. It keeps `q8_0` cache precision, enables MTP speculative decoding for fast generation, and leaves enough VRAM for images.
+
+```bash
+llama-server \
+    --model ~/.cache/llama.cpp/Qwen4-35B-A3B-GGUF/UD-IQ4_NL/Qwen4-35B-A3B-UD-IQ4_NL-00001-of-00002.gguf \
+    --mmproj ~/.cache/llama.cpp/Qwen4-35B-A3B-GGUF/mmproj-BF16.gguf \
+    --n-gpu-layers 99 \
+    --cpu-moe \
+    --load-mode mmap \
+    --lazy-mode on \
+    --override-tensor per_layer_token_embd=CPU \
+    --flash-attn on \
+    --cache-type-k q8_0 \
+    --cache-type-v q8_0 \
+    --ctx-size 131072 \
+    --batch-size 2048 \
+    --ubatch-size 512 \
+    --threads 6 \
+    --parallel 1 \
+    --spec-type draft-mtp \
+    --spec-draft-n-max 2 \
+    --jinja \
+    --reasoning on \
+    --reasoning-effort high \
+    --temp 1.0 \
+    --top-p 0.95 \
+    --top-k 20 \
+    --min-p 0.0 \
+    --presence-penalty 0.0 \
+    --port 8080
+```
+
+### Long-context profile at 256K context
+
+When a session grows past 128K tokens, I switch to this 256K profile with `q4_0` cache and MTP turned off so that images still fit safely in 8 GB of VRAM.
+
+```bash
+llama-server \
+    --model ~/.cache/llama.cpp/Qwen4-35B-A3B-GGUF/UD-IQ4_NL/Qwen4-35B-A3B-UD-IQ4_NL-00001-of-00002.gguf \
+    --mmproj ~/.cache/llama.cpp/Qwen4-35B-A3B-GGUF/mmproj-BF16.gguf \
+    --n-gpu-layers 99 \
+    --cpu-moe \
+    --load-mode mmap \
+    --lazy-mode on \
+    --override-tensor per_layer_token_embd=CPU \
+    --flash-attn on \
+    --cache-type-k q4_0 \
+    --cache-type-v q4_0 \
+    --ctx-size 262144 \
+    --batch-size 2048 \
+    --ubatch-size 512 \
+    --threads 6 \
+    --parallel 1 \
+    --jinja \
+    --reasoning on \
+    --reasoning-effort high \
+    --temp 1.0 \
+    --top-p 0.95 \
+    --top-k 20 \
+    --min-p 0.0 \
+    --presence-penalty 0.0 \
+    --port 8080
+```
+
+### Switch to text-only setups
+
+If you never pass images or video to the model, remove the `--mmproj` flag from either command and spend that recovered VRAM on speed instead:
+
+- **128K text-only:** Raise `--ubatch-size` to `1024` and add `--moe-cache-mib 1024 --moe-cache-cpu-share 1.0` for maximum generation speed, or raise `--ubatch-size` to `2048` with `--moe-cache-mib 512 --moe-cache-cpu-share 1.0` for faster cold prompt processing.
+- **256K text-only:** Raise `--ubatch-size` to `1024` and add `--spec-type draft-mtp --spec-draft-n-max 2 --moe-cache-mib 512 --moe-cache-cpu-share 1.0` to get fast speculative decoding across the full 256K window.
