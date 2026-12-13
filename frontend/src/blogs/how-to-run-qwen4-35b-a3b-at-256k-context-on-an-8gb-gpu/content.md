@@ -72,7 +72,7 @@ Because the 10 sparse attention layers attend to a fixed budget of roughly 2,048
 
 The table also explains why 256K is the practical ceiling on an 8 GB GPU. On top of the 2.33 GB used by the 4-bit non-MoE weights and DeltaNet states, the temporary compute buffer used for intermediate inference calculations grows with context length from 0.37 GB at 64K to 0.75 GB at 256K and 1.32 GB at 512K.
 
-Adding the weights, cache, and compute buffer together shows why 512K in `q4_0` leaves almost no headroom inside the RTX 4070's 7.62 GB of usable VRAM once CUDA overhead is included.
+Adding the weights, cache, and compute buffer together shows why 512K in `q4_0` leaves almost no free margin inside the RTX 4070's 7.62 GB of usable VRAM once CUDA overhead is included.
 
 $$
 \begin{aligned}
@@ -177,7 +177,7 @@ If you run short tasks at a smaller `--ctx-size` or skip GPU expert caching, rai
 
 ## How to tune MTP speculative decoding and GPU MoE caching
 
-After settling on `--threads 6` and `--ubatch-size 512`, you are left with 2.57 GB of free VRAM on an 8 GB GPU. You can spend that headroom on Multi-Token Prediction (MTP) speculative decoding and GPU MoE expert caching to push token generation faster. Since both features pull from the same memory budget, I tested them in `llama-cli` while sampling live VRAM and GPU utilization with `nvidia-smi`.
+After settling on `--threads 6` and `--ubatch-size 512`, you are left with 2.57 GB of free VRAM on an 8 GB GPU. You can spend that free memory on Multi-Token Prediction (MTP) speculative decoding and GPU MoE expert caching to push token generation faster. Since both features pull from the same memory budget, I tested them in `llama-cli` while sampling live VRAM and GPU utilization with `nvidia-smi`.
 
 ### Enable MTP speculative decoding
 
@@ -214,9 +214,9 @@ Comparing runs without MTP against drafting 1, 2, or 3 tokens per step shows bot
 
 Enabling MTP adds 1.03 GB of VRAM for its own draft context and compute buffers. Without GPU MoE caching, drafting 1 token lifted decode from 30.6 t/s to 38.7 t/s, while drafting 2 or 3 tokens slowed down.
 
-When a whole model fits on a GPU, verifying several draft tokens in one batch adds little overhead because weights stay in fast VRAM. When the routed experts live in system RAM instead, each extra draft token in the batch can activate different experts and force the CPU to pull more weights across the slower DDR5 memory bus.
+When a whole model fits on a GPU, verifying several draft tokens in one batch adds little overhead because weights stay in VRAM. When the routed experts live in system RAM instead, each extra draft token in the batch can activate different experts and force the CPU to pull more weights across the DDR5 memory bus.
 
-That balance flips once you turn on GPU MoE caching in the next step. Keeping hot experts in VRAM makes verifying a larger batch cheaper, which is why the command above sets `--spec-draft-n-max 2`.
+That balance flips once you turn on GPU MoE caching in the next step. Keeping hot experts in VRAM makes verifying a larger batch cheaper, which is why I set `--spec-draft-n-max` to `2` in the command above.
 
 ### Turn on GPU MoE caching without slowing down
 
@@ -236,11 +236,11 @@ It also shows why high GPU utilization can be misleading. With default settings,
 
 With hot experts cached in VRAM, drafting 2 tokens beats drafting 1 token on both short tasks (43.0 vs. 39.7 t/s) and 16K prompts (41.2 vs. 39.0 t/s) for the same VRAM footprint.
 
-### Find the safe VRAM ceiling with a 16K-token stress test
+### Find the safe VRAM ceiling
 
 On a short task generating 512 tokens, pushing `--moe-cache-mib` up to `1280` ran fine at 42.2 t/s and 7.34 GB of VRAM. Short tasks do not expose the peak allocations that appear under heavier prompts.
 
-I used a 16K-token prompt because it triggers realistic memory allocations during prompt processing and still keeps all 10 test runs fast enough to finish. Running every configuration past 200K tokens would take hours, so I tested different GPU cache sizes across micro-batch sizes `512`, `1024`, and `2048` with `--spec-draft-n-max 2` and `--moe-cache-cpu-share 1.0` turned on. Once this quick test rules out the settings that crash or slow down, I test how the best setup scales all the way to 248K tokens in the next section.
+I used a 16K-token prompt because it triggers realistic memory allocations during prompt processing and still keeps all 10 test runs fast enough to finish. Running every configuration past 200K tokens would take hours, so I tested different GPU cache sizes with `--ubatch-size` set to `512`, `1024`, and `2048` alongside `--spec-draft-n-max 2` and `--moe-cache-cpu-share 1.0`. Once this quick test rules out the settings that crash or slow down, I test how the best setup scales all the way to 248K tokens in the next section.
 
 | Micro-batch | GPU cache (MiB) | Prompt speed (t/s) | Decode speed (t/s) |   Peak VRAM |
 | ----------: | --------------: | -----------------: | -----------------: | ----------: |
@@ -265,7 +265,7 @@ Second, because `llama.cpp` keeps the compute buffer small enough, I was able to
 
 So far, the tuning tests gave me a balanced setup to work with. At 256K context with a `q4_0` cache, that means `--threads 6`, `--ubatch-size 1024`, `--moe-cache-mib 512` with `--moe-cache-cpu-share 1.0`, and `--spec-draft-n-max 2`. It fits inside 8 GB of VRAM and delivers fast prompt processing and generation on a 16K-token prompt.
 
-Now I want to see how this setup holds up under heavier workloads. First, I will measure how speed and VRAM change as the context fills up toward the 256K limit. After that, I will tune a faster 128K profile and check how much headroom you need when working with images and video.
+Now I want to see how this setup holds up under heavier workloads. First, I will measure how speed and VRAM change as the context fills up toward the 256K limit. After that, I will tune a faster 128K profile and check how much memory you need to keep free when working with images and video.
 
 ### Measure speed as the context fills up
 
@@ -349,7 +349,7 @@ Swap:           15Gi       7.1Gi       8.9Gi
 ::: info Should you upgrade from 32 GB to 64 GB of RAM?
 Before buying new memory sticks, check whether your machine runs single-channel or dual-channel memory with `sudo dmidecode -t memory | grep -E "Size:|Locator:|Speed:"`. My laptop already runs dual-channel 2x16 GB DDR5-4800, which is the fastest memory speed the CPU supports.
 
-Moving to 2x32 GB DDR5-4800 keeps the exact same memory bandwidth, which means CPU MoE generation speed stays unchanged. Upgrading to 64 GB only makes sense if you run heavy Docker stacks or multiple IDEs alongside Qwen4, or if you plan to run larger models later.
+Moving to 2x32 GB DDR5-4800 keeps the exact same memory bandwidth, which means CPU MoE generation speed stays unchanged. Upgrading to 64 GB only makes sense if you run many memory-heavy apps alongside Qwen4, or if you plan to run larger models later.
 :::
 
 ## Final server configurations
