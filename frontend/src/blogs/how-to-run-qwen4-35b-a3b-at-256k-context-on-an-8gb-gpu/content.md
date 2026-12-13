@@ -47,10 +47,6 @@ Even though Qwen4-35B-A3B has 55 billion parameters in total (35B in the main mo
 
 Aside from the main weights and the engram table, Qwen4 also includes a built-in Multi-Token Prediction (MTP) head for speculative decoding. When you load the model in `llama.cpp`, you can place each piece where it runs best.
 
-::: image ./2_three_tier_memory_architecture.svg "Diagram showing how Qwen4-35B-A3B splits across 8 GB GPU VRAM, 32 GB system RAM, and an NVMe SSD."
-How Qwen4-35B-A3B splits across GPU VRAM, system RAM, and an NVMe SSD.
-:::
-
 Here is where each part of the model lives during inference.
 
 - **GPU VRAM**: Holds the core non-MoE layers (embeddings, attention layers, routers, shared experts, and the MTP head), the KV cache, and an optional cache for frequently used experts.
