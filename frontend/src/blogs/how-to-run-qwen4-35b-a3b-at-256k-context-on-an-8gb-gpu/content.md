@@ -11,7 +11,7 @@ When Alibaba released [Qwen3.6-35B-A3B](https://huggingface.co/Qwen/Qwen3.6-35B-
 
 I tested Qwen3.6 at both 64K and 256K context windows, and it worked fine for simple prompts. Once I threw real coding tasks with heavy tool calling at it in 4-bit quantization, it struggled. I ended up spending more time correcting the model than getting work done. It sat unused on my laptop for months while I relied on cloud subscriptions, which easily outperform the smaller models my hardware can handle.
 
-When the 3.8 generation arrived, Alibaba only released a [dense 27B model](https://huggingface.co/Qwen/Qwen3.8-27B) without an MoE option, so I skipped it and waited for version 4. Now [Qwen4-35B-A3B](https://huggingface.co/Qwen/Qwen4-35B-A3B) is here, and its benchmark scores are impressive. I wanted to test it myself and see if it could finally handle real work on my laptop, especially since Alibaba's published numbers show it beating the popular Qwen3.8 27B model across almost every coding and agent benchmark.
+When the 3.8 generation arrived, Alibaba released [Qwen3.8-Flash-Next](https://qwen.ai/blog?id=qwen3.8-flash-next) alongside a [dense 27B model](https://huggingface.co/Qwen/Qwen3.8-27B). Because Qwen3.8-Flash-Next is a massive 180B-parameter MoE model, there was still no compact MoE option for laptops like mine, so I skipped 3.8 and waited for version 4. Now [Qwen4-35B-A3B](https://huggingface.co/Qwen/Qwen4-35B-A3B) is here, and its benchmark scores are impressive. I wanted to test it myself and see if it could finally handle real work on my laptop, especially since Alibaba's published numbers show it beating the popular Qwen3.8 27B model across almost every coding and agent benchmark.
 
 ::: image ./1_qwen4_benchmark_scores.webp "Bar charts comparing Qwen4-35B-A3B against Qwen3.8-Flash-Next, Qwen3.8-27B, and Inkling2 Mini across 12 coding, agent, and reasoning benchmarks."
 Official benchmark results published by the Qwen team showing Qwen4-35B-A3B outperforming Qwen3.8-27B across almost every test.
@@ -49,7 +49,7 @@ Aside from the main weights and the n-gram table, Qwen4 also includes a built-in
 
 Here is where each part of the model lives during inference.
 
-- **GPU VRAM**: Holds the core non-MoE layers (embeddings, attention layers, routers, shared experts, and the MTP head), the KV cache, and an optional cache for frequently used experts.
+- **GPU VRAM**: Holds the core non-MoE layers (token embeddings, attention layers, routers, shared experts, and the MTP head), the KV cache, and an optional cache for frequently used experts.
 - **System RAM**: Holds the routed experts, where the CPU computes only the active subset needed for each token.
 - **NVMe SSD**: Holds the n-gram table. Memory mapping with lazy loading reads only the rows needed per token from disk, while the operating system caches frequently accessed rows in spare RAM instead of loading the whole table upfront.
 
@@ -181,7 +181,7 @@ After settling on `--threads 6` and `--ubatch-size 512`, you are left with 2.57 
 
 ### Enable MTP speculative decoding
 
-Every Qwen4 GGUF includes a built-in MTP head in the main model file so that you can enable speculative decoding without downloading a separate draft model. To get a clean baseline without random sampling noise, I ran a coding task with temperature set to zero at 256K `q4_0`, without GPU MoE caching.
+Mainstream Qwen4 GGUFs from Unsloth and [ggml-org](https://huggingface.co/ggml-org) include a built-in MTP head in the main model file so that you can enable speculative decoding without downloading a separate draft model. To get a clean baseline without random sampling noise, I ran a coding task with temperature set to zero at 256K `q4_0`, without GPU MoE caching.
 
 ```bash
 llama-cli \
