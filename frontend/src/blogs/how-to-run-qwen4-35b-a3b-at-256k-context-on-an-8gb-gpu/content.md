@@ -93,12 +93,12 @@ I narrowed the choices down to three 4-bit dynamic quants published by Unsloth.
 
 | Quant        | Total download | Score (diff vs. BF16) | BFCL tool calling |
 | ------------ | -------------: | --------------------: | ----------------: |
-| `UD-IQ4_XS`  |        32.0 GB |          95.2% (-0.1) |             0.868 |
-| `UD-IQ4_NL`  |        33.1 GB |          95.0% (-0.3) |             0.885 |
+| `UD-IQ4_XS`  |    **32.0 GB** |      **95.2% (-0.1)** |             0.868 |
+| `UD-IQ4_NL`  |        33.1 GB |          95.0% (-0.3) |         **0.885** |
 | `UD-Q4_K_XL` |        36.2 GB |          95.0% (-0.3) |             0.863 |
 
 ::: info What is BFCL?
-The [Berkeley Function Calling Leaderboard](https://gorilla.cs.berkeley.edu/leaderboard.html) (BFCL) measures how reliably a model selects and formats tool calls. If you plan to use Qwen4 with coding agents or multi-step automation tools, this score matters more than general text quality alone.
+The [Berkeley Function Calling Leaderboard](https://gorilla.cs.berkeley.edu/leaderboard.html) (BFCL) measures how reliably a model selects and formats tool calls. If you plan to run Qwen4 inside an [agent harness](https://en.wikipedia.org/wiki/Agent_harness) or an automated workflow, this score matters more than general text quality alone.
 :::
 
 I chose `UD-IQ4_NL`. Based on Unsloth's benchmarks, it scored highest among the 4-bit quants on BFCL tool calling (`0.885`) and stayed within `0.3` percentage points of the full BF16 model, while using 3.1 GB less RAM than `UD-Q4_K_XL`. That extra 3.1 GB stays free for your desktop apps and Linux's page cache.
@@ -107,7 +107,7 @@ Unsloth also offers a standalone 21.8 GB 8-bit version of the n-gram table, but 
 
 ### Download the model files
 
-I store my models in `~/.cache/llama.cpp/`, which is the default folder used by `llama.cpp`, and the commands in this guide follow that path. You can save the files anywhere you like, and you can either grab them with `huggingface-cli` below or download them manually from the Hugging Face repository. Include `mmproj-BF16.gguf` only if you plan to pass images or video to the model.
+I store my models in `~/.cache/llama.cpp/`, which is the default folder used by `llama.cpp`, and the commands in this guide follow that path. You can save the files anywhere you like, and you can either grab them with [huggingface-cli](https://huggingface.co/docs/huggingface_hub/en/guides/cli) below or download them manually from the Hugging Face repository. Include `mmproj-BF16.gguf` only if you plan to pass images or video to the model.
 
 ```bash
 huggingface-cli download unsloth/Qwen4-35B-A3B-GGUF \
@@ -169,10 +169,10 @@ While thread count made little difference, changing `--ubatch-size` had a major 
 |        1024 |      764.10 ± 15.64 |       30.69 ± 0.33 |     5.16 GB |     2.46 GB |
 |        2048 | **1,101.17 ± 8.45** |   **31.14 ± 0.40** |     5.45 GB |     2.17 GB |
 
-Doubling `--ubatch-size` from `512` to `1024` lifts prompt processing by 50% for only 0.11 GB of extra VRAM, while raising it to `2048` pushes prompt processing past 1,100 t/s at 5.45 GB of VRAM. Once you add MTP speculative decoding and a GPU MoE cache on real multi-thousand-token prompts, `2048` leaves too little headroom on an 8 GB card. Starting with `--ubatch-size 512` preserves the full 2.57 GB of free VRAM before turning on those features, and `1024` remains viable when there is enough safety margin left.
+Doubling `--ubatch-size` from `512` to `1024` lifts prompt processing by 50% for only 0.11 GB of extra VRAM, while raising it to `2048` pushes prompt processing past 1,100 t/s at 5.45 GB of VRAM. Once you add MTP speculative decoding and a GPU MoE cache on longer prompts, `2048` leaves too little free memory on an 8 GB card. Starting with `--ubatch-size 512` preserves all 2.57 GB of free VRAM before turning on MTP or GPU caching, and `1024` remains viable when enough safety margin stays free.
 
-::: tip Choose between prompt speed and VRAM headroom
-If you run short tasks at a smaller `--ctx-size` or skip GPU expert caching, raise `--ubatch-size` to `1024` or `2048` for faster prompt processing. If you want maximum room for MTP speculative decoding and GPU MoE caching at 256K context, start at `--ubatch-size 512` and test `1024` only after measuring peak VRAM.
+::: tip Choose between prompt speed and free VRAM
+If you run short tasks at a smaller `--ctx-size` or skip GPU expert caching, raise `--ubatch-size` to `1024` or `2048` for faster prompt processing. If you need as much free VRAM as possible for MTP speculative decoding and GPU MoE caching at 256K context, start at `--ubatch-size 512` and try `1024` only after measuring VRAM usage.
 :::
 
 ## How to tune MTP speculative decoding and GPU MoE caching
@@ -259,7 +259,7 @@ A `-` in a speed column means that run ran out of GPU VRAM and crashed.
 
 Two things stand out from these 16K-token results. First, pushing right up against the RTX 4070's 7.62 GB usable limit either causes a crash or slows down generation as VRAM fills up. Runs crashed at a micro-batch size of `512` with `1664` MiB of cache, and at `2048` with `512` MiB of cache. Even when a run finished, squeezing a `1024` MiB cache into a `1024` micro-batch dropped decode speed from 42.3 t/s down to 38.1 t/s.
 
-Second, because `llama.cpp` keeps the compute buffer small enough, I was able to pair `--ubatch-size 1024` with `--moe-cache-mib 512` at 6.96 GB of peak VRAM. That setup still leaves 0.66 GB of safety margin below the limit, holds 42.3 t/s generation speed, and raises prompt processing from 295.3 t/s to 491.2 t/s compared to keeping `--ubatch-size` at `512`.
+Second, because `llama.cpp` keeps the compute buffer small enough, I was able to pair `--ubatch-size 1024` with `--moe-cache-mib 512` at 6.96 GB of VRAM. That setup still leaves 0.66 GB of safety margin below the limit, holds 42.3 t/s generation speed, and raises prompt processing from 295.3 t/s to 491.2 t/s compared to keeping `--ubatch-size` at `512`.
 
 ## How speed scales to 256K tokens
 
@@ -291,7 +291,7 @@ When your session fits inside 128K tokens, cutting the context window in half sh
 |        1024 |            1024 |              504.1 |           **42.4** |     6.54 GB |
 |        2048 |             512 |          **788.5** |               39.9 |     6.56 GB |
 
-Looking at the last two rows, both upgraded setups use almost the same VRAM at 6.54 GB and 6.56 GB, so choosing between them comes down to how well your [agent harness](https://en.wikipedia.org/wiki/Agent_harness) keeps its prompt cache warm. When a harness keeps the prompt prefix stable across turns, `llama-server` reuses the KV cache and only evaluates new tokens, which makes the 42.4 t/s decode speed of `--ubatch-size 1024` and `--moe-cache-mib 1024` pay off across multi-step tool calls.
+Looking at the last two rows, both upgraded setups use almost the same VRAM at 6.54 GB and 6.56 GB, so choosing between them comes down to how well your agent harness keeps its prompt cache warm. When a harness keeps the prompt prefix stable across turns, `llama-server` reuses the KV cache and only evaluates new tokens, which makes the 42.4 t/s decode speed of `--ubatch-size 1024` and `--moe-cache-mib 1024` pay off across multi-step tool calls.
 
 When a harness breaks the prefix cache between turns, prompt processing matters far more than a 2.5 t/s difference in decode speed. On a 60,000-token cold prompt, jumping from 504.1 t/s to 788.5 t/s with `--ubatch-size 2048` and `--moe-cache-mib 512` cuts your wait from 119 seconds down to 76 seconds. Losing 2.5 t/s on generation only adds 1.5 seconds per 1,000 output tokens, so you would need over 29,000 generated tokens without a cache miss to erase those 43 seconds saved up front.
 
