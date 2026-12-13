@@ -23,7 +23,7 @@ What makes Qwen4-35B-A3B interesting is how it handles long context and knowledg
 
 My goal was to run Qwen4-35B-A3B with a **256K context window** on my 8 GB VRAM laptop. Picking a context size on limited hardware is always a trade-off. You can push up to 512K, but token generation slows down. You can stay at 64K for extra speed, but you hit the context limit quickly when working with large codebases or documents. Targeting 256K hits the sweet spot between generation speed and enough context for longer sessions.
 
-After tuning the configuration, generation speed reached **41 to 42 t/s** on prompts up to 64K tokens and stayed above **34 t/s** all the way out to 248K tokens, with prompt processing holding steady at **470 to 495 t/s**. In this guide, I will show you how Qwen4 splits its memory across your GPU, RAM, and SSD, how to find the right configuration for your hardware, and how to navigate the bottlenecks that can slow down long-context inference. If you want the commands right away, you can jump straight to the [final server configurations](#final-server-configurations).
+After tuning the configuration, generation speed reached **41 to 42 t/s** up to 128K tokens and stayed at **39 t/s** all the way out to 248K tokens, with prompt processing holding steady at **470 to 495 t/s**. In this guide, I will show you how Qwen4 splits its memory across your GPU, RAM, and SSD, how to find the right configuration for your hardware, and how to navigate the bottlenecks that can slow down long-context inference. If you want the commands right away, you can jump straight to the [final server configurations](#final-server-configurations).
 
 ::: info Test setup
 All benchmarks in this guide were run on my Linux laptop:
@@ -32,7 +32,7 @@ All benchmarks in this guide were run on my Linux laptop:
 - **CPU**: Intel Core i7-13650HX (14 cores, 6 P-cores and 8 E-cores)
 - **RAM**: 32 GB dual-channel DDR5-4800
 - **Storage**: 1 TB PCIe Gen4 NVMe SSD
-- **OS and inference engine**: Ubuntu 26.04.1 LTS with `llama.cpp` (build `b13210`, compiled with CUDA)
+- **OS and inference engine**: Ubuntu 26.04.1 LTS with `llama.cpp` (build `b13237`, compiled with CUDA)
 
 You only need `llama.cpp` to follow this guide. If you have not set it up yet, my earlier article on building a [local AI stack on Linux](/blogs/local-ai-stack-on-linux) walks through the installation, along with `llama-swap` as an optional way to manage multiple model profiles.
 
@@ -207,12 +207,12 @@ Comparing runs without MTP against drafting 1, 2, or 3 tokens per step shows bot
 
 | Draft tokens | Decode speed (t/s) |   Peak VRAM |
 | -----------: | -----------------: | ----------: |
-|      MTP off |               30.6 | **5.05 GB** |
-|            1 |           **38.7** |     6.08 GB |
-|            2 |               36.8 |     6.08 GB |
-|            3 |               34.3 |     6.08 GB |
+|      MTP off |               30.2 | **5.05 GB** |
+|            1 |           **37.2** |     6.08 GB |
+|            2 |               33.0 |     6.08 GB |
+|            3 |               34.8 |     6.08 GB |
 
-Enabling MTP adds 1.03 GB of VRAM for its own draft context and compute buffers. Without GPU MoE caching, drafting 1 token lifted decode from 30.6 t/s to 38.7 t/s, while drafting 2 or 3 tokens slowed down.
+Enabling MTP adds 1.03 GB of VRAM for its own draft context and compute buffers. Without GPU MoE caching, drafting 1 token lifted decode from 30.2 t/s to 37.2 t/s, while drafting 2 or 3 tokens slowed down.
 
 When a whole model fits on a GPU, verifying several draft tokens in one batch adds little overhead because weights stay in VRAM. When the routed experts live in system RAM instead, each extra draft token in the batch can activate different experts and force the CPU to pull more weights across the DDR5 memory bus.
 
@@ -224,42 +224,42 @@ That balance flips once you turn on GPU MoE caching in the next step. Keeping ho
 
 | GPU cache (MiB) |   CPU fallback | Decode speed (t/s) |   Peak VRAM | Avg / peak GPU util |
 | --------------: | -------------: | -----------------: | ----------: | ------------------: |
-|               0 |              - |               36.8 | **6.08 GB** |           35% / 88% |
-|             512 | 0.00 (default) |               20.1 |     6.57 GB |           88% / 98% |
-|             512 |           1.00 |           **43.0** |     6.58 GB |           40% / 67% |
+|               0 |              - |               33.0 | **6.08 GB** |           24% / 84% |
+|             512 | 0.00 (default) |               21.3 |     6.57 GB |           86% / 96% |
+|             512 |           1.00 |           **42.7** |     6.58 GB |           37% / 53% |
 
 A 512 MiB cache holds only a small share of the routed experts. Because `--moe-cache-cpu-share` defaults to `0.00`, every cache miss forces `llama.cpp` to upload the missed expert over PCIe to the GPU and evict another one, which saturates the bus and spikes GPU utilization to 88%.
 
-Setting `--moe-cache-cpu-share 1.0` keeps cache hits on the GPU and lets the CPU compute every cache miss in place from system RAM. That single flag flipped GPU MoE caching from a 45% slowdown (`20.1 t/s`) into a clear gain (`43.0 t/s`).
+Setting `--moe-cache-cpu-share 1.0` keeps cache hits on the GPU and lets the CPU compute every cache miss in place from system RAM. That single flag flipped GPU MoE caching from a 35% slowdown (`21.3 t/s`) into a clear gain (`42.7 t/s`).
 
-It also shows why high GPU utilization can be misleading. With default settings, utilization sat at 88% because the GPU stayed busy [thrashing](<https://en.wikipedia.org/wiki/Thrashing_(computer_science)>) over PCIe, whereas CPU fallback dropped utilization to 40% while more than doubling generation speed.
+It also shows why high GPU utilization can be misleading. With default settings, utilization sat at 86% because the GPU stayed busy [thrashing](<https://en.wikipedia.org/wiki/Thrashing_(computer_science)>) over PCIe, whereas CPU fallback dropped utilization to 37% while doubling generation speed.
 
-With hot experts cached in VRAM, drafting 2 tokens beats drafting 1 token on both short tasks (43.0 vs. 39.7 t/s) and 16K prompts (41.2 vs. 39.0 t/s) for the same VRAM footprint.
+With hot experts cached in VRAM, drafting 2 tokens beats drafting 1 token on both short tasks (42.7 vs. 38.2 t/s) and 16K prompts (38.9 vs. 36.1 t/s) for the same VRAM footprint.
 
 ### Find the safe VRAM ceiling
 
-On a short task generating 512 tokens, pushing `--moe-cache-mib` up to `1280` ran fine at 42.2 t/s and 7.34 GB of VRAM. Short tasks do not expose the peak allocations that appear under heavier prompts.
+On a short task generating 512 tokens, pushing `--moe-cache-mib` up to `1280` ran fine at 45.4 t/s and 7.34 GB of VRAM. Short tasks do not expose the peak allocations that appear under heavier prompts.
 
 I used a 16K-token prompt because it triggers realistic memory allocations during prompt processing and still keeps all 10 test runs fast enough to finish. Running every configuration past 200K tokens would take hours, so I tested different GPU cache sizes with `--ubatch-size` set to `512`, `1024`, and `2048` alongside `--spec-draft-n-max 2` and `--moe-cache-cpu-share 1.0`. Once this quick test rules out the settings that crash or slow down, I test how the best setup scales all the way to 248K tokens in the next section.
 
 | Micro-batch | GPU cache (MiB) | Prompt speed (t/s) | Decode speed (t/s) |   Peak VRAM |
 | ----------: | --------------: | -----------------: | -----------------: | ----------: |
-|         512 |               0 |              285.9 |               37.7 | **6.11 GB** |
-|         512 |             512 |              295.3 |               41.2 |     6.59 GB |
-|         512 |             768 |              298.8 |               41.9 |     6.84 GB |
-|         512 |            1280 |              303.0 |               42.5 |     7.36 GB |
-|         512 |            1536 |              306.5 |           **42.9** |     7.61 GB |
+|         512 |               0 |              289.4 |               38.3 | **6.11 GB** |
+|         512 |             512 |              293.9 |               38.9 |     6.59 GB |
+|         512 |             768 |              298.2 |           **42.0** |     6.84 GB |
+|         512 |            1280 |              303.9 |               40.1 |     7.36 GB |
+|         512 |            1536 |              305.5 |               39.2 |     7.61 GB |
 |         512 |            1664 |                  - |                  - |     7.62 GB |
-|        1024 |             512 |              491.2 |               42.3 |     6.96 GB |
-|        1024 |            1024 |              495.5 |               38.1 |     7.44 GB |
-|        2048 |             256 |          **755.3** |               38.1 |     7.51 GB |
+|        1024 |             512 |              484.8 |               41.5 |     6.96 GB |
+|        1024 |            1024 |              493.6 |               40.4 |     7.44 GB |
+|        2048 |             256 |          **773.3** |               40.3 |     7.51 GB |
 |        2048 |             512 |                  - |                  - |     7.61 GB |
 
 A `-` in a speed column means that run ran out of GPU VRAM and crashed.
 
-Two things stand out from these 16K-token results. First, pushing right up against the RTX 4070's 7.62 GB usable limit either causes a crash or slows down generation as VRAM fills up. Runs crashed at a micro-batch size of `512` with `1664` MiB of cache, and at `2048` with `512` MiB of cache. Even when a run finished, squeezing a `1024` MiB cache into a `1024` micro-batch dropped decode speed from 42.3 t/s down to 38.1 t/s.
+Two things stand out from these 16K-token results. First, pushing right up against the RTX 4070's 7.62 GB usable limit either causes a crash or slows down generation as VRAM fills up. Runs crashed at a micro-batch size of `512` with `1664` MiB of cache, and at `2048` with `512` MiB of cache. Even when a run finished, squeezing a `1024` MiB cache into a `1024` micro-batch dropped decode speed from 41.5 t/s down to 40.4 t/s.
 
-Second, because `llama.cpp` keeps the compute buffer small enough, I was able to pair `--ubatch-size 1024` with `--moe-cache-mib 512` at 6.96 GB of VRAM. That setup still leaves 0.66 GB of safety margin below the limit, holds 42.3 t/s generation speed, and raises prompt processing from 295.3 t/s to 491.2 t/s compared to keeping `--ubatch-size` at `512`.
+Second, because `llama.cpp` keeps the compute buffer small enough, I was able to pair `--ubatch-size 1024` with `--moe-cache-mib 512` at 6.96 GB of VRAM. That setup still leaves 0.66 GB of safety margin below the limit, holds 41.5 t/s generation speed, and raises prompt processing from 293.9 t/s to 484.8 t/s compared to keeping `--ubatch-size` at `512`.
 
 ## How speed scales to 256K tokens
 
@@ -269,15 +269,15 @@ Now I want to see how this setup holds up under heavier workloads. First, I will
 
 ### Measure speed as the context fills up
 
-At 16K tokens, the 256K `q4_0` setup above reached 491.2 t/s for prompt processing and 42.3 t/s for decode while VRAM usage peaked at 6.96 GB. To see whether those speeds hold up in longer sessions, I tested prompts at 64K, 128K, and 248K tokens and stopped short of the 256K limit so that the model still had room to reply.
+At 16K tokens, the 256K `q4_0` setup above reached 484.8 t/s for prompt processing and 41.5 t/s for decode while VRAM usage peaked at 6.96 GB. To see whether those speeds hold up in longer sessions, I tested prompts at 64K, 128K, and 248K tokens and stopped short of the 256K limit so that the model still had room to reply.
 
 | Context depth | Prompt speed (t/s) | Decode speed (t/s) |   Peak VRAM |
 | ------------: | -----------------: | -----------------: | ----------: |
-|    64K tokens |          **495.1** |           **41.1** | **6.96 GB** |
-|   128K tokens |              487.5 |               38.2 |     6.98 GB |
-|   248K tokens |              473.9 |               34.9 |     7.04 GB |
+|    64K tokens |              488.6 |               41.3 | **6.96 GB** |
+|   128K tokens |          **491.5** |           **41.8** |     6.98 GB |
+|   248K tokens |              471.6 |               39.0 |     7.04 GB |
 
-As the prompt grew from 16K to 248K tokens, VRAM usage only increased by 0.08 GB to 7.04 GB, which leaves 0.58 GB below the 7.62 GB limit. Prompt processing stayed steady between 473.9 t/s and 495.1 t/s, while generation speed gradually dropped from 42.3 t/s at 16K tokens to 34.9 t/s at 248K tokens as the context filled up.
+As the prompt grew from 16K to 248K tokens, VRAM usage only increased by 0.08 GB to 7.04 GB, which leaves 0.58 GB below the 7.62 GB limit. Prompt processing stayed steady between 471.6 t/s and 491.5 t/s, while generation speed gradually dropped from 41.5 t/s at 16K tokens to 39.0 t/s at 248K tokens as the context filled up.
 
 Even though Qwen Sparse Attention only reads roughly 2,048 tokens per step across its 10 sparse layers, the learned indexer still has to scan and score every 4-token block in the prefix as the context grows. That extra scoring work slows generation down over long sessions, and if you push to 512K or 1M tokens on a GPU with more VRAM, expect that speed to keep trending downward.
 
@@ -287,15 +287,15 @@ When your session fits inside 128K tokens, cutting the context window in half sh
 
 | Micro-batch | GPU cache (MiB) | Prompt speed (t/s) | Decode speed (t/s) |   Peak VRAM |
 | ----------: | --------------: | -----------------: | -----------------: | ----------: |
-|        1024 |             512 |              494.5 |               41.9 | **6.05 GB** |
-|        1024 |            1024 |              504.1 |           **42.4** |     6.54 GB |
-|        2048 |             512 |          **788.5** |               39.9 |     6.56 GB |
+|        1024 |             512 |              484.9 |               41.7 | **6.05 GB** |
+|        1024 |            1024 |              493.9 |           **43.0** |     6.54 GB |
+|        2048 |             512 |          **778.9** |               41.4 |     6.56 GB |
 
-Looking at the last two rows, both upgraded setups use almost the same VRAM at 6.54 GB and 6.56 GB, so choosing between them comes down to how well your agent harness keeps its prompt cache warm. When a harness keeps the prompt prefix stable across turns, `llama-server` reuses the KV cache and only evaluates new tokens, which makes the 42.4 t/s decode speed of `--ubatch-size 1024` and `--moe-cache-mib 1024` pay off across multi-step tool calls.
+Looking at the last two rows, both upgraded setups use almost the same VRAM at 6.54 GB and 6.56 GB, so choosing between them comes down to how well your agent harness keeps its prompt cache warm. When a harness keeps the prompt prefix stable across turns, `llama-server` reuses the KV cache and only evaluates new tokens, which makes the 43.0 t/s decode speed of `--ubatch-size 1024` and `--moe-cache-mib 1024` pay off across multi-step tool calls.
 
-When a harness breaks the prefix cache between turns, prompt processing matters far more than a 2.5 t/s difference in decode speed. On a 60,000-token cold prompt, jumping from 504.1 t/s to 788.5 t/s with `--ubatch-size 2048` and `--moe-cache-mib 512` cuts your wait from 119 seconds down to 76 seconds. Losing 2.5 t/s on generation only adds 1.5 seconds per 1,000 output tokens, so you would need over 29,000 generated tokens without a cache miss to erase those 43 seconds saved up front.
+When a harness breaks the prefix cache between turns, prompt processing matters far more than a 1.6 t/s difference in decode speed. On a 60,000-token cold prompt, jumping from 493.9 t/s to 778.9 t/s with `--ubatch-size 2048` and `--moe-cache-mib 512` cuts your wait from 121.5 seconds down to 77.0 seconds. Losing 1.6 t/s on generation only adds 0.9 seconds per 1,000 output tokens, so you would need over 49,000 generated tokens without a cache miss to erase those 44.5 seconds saved up front.
 
-Like in the 256K tests, I also checked how `--ubatch-size 1024` and `--moe-cache-mib 1024` scale near the top of the 128K window. On a 120K-token prompt, prompt speed stayed at 497.5 t/s while decode dropped to 38.3 t/s, and VRAM usage peaked at 6.57 GB.
+Like in the 256K tests, I also checked how `--ubatch-size 1024` and `--moe-cache-mib 1024` scale near the top of the 128K window. On a 120K-token prompt, prompt speed stayed at 484.0 t/s while decode dropped to 36.7 t/s, and VRAM usage peaked at 6.57 GB.
 
 ### Adapt the parameters for multimodal inputs
 
@@ -305,13 +305,13 @@ To find settings that handle images as inputs reliably, I tested both the 128K `
 
 | Context | Micro-batch | MTP | Prompt speed (t/s) | Decode speed (t/s) |   Peak VRAM |
 | ------: | ----------: | --: | -----------------: | -----------------: | ----------: |
-|    128K |         512 |  On |              295.0 |           **39.2** |     6.99 GB |
-|    128K |        1024 |  On |          **467.1** |               36.4 |     7.22 GB |
-|    256K |         512 | Off |              304.6 |               29.2 | **6.24 GB** |
+|    128K |         512 |  On |              274.8 |           **41.3** |     6.56 GB |
+|    128K |        1024 |  On |          **466.9** |               38.7 |     6.73 GB |
+|    256K |         512 | Off |              302.8 |               29.5 | **6.24 GB** |
 
-At 128K context with MTP turned on, setting `--ubatch-size` to `512` generated tokens faster than `1024` and kept VRAM usage well below the 7.62 GB limit at 6.99 GB. When I turned on a `512` MiB GPU MoE cache here, a single-image run pushed VRAM usage to 7.48 GB and left almost no room for multi-image prompts.
+At 128K context with MTP turned on, setting `--ubatch-size` to `512` generated tokens faster than `1024` and kept VRAM usage well below the 7.62 GB limit at 6.56 GB. When I turned on a `512` MiB GPU MoE cache here, decode reached 42.9 t/s, though a single-image run pushed VRAM usage to 7.05 GB and left less margin for multi-image prompts.
 
-At 256K context, turning MTP off drops memory usage to 6.24 GB while running at 304.6 t/s for prompt processing and 29.2 t/s for decode. With 1.38 GB of free VRAM remaining, you can pass multiple images as inputs without running close to the memory limit.
+At 256K context, turning MTP off drops memory usage to 6.24 GB while running at 302.8 t/s for prompt processing and 29.5 t/s for decode. With 1.38 GB of free VRAM remaining, you can pass multiple images as inputs without running close to the memory limit.
 
 ## How to stop Ubuntu from killing desktop apps
 
