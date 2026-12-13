@@ -316,3 +316,42 @@ To find settings that handle images as inputs reliably, I tested both the 128K `
 At 128K context with MTP turned on, setting `--ubatch-size` to `512` generated tokens faster than `1024` and kept VRAM usage well below the 7.62 GB limit at 6.99 GB. When I turned on a `512` MiB GPU MoE cache here, a single-image run pushed VRAM usage to 7.48 GB and left almost no room for multi-image prompts.
 
 At 256K context, turning MTP off drops memory usage to 6.24 GB while running at 304.6 t/s for prompt processing and 29.2 t/s for decode. With 1.38 GB of free VRAM remaining, you can pass multiple images as inputs without running close to the memory limit.
+
+## How to stop Ubuntu from killing desktop apps
+
+While running long-context benchmarks on a 32 GB laptop, Ubuntu forced background desktop apps to close even though `free -h` still showed over 20 GB of available memory.
+
+Ubuntu defaults to `vm.swappiness=60` and a 4 GB `/swap.img` file. When `llama.cpp` maps 33.1 GB of model and engram files alongside an active desktop session, Linux moves idle application pages to swap so that it can keep more model pages warm in RAM cache. Once that 4 GB swap file crosses 90% usage, Ubuntu's `systemd-oomd` service steps in and terminates background applications.
+
+I fixed this behavior with two changes before considering a RAM upgrade. First, I lowered `vm.swappiness` from `60` to `10` so that Linux drops cold file cache pages before pushing application memory into swap. Second, I expanded `/swap.img` from 4 GB to 16 GB so that several gigabytes of swapped idle pages stay well below the 90% limit.
+
+```bash
+# Lower swappiness right away and keep it across reboots
+sudo sysctl -w vm.swappiness=10
+echo "vm.swappiness=10" | sudo tee /etc/sysctl.d/99-swappiness.conf
+
+# Resize /swap.img from 4 GB to 16 GB
+sudo swapoff /swap.img
+sudo fallocate -l 16G /swap.img
+sudo chmod 600 /swap.img
+sudo mkswap /swap.img
+sudo swapon /swap.img
+```
+
+I checked `/etc/fstab` and confirmed that Ubuntu mounts `/swap.img` by file path rather than by UUID so that the larger swap file persists across reboots. After applying both changes, I checked memory usage during the 248K-token runs and saw `systemd-oomd` stop killing apps.
+
+```bash
+free -h
+```
+
+```output
+               total        used        free      shared  buff/cache   available
+Mem:            30Gi       7.0Gi       1.7Gi       1.1Gi        23Gi        23Gi
+Swap:           15Gi       7.1Gi       8.9Gi
+```
+
+::: info Should you upgrade from 32 GB to 64 GB of RAM?
+Before buying new memory sticks, check whether your machine runs single-channel or dual-channel memory with `sudo dmidecode -t memory | grep -E "Size:|Locator:|Speed:"`. My laptop already runs dual-channel 2x16 GB DDR5-4800, which is the fastest memory speed the CPU supports.
+
+Moving to 2x32 GB DDR5-4800 keeps the exact same memory bandwidth, which means CPU MoE generation speed stays unchanged. Upgrading to 64 GB only makes sense if you run heavy Docker stacks or multiple IDEs alongside Qwen4, or if you plan to run larger models later.
+:::
