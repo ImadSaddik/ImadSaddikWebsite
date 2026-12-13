@@ -41,16 +41,16 @@ Memory sizes and speeds throughout this guide are rounded from my measurements a
 
 ## How Qwen4 splits memory across GPU, RAM, and SSD
 
-Even though Qwen4-35B-A3B has 56B to 57B parameters in total (35B in the main model, 20B in the n-gram table, plus a 2B MTP head), you can still run it with a 256K context window on an 8 GB GPU. This works because the model does not need to fit all of its weights into fast GPU memory at the same time. You can split them across your GPU, RAM, and SSD based on how each part is used.
+Even though Qwen4-35B-A3B has 57B parameters in total (35B in the main model, 20B in the n-gram table, plus a 2B MTP head), you can still run it with a 256K context window on an 8 GB GPU. This works because the model does not need to fit all of its weights into GPU memory at the same time. You can split the model across your GPU, RAM, and SSD based on how each part is used.
 
 ### Memory layout
 
-Aside from the main weights and the n-gram table, Qwen4 also includes a built-in Multi-Token Prediction (MTP) head for speculative decoding. When you load the model in `llama.cpp`, you can place each piece where it runs best.
+Aside from the main weights and the n-gram table, Qwen4 also includes a built-in [Multi-Token Prediction](https://sebastianraschka.com/llm-architecture-gallery/mtp/) (MTP) head for speculative decoding. When you load the model in `llama.cpp`, you can place each piece where it runs best.
 
 Here is where each part of the model lives during inference.
 
 - **GPU VRAM**: Holds the core non-MoE layers (token embeddings, attention layers, routers, shared experts, and the MTP head), the KV cache, and an optional cache for frequently used experts.
-- **System RAM**: Holds the routed experts, where the CPU computes only the active subset needed for each token.
+- **System RAM**: Holds the routed experts, where the CPU computes only the experts selected for each token.
 - **NVMe SSD**: Holds the n-gram table. Memory mapping with lazy loading reads only the rows needed per token from disk, while the operating system caches frequently accessed rows in spare RAM instead of loading the whole table upfront.
 
 ### Sparse attention and KV cache math
@@ -177,7 +177,7 @@ If you run short tasks at a smaller `--ctx-size` or skip GPU expert caching, rai
 
 ## How to tune MTP speculative decoding and GPU MoE caching
 
-After settling on `--threads 6` and `--ubatch-size 512`, you are left with 2.57 GB of free VRAM on an 8 GB GPU. You can spend that headroom on [Multi-Token Prediction](https://sebastianraschka.com/llm-architecture-gallery/mtp/) (MTP) speculative decoding and GPU MoE expert caching to push token generation faster. Since both features pull from the same memory budget, I tested them in `llama-cli` while sampling live VRAM and GPU utilization with `nvidia-smi`.
+After settling on `--threads 6` and `--ubatch-size 512`, you are left with 2.57 GB of free VRAM on an 8 GB GPU. You can spend that headroom on Multi-Token Prediction (MTP) speculative decoding and GPU MoE expert caching to push token generation faster. Since both features pull from the same memory budget, I tested them in `llama-cli` while sampling live VRAM and GPU utilization with `nvidia-smi`.
 
 ### Enable MTP speculative decoding
 
