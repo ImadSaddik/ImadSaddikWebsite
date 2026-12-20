@@ -44,7 +44,7 @@ p {
 
 .not-found-page-container {
   width: 100%;
-  max-width: 2000px;
+  max-width: var(--content-max-width);
   margin-left: auto;
   margin-right: auto;
   text-align: center;

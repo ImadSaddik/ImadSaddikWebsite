@@ -339,7 +339,7 @@ p {
 }
 
 .articles-hub-container {
-  max-width: 2000px;
+  max-width: var(--content-max-width);
   margin-left: auto;
   margin-right: auto;
   padding: var(--gap-xl);
