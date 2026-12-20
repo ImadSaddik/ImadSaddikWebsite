@@ -101,7 +101,8 @@ p {
 
 img {
   width: 100%;
-  height: auto;
+  height: 100%;
+  object-fit: cover;
   display: block;
   transition: transform 0.35s ease;
 }
@@ -138,6 +139,7 @@ a.card-container {
 
 .image-wrapper {
   position: relative;
+  aspect-ratio: 16 / 9;
   overflow: hidden;
   border-bottom: 1px solid var(--color-border);
   background-color: var(--color-background);
@@ -148,6 +150,8 @@ a.card-container {
   flex-direction: column;
   flex: 1;
   padding: 1.25rem;
+  min-height: 6.5rem;
+  box-sizing: border-box;
 }
 
 .card-title {
