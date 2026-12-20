@@ -23,4 +23,10 @@ describe("InlineButton", () => {
     await wrapper.find("button").trigger("click");
     expect(wrapper.emitted("button-clicked")).toHaveLength(1);
   });
+
+  it("renders no icon SVG when fontAwesomeIcon has only a style prefix", () => {
+    const wrapper = factory({ fontAwesomeIcon: "fa-solid" });
+    expect(wrapper.find("svg").exists()).toBe(false);
+    expect(wrapper.find("button").text()).toContain("Copy code");
+  });
 });
