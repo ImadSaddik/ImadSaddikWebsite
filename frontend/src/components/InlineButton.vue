@@ -1,12 +1,14 @@
 <template>
   <span class="inline-button">
     <button v-bind="$attrs" @click="handleClick">
-      <i :class="fontAwesomeIcon" aria-hidden="true"></i> {{ label }}
+      <AppIcon :name="iconName" :class="fontAwesomeIcon" class="inline-button-icon" /> {{ label }}
     </button>
   </span>
 </template>
 
 <script>
+const STYLE_PREFIX_CLASSES = new Set(["fa-solid", "fa-regular", "fa-brands", "fas", "far", "fab"]);
+
 export default {
   name: "InlineButton",
   inheritAttrs: false,
@@ -21,6 +23,15 @@ export default {
     },
   },
   emits: ["button-clicked"],
+  computed: {
+    iconName() {
+      const token = this.fontAwesomeIcon
+        .trim()
+        .split(/\s+/)
+        .find((cls) => cls.startsWith("fa-") && !STYLE_PREFIX_CLASSES.has(cls));
+      return token ? token.slice(3) : "";
+    },
+  },
   methods: {
     handleClick() {
       this.$emit("button-clicked");
@@ -30,7 +41,7 @@ export default {
 </script>
 
 <style scoped>
-i {
+.inline-button-icon {
   margin-right: var(--gap-xs);
 }
 

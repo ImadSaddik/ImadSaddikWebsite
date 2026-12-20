@@ -27,6 +27,12 @@ export function useClipboardCopy({
     return "fa-regular fa-clipboard fa-lg";
   });
 
+  const iconName = computed(() => {
+    if (errorOccured.value) return "xmark";
+    if (copied.value) return "check";
+    return "clipboard";
+  });
+
   const clearResetTimer = () => {
     if (resetTimer !== null) {
       clearTimeout(resetTimer);
@@ -70,6 +76,7 @@ export function useClipboardCopy({
     copied,
     errorOccured,
     iconClass,
+    iconName,
     copy,
   };
 }

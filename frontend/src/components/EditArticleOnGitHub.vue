@@ -1,7 +1,7 @@
 <template>
   <section class="container">
     <a :href="githubEditUrl" target="_blank" rel="noopener noreferrer" class="edit-on-github-link">
-      <i class="fa-solid fa-edit" aria-hidden="true"></i>
+      <AppIcon name="pen-to-square" class="fa-edit" />
       Edit this page on GitHub
     </a>
   </section>

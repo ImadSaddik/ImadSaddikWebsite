@@ -22,7 +22,7 @@
 
     <div class="clap-container">
       <button class="clap-button" :disabled="hasReachedMaxClaps" @click="handleClap">
-        <i class="fa-solid fa-hands-clapping"></i>
+        <AppIcon name="hands-clapping" class="fa-hands-clapping" />
         <span>{{ totalClapCount }}</span>
 
         <div v-if="showClapAnimation" :key="clapsGiven" class="clap-animation-circle" @animationend="onAnimationEnd">

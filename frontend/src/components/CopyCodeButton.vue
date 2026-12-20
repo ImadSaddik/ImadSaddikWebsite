@@ -8,7 +8,7 @@
     :title="buttonLabel"
     @click="copy(text)"
   >
-    <i :class="iconClass"></i>
+    <AppIcon :name="iconName" :class="iconClass" />
   </button>
 </template>
 
@@ -39,7 +39,7 @@ const props = defineProps({
   },
 });
 
-const { copied, iconClass, copy } = useClipboardCopy({
+const { copied, iconClass, iconName, copy } = useClipboardCopy({
   successMessage: props.successMessage,
   errorMessage: props.errorMessage,
 });
