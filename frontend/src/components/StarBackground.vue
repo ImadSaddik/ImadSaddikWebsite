@@ -1,5 +1,5 @@
 <template>
-  <canvas id="star-bg" :class="{ dimmed }"></canvas>
+  <canvas id="star-bg"></canvas>
 </template>
 
 <script>
@@ -7,12 +7,6 @@ import { STAR_CONFIG, STAR_SPIKE_CONFIG, STAR_TIERS } from "@/constants";
 
 export default {
   name: "StarBackground",
-  props: {
-    dimmed: {
-      type: Boolean,
-      default: false,
-    },
-  },
   data() {
     return {
       stars: [],
@@ -241,7 +235,7 @@ export default {
       this.devicePixelRatio = Math.min(window.devicePixelRatio || 1, STAR_CONFIG.MAX_DEVICE_PIXEL_RATIO);
       canvas.width = Math.round(this.width * this.devicePixelRatio);
       canvas.height = Math.round(this.height * this.devicePixelRatio);
-      if (this.context) {
+      if (this.context && typeof this.context.setTransform === "function") {
         this.context.setTransform(this.devicePixelRatio, 0, 0, this.devicePixelRatio, 0, 0);
       }
     },
@@ -263,10 +257,5 @@ export default {
   width: 100vw;
   height: 100vh;
   pointer-events: none;
-  transition: opacity 0.3s ease;
-}
-
-#star-bg.dimmed {
-  opacity: 0.35;
 }
 </style>
