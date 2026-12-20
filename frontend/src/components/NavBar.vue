@@ -3,21 +3,24 @@
     <div class="expanded-nav-bar">
       <RouterLink class="nav-bar-home" :to="ROUTES.HOME.path">Imad Saddik</RouterLink>
 
-      <div>
+      <nav class="nav-links" aria-label="Main navigation">
         <RouterLink
           v-for="item in navigationBarItems"
           :key="item.key"
           class="expanded-nav-bar-item"
-          :class="{ selected: item.key === visitedPage }"
+          :class="{
+            selected: item.key === visitedPage,
+            'nav-cta': item.key === PAGE_KEYS.HIRE_ME,
+          }"
           :to="item.path"
         >
           {{ item.name }}
         </RouterLink>
-      </div>
+      </nav>
 
       <div role="button" aria-label="Toggle navigation" class="nav-menu" @click="isMenuOpen = !isMenuOpen">
-        <i v-if="!isMenuOpen" class="fa-solid fa-bars fa-xl custom-icons"></i>
-        <i v-else class="fa-solid fa-xmark fa-xl custom-icons"></i>
+        <i v-if="!isMenuOpen" class="fa-solid fa-bars fa-lg custom-icons"></i>
+        <i v-else class="fa-solid fa-xmark fa-lg custom-icons"></i>
       </div>
     </div>
 
@@ -60,6 +63,7 @@ export default {
         { name: PAGE_NAMES[PAGE_KEYS.HIRE_ME], path: ROUTES.HIRE_ME.path, key: PAGE_KEYS.HIRE_ME },
       ],
 
+      PAGE_KEYS,
       ROUTES,
     };
   },
@@ -68,28 +72,46 @@ export default {
 
 <style scoped>
 .navbar-container {
+  position: sticky;
+  top: 0;
+  z-index: 100;
   width: 100%;
+  background-color: var(--color-navbar-background);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--color-border);
 }
 
 .expanded-nav-bar {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: var(--gap-xl);
+  max-width: var(--content-max-width);
+  margin: 0 auto;
+  padding: var(--gap-sm) var(--gap-xl);
+}
+
+.nav-links {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-lg);
 }
 
 .collapsed-nav-bar {
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 0 var(--gap-xl);
+  border-top: 1px solid var(--color-border);
+  background-color: var(--color-surface);
 }
 
 .nav-bar-home {
-  font-size: var(--font-size-big);
-  font-weight: bold;
+  font-size: 1.375rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
   text-decoration: none;
   color: var(--color-text-primary);
+  transition: color 0.2s ease;
 }
 
 .nav-bar-home:hover {
@@ -97,38 +119,54 @@ export default {
 }
 
 .expanded-nav-bar-item {
-  margin: var(--gap-md);
   text-decoration: none;
   color: var(--color-text-secondary);
-  font-size: var(--font-size-small);
+  font-size: var(--font-size-extra-small);
+  font-weight: 500;
+  padding: 0.45rem 0;
+  border-bottom: 2px solid transparent;
+  transition:
+    color 0.2s ease,
+    border-color 0.2s ease,
+    background-color 0.2s ease;
 }
 
 .expanded-nav-bar-item:hover {
+  color: var(--color-text-primary);
+}
+
+.expanded-nav-bar-item.selected {
   color: var(--color-primary);
+  border-bottom-color: var(--color-primary);
+}
+
+.expanded-nav-bar-item.nav-cta {
+  color: var(--color-primary);
+  border: 1px solid var(--color-primary);
+  padding: 0.45rem 1rem;
+}
+
+.expanded-nav-bar-item.nav-cta:hover {
+  color: var(--color-background);
+  background-color: var(--color-primary);
+}
+
+.expanded-nav-bar-item.nav-cta.selected {
+  color: var(--color-background);
+  background-color: var(--color-primary);
+  border-color: var(--color-primary);
 }
 
 .collapsed-nav-bar-item {
   display: none;
 }
 
-.collapsed-nav-bar-item:hover {
-  color: var(--color-text-primary);
-}
-
 .selected {
   color: var(--color-primary);
-  text-decoration: underline;
-  text-decoration-thickness: 0.125rem;
-  text-underline-offset: 0.625rem;
-  text-decoration-color: var(--color-primary);
 }
 
 .nav-menu {
   display: none;
-}
-
-.nav-menu:hover {
-  border: 0.125rem solid var(--color-text-primary);
 }
 
 .custom-icons {
@@ -136,6 +174,10 @@ export default {
 }
 
 @media screen and (max-width: 1100px) {
+  .nav-links {
+    display: none;
+  }
+
   .expanded-nav-bar-item {
     display: none;
   }
@@ -146,15 +188,29 @@ export default {
     text-decoration: none;
     font-size: var(--font-size-small);
     color: var(--color-text-secondary);
+    border-bottom: 1px solid var(--color-border);
+    transition:
+      background-color 0.2s ease,
+      color 0.2s ease;
+  }
+
+  .collapsed-nav-bar-item:last-child {
+    border-bottom: none;
   }
 
   .collapsed-nav-bar-item p {
     margin: 0;
-    padding: var(--gap-sm) var(--gap-md);
+    padding: var(--gap-sm) var(--gap-lg);
   }
 
   .collapsed-nav-bar-item:hover {
-    background-color: var(--color-text-disabled);
+    background-color: var(--color-surface-hover);
+    color: var(--color-text-primary);
+  }
+
+  .collapsed-nav-bar-item p.selected {
+    color: var(--color-primary);
+    border-left: 2px solid var(--color-primary);
   }
 
   .nav-menu {
@@ -162,37 +218,34 @@ export default {
     align-items: center;
     justify-content: center;
     cursor: pointer;
-    padding: var(--gap-sm);
-    border: 0.125rem solid var(--color-text-disabled);
-    width: 1.5rem;
-    height: 1.5rem;
+    padding: 0.5rem;
+    border: 1px solid var(--color-border-hover);
+    background-color: var(--color-surface);
+    width: 2rem;
+    height: 2rem;
+    transition: border-color 0.2s ease;
   }
 
-  .collapsed-nav-bar {
-    padding: 0 var(--gap-lg);
+  .nav-menu:hover {
+    border-color: var(--color-primary);
   }
 
   .nav-bar-home {
-    font-size: var(--font-size-big-medium);
+    font-size: 1.25rem;
   }
 
   .expanded-nav-bar {
-    padding: var(--gap-md) var(--gap-lg);
+    padding: var(--gap-sm) var(--gap-lg);
   }
 }
 
 @media screen and (max-width: 768px) {
-  .collapsed-nav-bar {
-    padding: 0 var(--gap-md);
-  }
-
-  .nav-menu {
-    width: 1rem;
-    height: 1rem;
+  .collapsed-nav-bar-item p {
+    padding: var(--gap-sm) var(--gap-md);
   }
 
   .expanded-nav-bar {
-    padding: var(--gap-sm) var(--gap-md);
+    padding: 0.85rem var(--gap-md);
   }
 }
 </style>
