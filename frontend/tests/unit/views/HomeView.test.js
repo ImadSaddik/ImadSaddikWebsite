@@ -96,4 +96,37 @@ describe("HomeView", () => {
     const blogsGroup = wrapper.findAllComponents({ name: "CardGroup" })[0];
     expect(blogsGroup.props("cardsData")).toEqual(blogCards.slice(1, 4));
   });
+
+  it("dispatches all three latest article requests in parallel and toggles isLoading", async () => {
+    let resolveAll;
+    const pendingPromise = new Promise((resolve) => {
+      resolveAll = resolve;
+    });
+    axios.post.mockReturnValue(pendingPromise);
+
+    const wrapper = mount(HomeView, {
+      global: {
+        stubs: {
+          HeroSection: true,
+          AboutMeSection: true,
+          CardGroup: true,
+        },
+      },
+    });
+
+    await wrapper.vm.$nextTick();
+    expect(axios.post).toHaveBeenCalledTimes(3);
+    expect(wrapper.findComponent({ name: "HeroSection" }).props("isLoading")).toBe(true);
+    wrapper.findAllComponents({ name: "CardGroup" }).forEach((group) => {
+      expect(group.props("isLoading")).toBe(true);
+    });
+
+    resolveAll({ data: { hits: [] } });
+    await flushPromises();
+
+    expect(wrapper.findComponent({ name: "HeroSection" }).props("isLoading")).toBe(false);
+    wrapper.findAllComponents({ name: "CardGroup" }).forEach((group) => {
+      expect(group.props("isLoading")).toBe(false);
+    });
+  });
 });

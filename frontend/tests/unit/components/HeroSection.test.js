@@ -1,6 +1,7 @@
 import { mount, RouterLinkStub } from "@vue/test-utils";
 import HeroSection from "@/components/HeroSection.vue";
 import BaseCard from "@/components/BaseCard.vue";
+import BaseCardSkeleton from "@/components/BaseCardSkeleton.vue";
 import { ARTICLE_TYPES, ROUTES } from "@/constants";
 
 describe("HeroSection", () => {
@@ -68,5 +69,13 @@ describe("HeroSection", () => {
       ROUTES.COURSES_HUB.path,
       ROUTES.ASTRONOMY_HUB.path,
     ]);
+  });
+
+  it("renders BaseCardSkeleton with aria-busy while isLoading is true", () => {
+    const wrapper = factory({ props: { isLoading: true } });
+    expect(wrapper.find(".featured-slot").attributes("aria-busy")).toBe("true");
+    expect(wrapper.findComponent(BaseCardSkeleton).exists()).toBe(true);
+    expect(wrapper.findComponent(BaseCard).exists()).toBe(false);
+    expect(wrapper.find(".hero-index-panel").exists()).toBe(false);
   });
 });
