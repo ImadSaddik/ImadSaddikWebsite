@@ -96,4 +96,144 @@ describe("HomeView", () => {
     const blogsGroup = wrapper.findAllComponents({ name: "CardGroup" })[0];
     expect(blogsGroup.props("cardsData")).toEqual(blogCards.slice(1, 4));
   });
+
+  it("dispatches all three latest article requests in parallel and toggles isLoading", async () => {
+    let resolveAll;
+    const pendingPromise = new Promise((resolve) => {
+      resolveAll = resolve;
+    });
+    axios.post.mockReturnValue(pendingPromise);
+
+    const wrapper = mount(HomeView, {
+      global: {
+        stubs: {
+          HeroSection: true,
+          AboutMeSection: true,
+          CardGroup: true,
+        },
+      },
+    });
+
+    await wrapper.vm.$nextTick();
+    expect(axios.post).toHaveBeenCalledTimes(3);
+    expect(wrapper.findComponent({ name: "HeroSection" }).props("isLoading")).toBe(true);
+    wrapper.findAllComponents({ name: "CardGroup" }).forEach((group) => {
+      expect(group.props("isLoading")).toBe(true);
+    });
+
+    resolveAll({ data: { hits: [] } });
+    await flushPromises();
+
+    expect(wrapper.findComponent({ name: "HeroSection" }).props("isLoading")).toBe(false);
+    wrapper.findAllComponents({ name: "CardGroup" }).forEach((group) => {
+      expect(group.props("isLoading")).toBe(false);
+    });
+  });
+
+  it("emits a warning toast on 429 errors and falls back to empty arrays", async () => {
+    axios.post.mockRejectedValue({ response: { status: 429 } });
+
+    const wrapper = mount(HomeView, {
+      global: {
+        stubs: {
+          HeroSection: true,
+          AboutMeSection: true,
+          CardGroup: true,
+        },
+      },
+    });
+
+    await flushPromises();
+
+    expect(wrapper.emitted("show-toast")).toEqual([
+      [
+        {
+          message: "Patience, stargazer! Even the universe needs a second to update the latest discoveries.",
+          type: "warning",
+        },
+      ],
+      [
+        {
+          message: "Patience, stargazer! Even the universe needs a second to update the latest discoveries.",
+          type: "warning",
+        },
+      ],
+      [
+        {
+          message: "Patience, stargazer! Even the universe needs a second to update the latest discoveries.",
+          type: "warning",
+        },
+      ],
+    ]);
+    expect(wrapper.findComponent({ name: "HeroSection" }).props("isLoading")).toBe(false);
+    expect(wrapper.findComponent({ name: "HeroSection" }).props("featuredArticle")).toBeNull();
+    wrapper.findAllComponents({ name: "CardGroup" }).forEach((group) => {
+      expect(group.props("isLoading")).toBe(false);
+      expect(group.props("cardsData")).toEqual([]);
+    });
+  });
+
+  it("emits error toasts on non-429 and network failures and handles missing response hits", async () => {
+    axios.post.mockImplementation((_endpoint, { article_type: articleType }) => {
+      if (articleType === ARTICLE_TYPES.BLOG) {
+        return Promise.reject({ response: { status: 500 } });
+      }
+      if (articleType === ARTICLE_TYPES.COURSE) {
+        return Promise.reject(new Error("Network error"));
+      }
+      return Promise.resolve({ data: {} });
+    });
+
+    const wrapper = mount(HomeView, {
+      global: {
+        stubs: {
+          HeroSection: true,
+          AboutMeSection: true,
+          CardGroup: true,
+        },
+      },
+    });
+
+    await flushPromises();
+
+    expect(wrapper.emitted("show-toast")).toEqual([
+      [
+        {
+          message: `Failed to fetch the latest ${ARTICLE_TYPES.BLOG} articles`,
+          type: "error",
+        },
+      ],
+      [
+        {
+          message: `Failed to fetch the latest ${ARTICLE_TYPES.COURSE} articles`,
+          type: "error",
+        },
+      ],
+    ]);
+    expect(getCardsDataFromDocumentHits).toHaveBeenCalledWith({
+      hits: [],
+      articleType: ARTICLE_TYPES.ASTRONOMY,
+    });
+    expect(wrapper.findComponent({ name: "HeroSection" }).props("isLoading")).toBe(false);
+  });
+
+  it("handles null response data and nullish blogsCardData fallback gracefully", async () => {
+    axios.post.mockResolvedValue({ data: null });
+
+    const wrapper = mount(HomeView, {
+      global: {
+        stubs: {
+          HeroSection: true,
+          AboutMeSection: true,
+          CardGroup: true,
+        },
+      },
+    });
+
+    await flushPromises();
+    await wrapper.setData({ blogsCardData: null });
+
+    expect(wrapper.findComponent({ name: "HeroSection" }).props("featuredArticle")).toBeNull();
+    expect(wrapper.findAllComponents({ name: "CardGroup" })[0].props("cardsData")).toEqual([]);
+  });
 });

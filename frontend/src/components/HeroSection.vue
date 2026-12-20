@@ -16,7 +16,12 @@
     </div>
 
     <div class="featured-column">
-      <div v-if="featuredArticle" class="featured-slot">
+      <div v-if="isLoading" class="featured-slot" aria-busy="true">
+        <p class="featured-label">Latest post</p>
+        <BaseCardSkeleton />
+      </div>
+
+      <div v-else-if="featuredArticle" class="featured-slot">
         <p class="featured-label">Latest post</p>
         <BaseCard
           :image-src="featuredArticle.imageSrc"
@@ -62,17 +67,23 @@
 
 <script>
 import BaseCard from "@/components/BaseCard.vue";
+import BaseCardSkeleton from "@/components/BaseCardSkeleton.vue";
 import { ROUTES } from "@/constants";
 
 export default {
   name: "HeroSection",
   components: {
     BaseCard,
+    BaseCardSkeleton,
   },
   props: {
     featuredArticle: {
       type: Object,
       default: null,
+    },
+    isLoading: {
+      type: Boolean,
+      default: false,
     },
   },
   data() {

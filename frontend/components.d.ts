@@ -19,6 +19,7 @@ declare module 'vue' {
     ArticleLayout: typeof import('./src/components/ArticleLayout.vue')['default']
     ArticlesHub: typeof import('./src/components/ArticlesHub.vue')['default']
     BaseCard: typeof import('./src/components/BaseCard.vue')['default']
+    BaseCardSkeleton: typeof import('./src/components/BaseCardSkeleton.vue')['default']
     BaseTag: typeof import('./src/components/BaseTag.vue')['default']
     CardGroup: typeof import('./src/components/CardGroup.vue')['default']
     CheckboxGroup: typeof import('./src/components/CheckboxGroup.vue')['default']

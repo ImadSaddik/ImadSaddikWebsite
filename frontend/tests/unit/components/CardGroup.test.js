@@ -1,6 +1,7 @@
 import { mount, RouterLinkStub } from "@vue/test-utils";
 import CardGroup from "@/components/CardGroup.vue";
 import BaseCard from "@/components/BaseCard.vue";
+import BaseCardSkeleton from "@/components/BaseCardSkeleton.vue";
 import { ARTICLE_TYPES } from "@/constants";
 
 describe("CardGroup", () => {
@@ -109,5 +110,17 @@ describe("CardGroup", () => {
     expect(validator("lazy")).toBe(true);
     expect(validator("eager")).toBe(true);
     expect(validator("invalid")).toBe(false);
+  });
+
+  it("renders skeleton cards with aria-busy while isLoading is true", () => {
+    const wrapper = factory({ isLoading: true, skeletonCount: 3 });
+    expect(wrapper.find(".cards-group").attributes("aria-busy")).toBe("true");
+    expect(wrapper.findAllComponents(BaseCardSkeleton)).toHaveLength(3);
+    expect(wrapper.findAllComponents(BaseCard)).toHaveLength(0);
+  });
+
+  it("supports a custom skeletonCount prop", () => {
+    const wrapper = factory({ isLoading: true, skeletonCount: 2 });
+    expect(wrapper.findAllComponents(BaseCardSkeleton)).toHaveLength(2);
   });
 });

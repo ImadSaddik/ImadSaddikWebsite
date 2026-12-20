@@ -1,11 +1,29 @@
 <template>
   <div class="home-view-container">
     <div class="main-content">
-      <HeroSection :featured-article="featuredArticle" />
+      <HeroSection :featured-article="featuredArticle" :is-loading="isLoading" />
 
-      <CardGroup title="Blogs" :cards-data="displayedBlogsCardData" button-text="View all blogs" path="blogs" />
-      <CardGroup title="Courses" :cards-data="coursesCardData" button-text="View all courses" path="courses" />
-      <CardGroup title="Universe" :cards-data="universeImagesCardData" button-text="View all images" path="astronomy" />
+      <CardGroup
+        title="Blogs"
+        :cards-data="displayedBlogsCardData"
+        :is-loading="isLoading"
+        button-text="View all blogs"
+        path="blogs"
+      />
+      <CardGroup
+        title="Courses"
+        :cards-data="coursesCardData"
+        :is-loading="isLoading"
+        button-text="View all courses"
+        path="courses"
+      />
+      <CardGroup
+        title="Universe"
+        :cards-data="universeImagesCardData"
+        :is-loading="isLoading"
+        button-text="View all images"
+        path="astronomy"
+      />
 
       <AboutMeSection />
     </div>
@@ -37,6 +55,7 @@ export default {
   emits: ["page-visited", "show-toast"],
   data() {
     return {
+      isLoading: true,
       coursesCardData: [],
       blogsCardData: [],
       universeImagesCardData: [],
@@ -56,9 +75,15 @@ export default {
   async mounted() {
     document.title = "Imad Saddik";
     this.$emit("page-visited", PAGE_KEYS.HOME);
-    this.blogsCardData = await this.getLatestArticlesPerType(ARTICLE_TYPES.BLOG, 4);
-    this.coursesCardData = await this.getLatestArticlesPerType(ARTICLE_TYPES.COURSE);
-    this.universeImagesCardData = await this.getLatestArticlesPerType(ARTICLE_TYPES.ASTRONOMY);
+    const [blogs, courses, universeImages] = await Promise.all([
+      this.getLatestArticlesPerType(ARTICLE_TYPES.BLOG, 4),
+      this.getLatestArticlesPerType(ARTICLE_TYPES.COURSE),
+      this.getLatestArticlesPerType(ARTICLE_TYPES.ASTRONOMY),
+    ]);
+    this.blogsCardData = blogs || [];
+    this.coursesCardData = courses || [];
+    this.universeImagesCardData = universeImages || [];
+    this.isLoading = false;
     trackVisitorData(PAGE_KEYS.HOME);
   },
   methods: {
