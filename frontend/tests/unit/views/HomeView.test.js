@@ -18,7 +18,7 @@ describe("HomeView", () => {
     axios.post.mockResolvedValue({ data: { hits: [] } });
   });
 
-  it("renders all 5 below-the-fold illustrations with loading='lazy'", () => {
+  it("renders HeroSection, CardGroups, and AboutMeSection without decorative illustrations", () => {
     const wrapper = mount(HomeView, {
       global: {
         stubs: {
@@ -29,18 +29,26 @@ describe("HomeView", () => {
       },
     });
 
-    const illustrationClasses = [
-      ".orion-image",
-      ".scorpius-image",
-      ".horizontal-solar-system-image",
-      ".vertical-solar-system-image",
-      ".quasar-image",
-    ];
+    expect(wrapper.findComponent({ name: "HeroSection" }).exists()).toBe(true);
+    expect(wrapper.findComponent({ name: "AboutMeSection" }).exists()).toBe(true);
+    expect(wrapper.findAllComponents({ name: "CardGroup" })).toHaveLength(3);
+    expect(wrapper.findAll("img")).toHaveLength(0);
+  });
 
-    illustrationClasses.forEach((selector) => {
-      const img = wrapper.find(selector);
-      expect(img.exists()).toBe(true);
-      expect(img.attributes("loading")).toBe("lazy");
+  it("places AboutMeSection after the card groups", () => {
+    const wrapper = mount(HomeView, {
+      global: {
+        stubs: {
+          HeroSection: { template: "<section class='stub-hero' />" },
+          CardGroup: { template: "<section class='stub-cards' />" },
+          AboutMeSection: { template: "<section class='stub-about' />" },
+        },
+      },
     });
+
+    const sections = wrapper.find(".main-content").findAll("section");
+    expect(sections).toHaveLength(5);
+    expect(sections[0].classes()).toContain("stub-hero");
+    expect(sections[4].classes()).toContain("stub-about");
   });
 });
