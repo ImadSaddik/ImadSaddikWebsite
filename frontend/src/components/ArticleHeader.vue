@@ -158,9 +158,12 @@ export default {
 }
 
 .article-header-copy-info {
-  display: flex;
-  align-items: center;
-  gap: var(--gap-xs);
+  line-height: 1.8;
+}
+
+.article-header-copy-info :deep(.inline-button) {
+  margin-right: var(--gap-xs);
+  vertical-align: middle;
 }
 
 .lowercase-text {
