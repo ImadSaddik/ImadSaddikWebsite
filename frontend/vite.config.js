@@ -1,4 +1,5 @@
 import vue from "@vitejs/plugin-vue";
+import Icons from "unplugin-icons/vite";
 import Markdown from "unplugin-vue-markdown/vite";
 import Components from "unplugin-vue-components/vite";
 
@@ -48,6 +49,10 @@ export default defineConfig({
       dirs: ["src/components"],
       extensions: ["vue", "md"],
       include: [/\.vue$/, /\.vue\?vue/, /\.md$/],
+    }),
+    Icons({
+      compiler: "vue3",
+      scale: 1,
     }),
     visualizer({
       title: "Bundle visualizer",
