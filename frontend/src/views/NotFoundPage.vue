@@ -43,13 +43,12 @@ p {
 }
 
 .not-found-page-container {
-  width: 100%;
   max-width: var(--content-max-width);
   margin-left: auto;
   margin-right: auto;
+  padding: 0 var(--gap-xl);
   text-align: center;
   margin-top: var(--gap-between-sections-medium);
-  box-sizing: border-box;
 }
 
 @media screen and (max-width: 1500px) {
@@ -66,6 +65,10 @@ p {
   p {
     margin: var(--gap-xl) 0;
   }
+
+  .not-found-page-container {
+    padding: 0 var(--gap-lg);
+  }
 }
 
 @media screen and (max-width: 768px) {
@@ -78,6 +81,7 @@ p {
   }
 
   .not-found-page-container {
+    padding: 0 var(--gap-md);
     margin-top: var(--gap-between-sections-small);
   }
 }

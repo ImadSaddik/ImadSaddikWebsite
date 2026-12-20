@@ -82,6 +82,30 @@ test.describe("Responsive Design", () => {
       await expect(page.locator(".moon-image")).toBeHidden();
       await expect(page.locator(".landscape-image")).toBeHidden();
     });
+
+    test("should align 404 page content with navbar and footer on mobile", async ({ page }) => {
+      await page.goto("/this-page-does-not-exist");
+      await page.waitForLoadState("networkidle");
+
+      const getContentEdges = (selector) =>
+        page.locator(selector).evaluate((el) => {
+          const rect = el.getBoundingClientRect();
+          const style = window.getComputedStyle(el);
+          return {
+            left: rect.left + parseFloat(style.paddingLeft),
+            right: rect.right - parseFloat(style.paddingRight),
+          };
+        });
+
+      const navEdges = await getContentEdges(".expanded-nav-bar");
+      const notFoundEdges = await getContentEdges(".not-found-page-container");
+      const footerEdges = await getContentEdges(".footer-content");
+
+      expect(notFoundEdges.left).toBeCloseTo(navEdges.left, 0);
+      expect(notFoundEdges.right).toBeCloseTo(navEdges.right, 0);
+      expect(notFoundEdges.left).toBeCloseTo(footerEdges.left, 0);
+      expect(notFoundEdges.right).toBeCloseTo(footerEdges.right, 0);
+    });
   });
 
   test.describe("Tablet view", () => {
