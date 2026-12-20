@@ -5,32 +5,39 @@
       <button class="cards-group-button secondary-button" @click="navigateToPath">{{ buttonText }}</button>
     </div>
 
-    <div class="cards-group">
-      <BaseCard
-        v-for="(card, idx) in cardsData"
-        :key="idx"
-        :image-src="card.imageSrc"
-        :alt-text="card.altText"
-        :title="card.title"
-        :creation-date="card.creationDate"
-        :article-type="card.articleType"
-        :article-id="card.articleId"
-        :view-count="card.viewCount"
-        :read-count="card.readCount"
-        :claps-count="card.clapsCount"
-        :loading="loading"
-      />
+    <div class="cards-group" :aria-busy="isLoading ? 'true' : undefined">
+      <template v-if="isLoading">
+        <BaseCardSkeleton v-for="n in skeletonCount" :key="`skeleton-${n}`" />
+      </template>
+      <template v-else>
+        <BaseCard
+          v-for="(card, idx) in cardsData"
+          :key="idx"
+          :image-src="card.imageSrc"
+          :alt-text="card.altText"
+          :title="card.title"
+          :creation-date="card.creationDate"
+          :article-type="card.articleType"
+          :article-id="card.articleId"
+          :view-count="card.viewCount"
+          :read-count="card.readCount"
+          :claps-count="card.clapsCount"
+          :loading="loading"
+        />
+      </template>
     </div>
   </section>
 </template>
 
 <script>
 import BaseCard from "@/components/BaseCard.vue";
+import BaseCardSkeleton from "@/components/BaseCardSkeleton.vue";
 
 export default {
   name: "CardGroup",
   components: {
     BaseCard,
+    BaseCardSkeleton,
   },
   props: {
     title: {
@@ -53,6 +60,14 @@ export default {
       type: String,
       default: "lazy",
       validator: (value) => ["lazy", "eager"].includes(value),
+    },
+    isLoading: {
+      type: Boolean,
+      default: false,
+    },
+    skeletonCount: {
+      type: Number,
+      default: 3,
     },
   },
   data() {
