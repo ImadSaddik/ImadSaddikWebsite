@@ -1,5 +1,7 @@
 from unittest.mock import AsyncMock, patch
 
+import pytest
+
 from enums.article import ArticleType
 from models.article import (
     LatestArticleHit,
@@ -151,7 +153,26 @@ def test_get_latest_articles(mock_service, client):
     data = response.json()
     assert data["total_hits"] == 1
     assert data["hits"][0]["name"] == "latest-1"
-    mock_service.get_latest_articles.assert_called_once_with(document_type=ArticleType.BLOG_POST)
+    mock_service.get_latest_articles.assert_called_once_with(document_type=ArticleType.BLOG_POST, limit=3)
+
+
+@patch("api.article.meilisearch_service")
+def test_get_latest_articles_with_custom_limit(mock_service, client):
+    mock_service.get_latest_articles = AsyncMock(return_value=LatestArticleResponse(hits=[], total_hits=0))
+
+    payload = {"article_type": ArticleType.BLOG_POST, "limit": 4}
+    response = client.post("/api/articles/latest", json=payload)
+
+    assert response.status_code == 200
+    mock_service.get_latest_articles.assert_called_once_with(document_type=ArticleType.BLOG_POST, limit=4)
+
+
+@pytest.mark.parametrize("limit", [0, -1, 11])
+def test_get_latest_articles_invalid_limit(client, limit):
+    payload = {"article_type": ArticleType.BLOG_POST, "limit": limit}
+    response = client.post("/api/articles/latest", json=payload)
+
+    assert response.status_code == 422
 
 
 def test_get_latest_articles_filter_injection_attempt(client):
