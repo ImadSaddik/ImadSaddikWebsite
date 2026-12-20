@@ -1,45 +1,13 @@
 <template>
   <div class="home-view-container">
     <div class="main-content">
-      <HeroSection />
-
-      <AboutMeSection />
-      <img
-        class="orion-image"
-        :src="orionIllustration"
-        alt="Orion constellation with connecting lines and colorful stars and galaxies."
-        loading="lazy"
-      />
-      <img
-        class="scorpius-image"
-        :src="scorpiusIllustration"
-        alt="Scorpius constellation with connecting lines and colorful stars and galaxies."
-        loading="lazy"
-      />
+      <HeroSection :featured-article="featuredArticle" />
 
       <CardGroup title="Blogs" :cards-data="blogsCardData" button-text="View all blogs" path="blogs" />
-      <img
-        class="horizontal-solar-system-image"
-        :src="horizontalSolarSystemIllustration"
-        alt="Stylized illustration of a solar system showing 4 planets and a sun."
-        loading="lazy"
-      />
-      <img
-        class="vertical-solar-system-image"
-        :src="verticalSolarSystemIllustration"
-        alt="Stylized illustration of a solar system showing 4 planets and a sun."
-        loading="lazy"
-      />
-
       <CardGroup title="Courses" :cards-data="coursesCardData" button-text="View all courses" path="courses" />
-      <img
-        class="quasar-image"
-        :src="quasarIllustration"
-        alt="Blue quasar at the center of a spiral galaxy with energetic jets."
-        loading="lazy"
-      />
-
       <CardGroup title="Universe" :cards-data="universeImagesCardData" button-text="View all images" path="astronomy" />
+
+      <AboutMeSection />
     </div>
   </div>
 </template>
@@ -59,13 +27,6 @@ import HeroSection from "@/components/HeroSection.vue";
 import AboutMeSection from "@/components/AboutMeSection.vue";
 import CardGroup from "@/components/CardGroup.vue";
 
-// Illustrations
-import scorpiusIllustration from "@/assets/illustrations/scorpius.svg";
-import orionIllustration from "@/assets/illustrations/orion.svg";
-import quasarIllustration from "@/assets/illustrations/quasar.svg";
-import horizontalSolarSystemIllustration from "@/assets/illustrations/codingSolarSystemHorizontal.svg";
-import verticalSolarSystemIllustration from "@/assets/illustrations/codingSolarSystemVertical.svg";
-
 export default {
   name: "HomeView",
   components: {
@@ -76,16 +37,15 @@ export default {
   emits: ["page-visited", "show-toast"],
   data() {
     return {
-      scorpiusIllustration,
-      quasarIllustration,
-      orionIllustration,
-      horizontalSolarSystemIllustration,
-      verticalSolarSystemIllustration,
-
       coursesCardData: [],
       blogsCardData: [],
       universeImagesCardData: [],
     };
+  },
+  computed: {
+    featuredArticle() {
+      return this.blogsCardData?.[0] || this.coursesCardData?.[0] || this.universeImagesCardData?.[0] || null;
+    },
   },
   async mounted() {
     document.title = "Imad Saddik";
@@ -133,124 +93,20 @@ export default {
 .main-content {
   display: flex;
   flex-direction: column;
-  align-items: center;
+  max-width: var(--content-max-width);
+  margin: 0 auto;
   padding: var(--gap-xl);
-}
-
-.quasar-image {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  margin-top: var(--gap-between-sections-big);
-  width: 20%;
-}
-
-.horizontal-solar-system-image {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  margin-top: var(--gap-between-sections-big);
-  width: 100%;
-}
-
-.vertical-solar-system-image {
-  display: none;
-  justify-content: center;
-  align-items: center;
-  margin-top: var(--gap-between-sections-big);
-  width: 100%;
-}
-
-.scorpius-image {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  margin-top: var(--gap-between-sections-big);
-  width: 100%;
-}
-
-.orion-image {
-  display: none;
-  justify-content: center;
-  align-items: center;
-  margin-top: var(--gap-between-sections-big);
-  width: 100%;
-}
-
-@media screen and (max-width: 2000px) {
-  .quasar-image {
-    width: 30%;
-  }
-}
-
-@media screen and (max-width: 1500px) {
-  .quasar-image {
-    width: 40%;
-    margin-top: var(--gap-between-sections-medium);
-  }
-
-  .horizontal-solar-system-image {
-    margin-top: var(--gap-between-sections-medium);
-  }
-
-  .scorpius-image {
-    margin-top: var(--gap-between-sections-medium);
-  }
 }
 
 @media screen and (max-width: 1100px) {
   .main-content {
     padding: var(--gap-lg);
   }
-
-  .quasar-image {
-    width: 50%;
-  }
-
-  .scorpius-image {
-    display: none;
-  }
-
-  .orion-image {
-    display: flex;
-    width: 70%;
-    margin-top: var(--gap-between-sections-small);
-  }
-
-  .horizontal-solar-system-image {
-    display: none;
-  }
-
-  .vertical-solar-system-image {
-    display: flex;
-    width: 100%;
-    margin-top: var(--gap-between-sections-small);
-  }
 }
 
 @media screen and (max-width: 768px) {
   .main-content {
     padding: var(--gap-md);
-  }
-
-  .quasar-image {
-    width: 60%;
-    margin-top: var(--gap-between-sections-small);
-  }
-
-  .orion-image {
-    display: flex;
-    width: 100%;
-  }
-
-  .scorpius-image {
-    margin-top: var(--gap-between-sections-small);
-  }
-}
-
-@media screen and (max-width: 576px) {
-  .quasar-image {
-    width: 70%;
   }
 }
 </style>

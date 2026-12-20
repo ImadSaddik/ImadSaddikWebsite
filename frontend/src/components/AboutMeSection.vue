@@ -1,16 +1,23 @@
 <template>
   <section class="about-me-container">
-    <h2 class="about-me-title">About me</h2>
-    <p class="about-me-paragraph">
-      I'm Imad Saddik, a software developer from
-      <a href="https://en.wikipedia.org/wiki/Morocco" target="_blank" rel="noopener noreferrer">Morocco</a>. I love
-      programming, astronomy, and sharing what I learn with others. I run a YouTube channel called
-      <a href="https://www.youtube.com/@3CodeCampers" target="_blank" rel="noopener noreferrer">3CodeCamp</a> where I
-      post tutorials about mobile apps, web development, AI, and other fun projects. At night, I enjoy stargazing,
-      finding constellations, and taking photos of the sky.
-    </p>
+    <div class="about-me-copy">
+      <h2 class="about-me-title">About me</h2>
+      <p class="about-me-paragraph">
+        I am Imad Saddik, a software engineer based in
+        <a href="https://en.wikipedia.org/wiki/Morocco" target="_blank" rel="noopener noreferrer">Morocco</a>. I enjoy
+        understanding how systems work from the bottom up, from Linux servers and local AI setups to web performance and
+        search.
+      </p>
+      <p class="about-me-paragraph">
+        I share what I learn through articles, courses, and my YouTube channel
+        <a href="https://www.youtube.com/@3CodeCampers" target="_blank" rel="noopener noreferrer">3CodeCamp</a>. When
+        the sky is clear, I head outside with my camera to track constellations and photograph the stars.
+      </p>
+    </div>
 
-    <button class="about-me-button primary-button" @click="navigateToPath('about-me')">Read my full story</button>
+    <div class="about-me-action">
+      <button class="about-me-button primary-button" @click="navigateToPath('about-me')">Read my full story</button>
+    </div>
   </section>
 </template>
 
@@ -28,60 +35,80 @@ export default {
 <style scoped>
 .about-me-container {
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
   align-items: center;
-  justify-content: center;
+  justify-content: space-between;
+  gap: var(--gap-xl);
   margin-top: var(--gap-between-sections-big);
-  width: 60%;
+  width: 100%;
+  box-sizing: border-box;
+  padding: var(--gap-xl);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+}
+
+.about-me-copy {
+  max-width: 68ch;
 }
 
 .about-me-title {
-  font-size: var(--font-size-big);
-  margin-top: 0;
-  margin-bottom: var(--gap-xl);
+  font-size: var(--font-size-big-medium);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--color-text-primary);
+  margin: 0 0 var(--gap-sm);
 }
 
 .about-me-paragraph {
   font-size: var(--font-size-small);
   color: var(--color-text-secondary);
-  margin-bottom: var(--gap-xl);
-  margin-top: 0;
-  text-align: center;
-  line-height: 1.6;
+  margin: 0 0 var(--gap-sm);
+  line-height: 1.65;
+}
+
+.about-me-paragraph:last-child {
+  margin-bottom: 0;
+}
+
+.about-me-action {
+  flex-shrink: 0;
 }
 
 .about-me-button {
-  padding: var(--gap-sm) var(--gap-xs);
+  padding: 0.875rem 1.75rem;
   font-size: var(--font-size-small);
   font-weight: 600;
-  width: 200px;
+  white-space: nowrap;
 }
 
 @media screen and (max-width: 1500px) {
   .about-me-container {
-    width: 80%;
     margin-top: var(--gap-between-sections-medium);
   }
-
-  .about-me-paragraph {
-    text-align: center;
-  }
 }
 
-@media screen and (max-width: 1100px) {
+@media screen and (max-width: 900px) {
   .about-me-container {
-    width: 90%;
-  }
-}
-
-@media screen and (max-width: 768px) {
-  .about-me-container {
-    width: 100%;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--gap-md);
+    padding: var(--gap-lg);
     margin-top: var(--gap-between-sections-small);
+  }
+}
+
+@media screen and (max-width: 576px) {
+  .about-me-container {
+    padding: var(--gap-md);
   }
 
   .about-me-title {
-    font-size: var(--font-size-big-medium);
+    font-size: var(--font-size-medium);
+  }
+
+  .about-me-action,
+  .about-me-button {
+    width: 100%;
   }
 }
 </style>
