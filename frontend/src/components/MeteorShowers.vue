@@ -3,6 +3,7 @@
 </template>
 
 <script>
+import { toRaw } from "vue";
 import { METEOR_CONFIG } from "@/constants";
 
 export default {
@@ -66,9 +67,12 @@ export default {
       this.stopAnimation();
       this.clearCanvas();
     },
-    clearScheduledMeteors() {
+    clearMeteorTimeout() {
       clearTimeout(this.meteorTimeoutId);
       this.meteorTimeoutId = null;
+    },
+    clearScheduledMeteors() {
+      this.clearMeteorTimeout();
       for (const id of this.burstTimeoutIds) {
         clearTimeout(id);
       }
@@ -253,10 +257,10 @@ export default {
         const sharedTrajectory = this.pickShowerTrajectory();
 
         for (let i = 0; i < burstCount; i++) {
-          const timeoutId = setTimeout(
-            () => this.spawnMeteor(sharedTrajectory),
-            Math.random() * METEOR_CONFIG.BURST_MAX_DELAY_MS
-          );
+          const timeoutId = setTimeout(() => {
+            this.burstTimeoutIds = this.burstTimeoutIds.filter((id) => toRaw(id) !== timeoutId);
+            this.spawnMeteor(sharedTrajectory);
+          }, Math.random() * METEOR_CONFIG.BURST_MAX_DELAY_MS);
           this.burstTimeoutIds.push(timeoutId);
         }
       } else {
@@ -269,6 +273,7 @@ export default {
 
       const initialDelay = this.randomBetween(METEOR_CONFIG.INITIAL_DELAY_MIN_MS, METEOR_CONFIG.INITIAL_DELAY_MAX_MS);
       this.meteorTimeoutId = setTimeout(() => {
+        this.meteorTimeoutId = null;
         if (document.hidden || this.prefersReducedMotion) return;
 
         if (Math.random() < METEOR_CONFIG.INITIAL_SPAWN_CHANCE) {
@@ -279,10 +284,11 @@ export default {
     },
     scheduleNextMeteor() {
       if (this.prefersReducedMotion || document.hidden) return;
-      this.clearScheduledMeteors();
+      this.clearMeteorTimeout();
 
       const pauseMs = this.randomBetween(METEOR_CONFIG.MIN_PAUSE_MS, METEOR_CONFIG.MAX_PAUSE_MS);
       this.meteorTimeoutId = setTimeout(() => {
+        this.meteorTimeoutId = null;
         if (document.hidden || this.prefersReducedMotion) return;
         this.triggerMeteorEvent();
         this.scheduleNextMeteor();

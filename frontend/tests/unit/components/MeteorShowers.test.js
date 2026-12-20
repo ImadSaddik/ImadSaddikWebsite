@@ -163,6 +163,19 @@ describe("MeteorShowers", () => {
     expect(wrapper.vm.meteors.length).toBe(1);
   });
 
+  it("does not cancel burst meteors when scheduling the next meteor cycle", () => {
+    vi.spyOn(Math, "random").mockReturnValue(0.05);
+    const wrapper = mountComponent();
+
+    // Advance through initial delay (spawns 1 initial meteor) and then the first scheduled pause (burst).
+    vi.advanceTimersByTime(METEOR_CONFIG.INITIAL_DELAY_MAX_MS + 10);
+    wrapper.vm.meteors = [];
+
+    vi.advanceTimersByTime(METEOR_CONFIG.MAX_PAUSE_MS + METEOR_CONFIG.BURST_MAX_DELAY_MS + 10);
+    expect(wrapper.vm.meteors.length).toBeGreaterThanOrEqual(METEOR_CONFIG.BURST_MIN_COUNT);
+    expect(wrapper.vm.burstTimeoutIds).toEqual([]);
+  });
+
   it("schedules initial meteor and updates canvas dimensions on resize", () => {
     vi.spyOn(Math, "random").mockReturnValue(0.1);
     const wrapper = mountComponent();
