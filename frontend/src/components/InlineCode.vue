@@ -21,6 +21,7 @@ code {
   padding: 2px 6px;
   font-size: var(--font-size-small);
   font-weight: 600;
+  overflow-wrap: anywhere;
 }
 
 @media screen and (max-width: 576px) {

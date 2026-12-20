@@ -32,6 +32,8 @@ export default {
 }
 
 .unordered-item span {
+  min-width: 0;
+  overflow-wrap: anywhere;
   font-size: var(--font-size-small);
   color: var(--color-text-secondary);
   line-height: 1.6;

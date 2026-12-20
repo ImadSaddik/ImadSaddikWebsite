@@ -106,6 +106,55 @@ test.describe("Responsive Design", () => {
       expect(notFoundEdges.left).toBeCloseTo(footerEdges.left, 0);
       expect(notFoundEdges.right).toBeCloseTo(footerEdges.right, 0);
     });
+
+    test("should prevent horizontal overflow and keep navbar sticky on articles with wide content", async ({
+      page,
+    }) => {
+      const articleUrls = [
+        `${ROUTES.BLOGS_HUB.path}/how-to-protect-your-home-server-from-power-outages-using-nut`,
+        `${ROUTES.BLOGS_HUB.path}/inkscape-clean-up-document`,
+        `${ROUTES.BLOGS_HUB.path}/how-to-manually-deploy-a-vuejs-and-fastapi-application`,
+      ];
+
+      for (const url of articleUrls) {
+        await page.goto(url);
+        await page.waitForLoadState("networkidle");
+
+        const scrollWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+        expect(scrollWidth, `Horizontal overflow detected on ${url}`).toBeLessThanOrEqual(375);
+
+        await page.evaluate(() => window.scrollTo(100, 1200));
+        await page.waitForTimeout(100);
+
+        const navState = await page.evaluate(() => {
+          const rect = document.querySelector(".navbar-container").getBoundingClientRect();
+          return {
+            left: Math.round(rect.left),
+            top: Math.round(rect.top),
+            scrollX: window.scrollX,
+            bodyOverflowY: window.getComputedStyle(document.body).overflowY,
+          };
+        });
+
+        expect(navState.scrollX).toBe(0);
+        expect(navState.left).toBe(0);
+        expect(navState.top).toBe(0);
+        expect(navState.bodyOverflowY).toBe("visible");
+      }
+
+      // Ensure wide display KaTeX formulas stay horizontally scrollable inside their own box
+      await page.goto(`${ROUTES.BLOGS_HUB.path}/how-to-protect-your-home-server-from-power-outages-using-nut`);
+      await page.waitForLoadState("networkidle");
+
+      const scrollableKatex = await page.evaluate(() => {
+        return Array.from(document.querySelectorAll(".katex-display")).some((el) => {
+          const style = window.getComputedStyle(el);
+          return style.overflowX === "auto" && el.scrollWidth > el.clientWidth;
+        });
+      });
+
+      expect(scrollableKatex).toBe(true);
+    });
   });
 
   test.describe("Tablet view", () => {
