@@ -6,9 +6,22 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 describe("MeteorShowers", () => {
   let mockContext;
   let rafCallbacks;
+  let matchMediaMatches;
+  let matchMediaListeners;
+  let wrappers;
+
+  const mountComponent = () => {
+    const wrapper = mount(MeteorShowers);
+    wrappers.push(wrapper);
+    return wrapper;
+  };
 
   beforeEach(() => {
+    wrappers = [];
     rafCallbacks = [];
+    matchMediaMatches = false;
+    matchMediaListeners = [];
+
     mockContext = {
       clearRect: vi.fn(),
       beginPath: vi.fn(),
@@ -24,6 +37,15 @@ describe("MeteorShowers", () => {
     };
     HTMLCanvasElement.prototype.getContext = vi.fn(() => mockContext);
 
+    vi.stubGlobal("matchMedia", (query) => ({
+      matches: matchMediaMatches,
+      media: query,
+      addEventListener: vi.fn((event, handler) => {
+        if (event === "change") matchMediaListeners.push(handler);
+      }),
+      removeEventListener: vi.fn(),
+    }));
+
     vi.useFakeTimers();
     let rafId = 1;
     vi.stubGlobal(
@@ -37,44 +59,78 @@ describe("MeteorShowers", () => {
   });
 
   afterEach(() => {
+    for (const wrapper of wrappers) {
+      wrapper.unmount();
+    }
     vi.restoreAllMocks();
     vi.useRealTimers();
     vi.unstubAllGlobals();
   });
 
   it("renders a canvas element and does not start requestAnimationFrame while idle", () => {
-    const wrapper = mount(MeteorShowers);
+    const wrapper = mountComponent();
     expect(wrapper.find("canvas#meteor-canvas").exists()).toBe(true);
     expect(requestAnimationFrame).not.toHaveBeenCalled();
     expect(mockContext.clearRect).not.toHaveBeenCalled();
   });
 
-  it("starts requestAnimationFrame on spawn and stops it when meteors clear", () => {
-    const wrapper = mount(MeteorShowers);
-    wrapper.vm.spawnMeteor();
+  it("draws active meteors, continues rAF while visible, and stops when meteors clear", () => {
+    const wrapper = mountComponent();
+    wrapper.vm.meteors = [
+      {
+        x: 200,
+        y: 100,
+        dx: 6,
+        dy: 6,
+        length: 100,
+        lineWidth: 2,
+        opacity: 0.8,
+      },
+    ];
 
-    expect(wrapper.vm.meteors.length).toBe(1);
+    wrapper.vm.startAnimationIfNeeded();
     expect(requestAnimationFrame).toHaveBeenCalledTimes(1);
 
-    // Force meteor off-screen so drawMeteors removes it and stops requesting frames.
+    // Frame 1: meteor stays active and schedules next frame.
+    const frame1 = rafCallbacks.shift();
+    frame1(16);
+    expect(mockContext.stroke).toHaveBeenCalledTimes(1);
+    expect(wrapper.vm.meteors.length).toBe(1);
+    expect(requestAnimationFrame).toHaveBeenCalledTimes(2);
+
+    // Frame 2: move meteor off-screen so drawMeteors removes it and stops requesting frames.
     wrapper.vm.meteors[0].y = window.innerHeight + METEOR_CONFIG.OFFSCREEN_MARGIN + 50;
-    const frameCallback = rafCallbacks.shift();
-    frameCallback(16);
+    const frame2 = rafCallbacks.shift();
+    frame2(32);
 
     expect(wrapper.vm.meteors.length).toBe(0);
     expect(wrapper.vm.animationFrameId).toBeNull();
-    expect(requestAnimationFrame).toHaveBeenCalledTimes(1);
+    expect(requestAnimationFrame).toHaveBeenCalledTimes(2);
   });
 
-  it("spawns meteors from top, left, and right edges moving downward", () => {
-    const wrapper = mount(MeteorShowers);
+  it("spawns meteors across top sub-zones, left, and right edges moving downward", () => {
+    const wrapper = mountComponent();
     const randomSpy = vi.spyOn(Math, "random");
 
-    // Top edge (edgeRoll = 0.2)
-    randomSpy.mockReturnValue(0.2);
-    const topTrajectory = wrapper.vm.pickShowerTrajectory();
-    expect(topTrajectory.edge).toBe("top");
-    expect(Math.sin(topTrajectory.angle)).toBeGreaterThan(0);
+    // Top-left zone (edgeRoll = 0.1, startX = 0.1 * width)
+    randomSpy.mockReturnValue(0.1);
+    const topLeft = wrapper.vm.pickShowerTrajectory();
+    expect(topLeft.edge).toBe("top");
+    expect(Math.cos(topLeft.angle)).toBeGreaterThan(0);
+    expect(Math.sin(topLeft.angle)).toBeGreaterThan(0);
+
+    // Top-middle zone (edgeRoll = 0.5, startX = 0.5 * width)
+    randomSpy.mockReturnValue(0.5);
+    const topMiddle = wrapper.vm.pickShowerTrajectory();
+    expect(topMiddle.edge).toBe("top");
+    expect(Math.sin(topMiddle.angle)).toBeGreaterThan(0);
+
+    // Top-right zone (edgeRoll = 0.2, startX = 0.85 * width)
+    randomSpy.mockReturnValueOnce(0.2).mockReturnValueOnce(0.85).mockReturnValue(0.5);
+    const topRight = wrapper.vm.pickShowerTrajectory();
+    expect(topRight.edge).toBe("top");
+    expect(Math.cos(topRight.angle)).toBeLessThan(0);
+    expect(Math.sin(topRight.angle)).toBeGreaterThan(0);
 
     // Left edge (edgeRoll = 0.7)
     randomSpy.mockReturnValue(0.7);
@@ -91,30 +147,69 @@ describe("MeteorShowers", () => {
     expect(Math.sin(rightTrajectory.angle)).toBeGreaterThan(0);
   });
 
-  it("pauses spawning and clears meteors when document is hidden", async () => {
-    const wrapper = mount(MeteorShowers);
+  it("spawns bursts sharing a trajectory for both top and side edges", () => {
+    const wrapper = mountComponent();
+    const randomSpy = vi.spyOn(Math, "random");
+
+    // Trigger burst from top edge
+    randomSpy.mockReturnValue(0.05);
+    wrapper.vm.triggerMeteorEvent();
+    vi.advanceTimersByTime(METEOR_CONFIG.BURST_MAX_DELAY_MS + 10);
+    expect(wrapper.vm.meteors.length).toBeGreaterThanOrEqual(METEOR_CONFIG.BURST_MIN_COUNT);
+
+    // Spawn side-edge burst meteor directly
+    wrapper.vm.meteors = [];
+    wrapper.vm.spawnMeteor({ edge: "left", startX: -10, startY: 120, angle: 0.6 });
+    expect(wrapper.vm.meteors.length).toBe(1);
+  });
+
+  it("schedules initial meteor and updates canvas dimensions on resize", () => {
+    vi.spyOn(Math, "random").mockReturnValue(0.1);
+    const wrapper = mountComponent();
+
+    vi.advanceTimersByTime(METEOR_CONFIG.INITIAL_DELAY_MAX_MS + 10);
+    expect(wrapper.vm.meteors.length).toBeGreaterThan(0);
+
+    vi.stubGlobal("innerWidth", 1600);
+    vi.stubGlobal("innerHeight", 900);
+    vi.stubGlobal("devicePixelRatio", 2);
+    window.dispatchEvent(new Event("resize"));
+    expect(wrapper.vm.width).toBe(1600);
+    expect(wrapper.vm.height).toBe(900);
+    expect(mockContext.setTransform).toHaveBeenCalledWith(2, 0, 0, 2, 0, 0);
+  });
+
+  it("pauses spawning and clears meteors when document is hidden or prefers-reduced-motion changes", () => {
+    const wrapper = mountComponent();
     wrapper.vm.meteors = [{ x: 10, y: 10, dx: 1, dy: 1, length: 10, lineWidth: 1, opacity: 1 }];
 
     const hiddenSpy = vi.spyOn(document, "hidden", "get").mockReturnValue(true);
     document.dispatchEvent(new Event("visibilitychange"));
     expect(wrapper.vm.meteors.length).toBe(0);
 
+    // Calling drawMeteors while hidden stops animation safely.
+    wrapper.vm.drawMeteors(16);
+    expect(wrapper.vm.animationFrameId).toBeNull();
+
     vi.advanceTimersByTime(METEOR_CONFIG.MAX_PAUSE_MS + 1000);
     expect(wrapper.vm.meteors.length).toBe(0);
 
-    hiddenSpy.mockRestore();
-  });
-
-  it("resumes spawning when document is visible", async () => {
-    const wrapper = mount(MeteorShowers);
-
-    const hiddenSpy = vi.spyOn(document, "hidden", "get").mockReturnValue(true);
-    document.dispatchEvent(new Event("visibilitychange"));
-
+    // Resume visibility, then toggle reduced motion on and back off.
     hiddenSpy.mockReturnValue(false);
     document.dispatchEvent(new Event("visibilitychange"));
 
-    // Guarantee a single meteor event (not a delayed burst) or let burst settle too.
+    for (const listener of matchMediaListeners) {
+      listener({ matches: true });
+    }
+    expect(wrapper.vm.prefersReducedMotion).toBe(true);
+    vi.advanceTimersByTime(METEOR_CONFIG.MAX_PAUSE_MS + 1000);
+    expect(wrapper.vm.meteors.length).toBe(0);
+
+    for (const listener of matchMediaListeners) {
+      listener({ matches: false });
+    }
+    expect(wrapper.vm.prefersReducedMotion).toBe(false);
+
     vi.advanceTimersByTime(METEOR_CONFIG.MAX_PAUSE_MS + METEOR_CONFIG.BURST_MAX_DELAY_MS + 100);
     expect(wrapper.vm.meteors.length).toBeGreaterThan(0);
 
