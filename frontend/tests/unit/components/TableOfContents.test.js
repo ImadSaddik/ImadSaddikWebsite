@@ -20,7 +20,9 @@ describe("TableOfContents", () => {
     originalScrollTo = window.scrollTo;
     originalScrollY = window.scrollY;
     originalElementScrollTo = HTMLElement.prototype.scrollTo;
+    window.scrollTo = vi.fn();
     HTMLElement.prototype.scrollTo = vi.fn();
+    window.history.replaceState(null, "", "/");
     Object.defineProperty(window, "scrollY", { value: 0, writable: true, configurable: true });
   });
 
@@ -50,8 +52,6 @@ describe("TableOfContents", () => {
   });
 
   it("scrolls to the section, updates the URL hash, and closes the mobile menu before measuring", async () => {
-    const scrollToSpy = vi.fn();
-    window.scrollTo = scrollToSpy;
     const replaceStateSpy = vi.spyOn(window.history, "replaceState");
 
     let mobileOpenWhenMeasured = null;
@@ -67,10 +67,42 @@ describe("TableOfContents", () => {
     await wrapper.vm.handleSectionClick("details");
 
     expect(mobileOpenWhenMeasured).toBe(false);
-    expect(scrollToSpy).toHaveBeenCalledWith({ top: 400 - SCROLL_OFFSET_PIXELS, behavior: "smooth" });
+    expect(window.scrollTo).toHaveBeenCalledWith({ top: 400 - SCROLL_OFFSET_PIXELS, behavior: "smooth" });
     expect(wrapper.vm.activeSectionId).toBe("details");
     expect(wrapper.vm.isMobileOpen).toBe(false);
     expect(replaceStateSpy).toHaveBeenCalledWith(null, "", "#details");
+  });
+
+  it("ignores clicks for missing section ids", async () => {
+    const wrapper = mount(TableOfContents);
+    await nextTick();
+
+    await wrapper.vm.handleSectionClick("does-not-exist");
+    expect(window.scrollTo).not.toHaveBeenCalled();
+  });
+
+  it("handles clicks on both desktop and mobile links", async () => {
+    const wrapper = mount(TableOfContents);
+    await nextTick();
+    await nextTick();
+
+    await wrapper.find("aside.toc-desktop a.toc-link").trigger("click");
+    expect(wrapper.vm.activeSectionId).toBe("introduction");
+
+    await wrapper.find(".toc-mobile-toggle").trigger("click");
+    await wrapper.find("#mobile-toc-panel a.toc-link").trigger("click");
+    await nextTick();
+    expect(wrapper.vm.isMobileOpen).toBe(false);
+  });
+
+  it("scrolls to the section matching the initial URL hash", async () => {
+    window.history.replaceState(null, "", "#details");
+    const wrapper = mount(TableOfContents);
+    await nextTick();
+    await nextTick();
+
+    expect(wrapper.vm.activeSectionId).toBe("details");
+    expect(window.scrollTo).toHaveBeenCalled();
   });
 
   it("toggles the mobile drawer button aria-expanded state", async () => {
@@ -97,5 +129,33 @@ describe("TableOfContents", () => {
     window.scrollY = 400 - SCROLL_OFFSET_PIXELS;
     expect(wrapper.vm.shouldActivateSection(400)).toBe(true);
     expect(wrapper.vm.shouldActivateSection(600)).toBe(false);
+  });
+
+  it("recomputes sections on scroll and resize events and cleans up listeners", async () => {
+    const removeSpy = vi.spyOn(window, "removeEventListener");
+    const wrapper = mount(TableOfContents);
+    await nextTick();
+    await nextTick();
+
+    const collectSpy = vi.spyOn(wrapper.vm, "collectSections");
+    wrapper.vm.handleScrollEvent();
+    wrapper.vm.handleResize();
+
+    expect(collectSpy).toHaveBeenCalledTimes(2);
+
+    wrapper.unmount();
+    expect(removeSpy).toHaveBeenCalledWith("scroll", expect.any(Function));
+    expect(removeSpy).toHaveBeenCalledWith("resize", expect.any(Function));
+  });
+
+  it("returns early in scrollToActiveLink when desktopTocList ref is absent", async () => {
+    document.body.innerHTML = "";
+    const wrapper = mount(TableOfContents);
+    await nextTick();
+
+    wrapper.vm.scrollToActiveLink();
+    await nextTick();
+
+    expect(HTMLElement.prototype.scrollTo).not.toHaveBeenCalled();
   });
 });
