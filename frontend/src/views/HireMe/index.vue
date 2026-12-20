@@ -1,6 +1,8 @@
 <template>
   <div class="hire-me-container">
-    <div class="hire-me-content" :class="{ wide: wideArticlesEnabled }">
+    <TableOfContents class="hire-me-toc" />
+
+    <div class="hire-me-content">
       <HireMeContent />
 
       <ImageWithCaption
@@ -28,8 +30,6 @@
         </div>
       </section>
     </div>
-
-    <TableOfContents />
   </div>
 
   <ImageEnlarger
@@ -66,7 +66,6 @@ export default {
     TableOfContents,
     HireMeContent,
   },
-  inject: ["wideArticlesEnabled"],
   emits: ["page-visited", "show-toast"],
   setup() {
     const { enlargedImageSrc, isImageModalVisible, handleOpenImageModal, handleCloseImageModal } = useImageModal();
@@ -113,7 +112,10 @@ export default {
 
 <style scoped>
 .hire-me-container {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--toc-width);
+  column-gap: var(--gap-2xl);
+  align-items: start;
   position: relative;
   max-width: var(--content-max-width);
   margin-left: auto;
@@ -123,16 +125,19 @@ export default {
 }
 
 .hire-me-content {
-  width: 50%;
-  transition: width 0.3s;
+  grid-column: 1;
+  grid-row: 1;
+  width: 100%;
+  max-width: var(--article-reading-max-width);
 }
 
-.hire-me-content.wide {
-  width: 75%;
+.hire-me-toc {
+  grid-column: 2;
+  grid-row: 1;
 }
 
 .hire-me-content :deep(p) {
-  font-size: var(--font-size-small);
+  font-size: var(--font-size-reading);
   color: var(--color-text-secondary);
   margin: var(--gap-md) 0;
   line-height: 1.6;
@@ -173,7 +178,7 @@ export default {
 }
 
 .get-in-touch-section p {
-  font-size: var(--font-size-small);
+  font-size: var(--font-size-reading);
   color: var(--color-text-secondary);
   margin: var(--gap-md) 0;
   line-height: 1.6;
@@ -195,22 +200,28 @@ export default {
 }
 
 @media screen and (max-width: 1300px) {
-  .hire-me-content,
-  .hire-me-content.wide {
-    width: 65%;
+  .hire-me-container {
+    column-gap: var(--gap-xl);
   }
 }
 
 @media screen and (max-width: 1100px) {
-  .hire-me-content,
-  .hire-me-content.wide {
-    width: 100%;
-  }
-
   .hire-me-container {
+    grid-template-columns: minmax(0, 1fr);
+    column-gap: 0;
     padding: var(--gap-lg);
     margin-top: var(--gap-md);
-    flex-direction: column;
+  }
+
+  .hire-me-toc {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .hire-me-content {
+    grid-column: 1;
+    grid-row: 2;
+    max-width: none;
   }
 
   .get-in-touch-section {

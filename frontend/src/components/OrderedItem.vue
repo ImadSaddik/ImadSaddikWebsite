@@ -65,7 +65,7 @@ export default {
 .ordered-item span {
   min-width: 0;
   overflow-wrap: anywhere;
-  font-size: var(--font-size-small);
+  font-size: var(--font-size-reading);
   color: var(--color-text-secondary);
   line-height: 1.6;
 }

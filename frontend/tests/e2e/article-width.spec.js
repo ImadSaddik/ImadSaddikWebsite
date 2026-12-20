@@ -1,42 +1,36 @@
 import { test, expect } from "@playwright/test";
 import { ROUTES } from "@/constants";
 
-async function getWidthPercentage(page, childSelector, parentSelector) {
-  const child = page.locator(childSelector);
-  const parent = page.locator(parentSelector);
-
-  const childWidth = await child.evaluate((el) => el.getBoundingClientRect().width);
-  const parentAvailableWidth = await parent.evaluate((el) => {
+async function getContentEdges(page, selector) {
+  return page.locator(selector).evaluate((el) => {
+    const rect = el.getBoundingClientRect();
     const style = window.getComputedStyle(el);
-    const padding = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
-    const border = parseFloat(style.borderLeftWidth) + parseFloat(style.borderRightWidth);
-    return el.offsetWidth - padding - border;
+    return {
+      left: rect.left + parseFloat(style.paddingLeft),
+      right: rect.right - parseFloat(style.paddingRight),
+      width: rect.width,
+    };
   });
-
-  return (childWidth / parentAvailableWidth) * 100;
 }
 
 test.describe("Article width", () => {
-  const safetyMargin = 5;
-  const tableOfContentsSelector = ".table-of-contents-container";
+  const desktopTocSelector = "aside.toc-desktop";
+  const mobileTocSelector = "nav.toc-mobile";
   const pagesToTest = [
     {
       name: "Hire me page",
       url: ROUTES.HIRE_ME.path,
       contentSelector: ".hire-me-content",
-      parentSelector: ".hire-me-container",
     },
     {
       name: "About me page",
       url: ROUTES.ABOUT_ME.path,
       contentSelector: ".about-me-full-story-content",
-      parentSelector: ".about-me-full-story-container",
     },
     {
       name: "Article page",
       url: `${ROUTES.BLOGS_HUB.path}/elasticsearch-pre-filtering-with-knn-search`,
       contentSelector: ".article-body",
-      parentSelector: ".article-body-wrapper",
     },
   ];
 
@@ -45,35 +39,35 @@ test.describe("Article width", () => {
       await page.setViewportSize({ width: 1920, height: 1080 });
     });
 
-    for (const { name, url, contentSelector, parentSelector } of pagesToTest) {
-      test(`${name} - Layout toggles between 50/50 and 75/25 correctly`, async ({ page }) => {
+    for (const { name, url, contentSelector } of pagesToTest) {
+      test(`${name} - Aligns edges with navbar and footer and keeps ToC fixed at 280px`, async ({ page }) => {
         await page.goto(url);
         await page.waitForLoadState("networkidle");
 
-        // Default state: Expect approximately 50% / 50%
-        let contentPercentage = await getWidthPercentage(page, contentSelector, parentSelector);
-        let tocPercentage = await getWidthPercentage(page, tableOfContentsSelector, parentSelector);
+        const navEdges = await getContentEdges(page, ".expanded-nav-bar");
+        const footerEdges = await getContentEdges(page, ".footer-content");
+        const contentRect = await page.locator(contentSelector).evaluate((el) => el.getBoundingClientRect());
+        const tocRect = await page.locator(desktopTocSelector).evaluate((el) => el.getBoundingClientRect());
 
-        expect(contentPercentage).toBeGreaterThan(50 - safetyMargin);
-        expect(contentPercentage).toBeLessThan(50 + safetyMargin);
-        expect(tocPercentage).toBeGreaterThan(50 - safetyMargin);
-        expect(tocPercentage).toBeLessThan(50 + safetyMargin);
-
-        const wideToggle = page.locator('label[for="wide-articles"]');
-        await wideToggle.click();
-        await page.waitForTimeout(500);
-
-        // Wide state: Expect approximately 75% / 25%
-        contentPercentage = await getWidthPercentage(page, contentSelector, parentSelector);
-        tocPercentage = await getWidthPercentage(page, tableOfContentsSelector, parentSelector);
-
-        expect(contentPercentage).toBeGreaterThan(75 - safetyMargin);
-        expect(contentPercentage).toBeLessThan(75 + safetyMargin);
-
-        expect(tocPercentage).toBeGreaterThan(25 - safetyMargin);
-        expect(tocPercentage).toBeLessThan(25 + safetyMargin);
+        expect(contentRect.left).toBeCloseTo(navEdges.left, 0);
+        expect(contentRect.left).toBeCloseTo(footerEdges.left, 0);
+        expect(tocRect.right).toBeCloseTo(navEdges.right, 0);
+        expect(tocRect.right).toBeCloseTo(footerEdges.right, 0);
+        expect(tocRect.width).toBeCloseTo(280, 0);
+        expect(contentRect.width).toBeCloseTo(840, 0);
       });
     }
+
+    test("Article page - Header matches body width", async ({ page }) => {
+      await page.goto(`${ROUTES.BLOGS_HUB.path}/elasticsearch-pre-filtering-with-knn-search`);
+      await page.waitForLoadState("networkidle");
+
+      const headerRect = await page.locator(".article-header").evaluate((el) => el.getBoundingClientRect());
+      const bodyRect = await page.locator(".article-body").evaluate((el) => el.getBoundingClientRect());
+
+      expect(headerRect.left).toBeCloseTo(bodyRect.left, 0);
+      expect(headerRect.width).toBeCloseTo(bodyRect.width, 0);
+    });
   });
 
   test.describe("Medium screen", () => {
@@ -81,19 +75,17 @@ test.describe("Article width", () => {
       await page.setViewportSize({ width: 1280, height: 720 });
     });
 
-    for (const { name, url, contentSelector, parentSelector } of pagesToTest) {
-      test(`${name} - Layout is fixed at ~65/35 regardless of toggle`, async ({ page }) => {
+    for (const { name, url, contentSelector } of pagesToTest) {
+      test(`${name} - Keeps fixed 280px ToC and shrinks content smoothly without widening`, async ({ page }) => {
         await page.goto(url);
         await page.waitForLoadState("networkidle");
 
-        // Expect approximately 65% / 35%
-        const contentPercentage = await getWidthPercentage(page, contentSelector, parentSelector);
-        const tocPercentage = await getWidthPercentage(page, tableOfContentsSelector, parentSelector);
+        const contentRect = await page.locator(contentSelector).evaluate((el) => el.getBoundingClientRect());
+        const tocRect = await page.locator(desktopTocSelector).evaluate((el) => el.getBoundingClientRect());
 
-        expect(contentPercentage).toBeGreaterThan(65 - safetyMargin);
-        expect(contentPercentage).toBeLessThan(65 + safetyMargin);
-        expect(tocPercentage).toBeGreaterThan(35 - safetyMargin);
-        expect(tocPercentage).toBeLessThan(35 + safetyMargin);
+        expect(tocRect.width).toBeCloseTo(280, 0);
+        expect(contentRect.width).toBeLessThanOrEqual(841);
+        expect(contentRect.right).toBeLessThan(tocRect.left);
       });
     }
   });
@@ -104,18 +96,58 @@ test.describe("Article width", () => {
     });
 
     for (const { name, url, contentSelector } of pagesToTest) {
-      test(`${name} - TOC is hidden and content is full width`, async ({ page }) => {
+      test(`${name} - Hides sidebar ToC, shows collapsible mobile ToC, and uses full width content`, async ({
+        page,
+      }) => {
         await page.goto(url);
+        await page.waitForLoadState("networkidle");
 
-        const toc = page.locator(tableOfContentsSelector);
-        await expect(toc).toBeHidden();
+        await expect(page.locator(desktopTocSelector)).toBeHidden();
+        await expect(page.locator(mobileTocSelector)).toBeVisible();
+
+        const toggle = page.locator(".toc-mobile-toggle");
+        await expect(toggle).toHaveAttribute("aria-expanded", "false");
+
+        await toggle.click();
+        await expect(toggle).toHaveAttribute("aria-expanded", "true");
+        await expect(page.locator("#mobile-toc-panel")).toBeVisible();
+
+        const firstLink = page.locator("#mobile-toc-panel .toc-link").first();
+        await firstLink.click();
+        await expect(toggle).toHaveAttribute("aria-expanded", "false");
 
         const contentWidth = await page.locator(contentSelector).evaluate((el) => el.getBoundingClientRect().width);
-        const viewportWidth = 375;
-
-        // Ensure content takes up at least 80% of the viewport (accounting for padding)
-        expect(contentWidth).toBeGreaterThan(viewportWidth * 0.8);
+        expect(contentWidth).toBeGreaterThan(375 * 0.8);
       });
     }
+
+    test("Tablet (768px) - Clicking a mobile ToC link lands at the section after panel collapses", async ({ page }) => {
+      await page.setViewportSize({ width: 768, height: 1024 });
+      await page.goto(`${ROUTES.BLOGS_HUB.path}/how-to-run-qwen4-35b-a3b-at-256k-context-on-an-8gb-gpu`);
+      await page.waitForLoadState("networkidle");
+
+      await page.locator(".toc-mobile-toggle").click();
+      const targetLink = page.locator("#mobile-toc-panel .toc-link", { hasText: "How speed scales to 256K tokens" });
+      const targetId = (await targetLink.getAttribute("href")).slice(1);
+      await targetLink.click();
+
+      await expect(page.locator(".toc-mobile-toggle")).toHaveAttribute("aria-expanded", "false");
+      await expect
+        .poll(
+          async () => {
+            return page.evaluate((id) => Math.round(document.getElementById(id).getBoundingClientRect().top), targetId);
+          },
+          { timeout: 10000 }
+        )
+        .toBeGreaterThanOrEqual(80);
+      await expect
+        .poll(
+          async () => {
+            return page.evaluate((id) => Math.round(document.getElementById(id).getBoundingClientRect().top), targetId);
+          },
+          { timeout: 10000 }
+        )
+        .toBeLessThanOrEqual(96);
+    });
   });
 });

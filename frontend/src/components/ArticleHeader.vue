@@ -138,7 +138,8 @@ export default {
 
 <style scoped>
 .article-header {
-  width: 50%;
+  width: 100%;
+  max-width: var(--article-reading-max-width);
 }
 
 .article-header-title {
@@ -230,15 +231,9 @@ export default {
   color: var(--color-secondary);
 }
 
-@media screen and (max-width: 1300px) {
-  .article-header {
-    width: 65%;
-  }
-}
-
 @media screen and (max-width: 1100px) {
   .article-header {
-    width: 100%;
+    max-width: none;
   }
 
   .article-header-title {

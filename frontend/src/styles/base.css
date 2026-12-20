@@ -53,5 +53,5 @@ button:focus-visible {
 h2[id],
 h3[id],
 h4[id] {
-  scroll-margin-top: 88px;
+  scroll-margin-top: var(--navbar-offset);
 }
