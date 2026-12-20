@@ -266,6 +266,17 @@ export default {
   line-height: 1.6;
 }
 
+.article-body :deep(a) {
+  overflow-wrap: anywhere;
+}
+
+.article-body :deep(.katex-display) {
+  overflow-x: auto;
+  overflow-y: hidden;
+  max-width: 100%;
+  padding: var(--gap-xxs) 0;
+}
+
 .clap-container {
   display: flex;
   margin: 2rem 0;
