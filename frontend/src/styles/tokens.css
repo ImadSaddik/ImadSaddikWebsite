@@ -1,0 +1,97 @@
+:root {
+  /* General colors */
+  --color-background: #070a12;
+  --color-surface: #0d1320;
+  --color-surface-hover: #121a2b;
+  --color-border: #1e293b;
+  --color-border-hover: #334155;
+  --color-navbar-background: rgba(7, 10, 18, 0.84);
+  --color-primary: #f08030;
+  --color-primary-hover: #d96b1f;
+  --color-primary-subtle: rgba(240, 128, 48, 0.12);
+  --color-primary-transparent: rgba(240, 128, 48, 0);
+  --color-secondary: #5ec8d8;
+  --color-secondary-hover: #3fa9b9;
+  --color-secondary-subtle: rgba(94, 200, 216, 0.12);
+  --color-secondary-transparent: rgba(94, 200, 216, 0);
+  --color-disabled: #475569;
+
+  /* Text colors */
+  --color-text-primary: #edf2f7;
+  --color-text-secondary: #9fb0c7;
+  --color-text-muted: #7a8da8;
+  --color-text-disabled: #475569;
+
+  /* Tag colors */
+  --color-tag-background: #5ec8d81a;
+  --color-tag-background-hover: #5ec8d826;
+  --color-tag-border: #5ec8d833;
+  --color-tag-border-hover: #5ec8d855;
+
+  /* Code colors */
+  --color-code-background: #0c111b;
+  --color-code-highlighted-background: #5ec8d822;
+  --color-code-border: #2a364a;
+
+  /* Toast colors */
+  --color-toast-error-background: #af1a1a;
+  --color-toast-error-foreground: #ffffff;
+  --color-toast-success-background: #10662f;
+  --color-toast-success-foreground: #ffffff;
+  --color-toast-warning-background: #e87800;
+  --color-toast-warning-foreground: #000000;
+  --color-toast-info-background: #5996f7;
+  --color-toast-info-foreground: #000000;
+
+  /* Admonition colors */
+  --color-admonition-tip-background: #22c55e1a;
+  --color-admonition-tip-border: #22c55e;
+  --color-admonition-info-background: #5996f71a;
+  --color-admonition-info-border: #5996f7;
+  --color-admonition-warning-background: #e878001a;
+  --color-admonition-warning-border: #e87800;
+  --color-admonition-danger-background: #ef44441a;
+  --color-admonition-danger-border: #ef4444;
+
+  /* Table colors */
+  --color-table-header-background: #0d1526;
+  --color-table-outside-border: #2a364a;
+  --color-table-inside-border: #1e293b;
+
+  /* Modal */
+  --color-background-overlay: #04060bcc;
+
+  /* Shadow colors */
+  --color-shadow: rgba(0, 0, 0, 0.25);
+  --color-shadow-hover: rgba(0, 0, 0, 0.4);
+
+  /* Layout */
+  --content-max-width: 1320px;
+
+  /* Fonts */
+  --font-family-sans: "Inter", Avenir, Helvetica, Arial, sans-serif;
+  --font-family-mono: "JetBrains Mono", "Liberation Mono", Consolas, monospace;
+
+  /* Font sizes */
+  --font-size-display: 3.25rem; /* 52px */
+  --font-size-big: 2.5rem; /* 40px */
+  --font-size-big-medium: 1.875rem; /* 30px */
+  --font-size-medium: 1.375rem; /* 22px */
+  --font-size-big-small: 1.125rem; /* 18px */
+  --font-size-small: 1rem; /* 16px */
+  --font-size-extra-small: 0.875rem; /* 14px */
+
+  /* Gaps */
+  --gap-xxs: 0.25rem; /* 4px */
+  --gap-xs: 0.5rem; /* 8px */
+  --gap-sm: 1rem; /* 16px */
+  --gap-md: 1.5rem; /* 24px */
+  --gap-lg: 2rem; /* 32px */
+  --gap-xl: 3rem; /* 48px */
+  --gap-2xl: 4rem; /* 64px */
+
+  /* Gaps between sections */
+  --gap-between-sections-small: 3rem;
+  --gap-between-sections-medium: 4.5rem;
+  --gap-between-sections-big: 5.5rem;
+}

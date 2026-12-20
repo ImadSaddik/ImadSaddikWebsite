@@ -1,0 +1,52 @@
+::selection {
+  background: var(--color-primary);
+  color: var(--color-background);
+}
+
+html {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-primary) var(--color-background); /* Thumb color then track color */
+}
+
+#app {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+
+  font-family: var(--font-family-sans);
+  color: var(--color-text-primary);
+  caret-color: var(--color-primary);
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  overflow-x: hidden;
+  background: var(--color-background);
+  cursor: auto;
+}
+
+body.custom-cursor {
+  cursor: url("@/assets/customCursor.svg"), auto;
+}
+
+a {
+  color: var(--color-primary);
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+
+a:hover {
+  color: var(--color-primary-hover);
+}
+
+a:focus-visible,
+button:focus-visible {
+  outline: 2px solid var(--color-secondary);
+  outline-offset: 2px;
+}
+
+h2[id],
+h3[id],
+h4[id] {
+  scroll-margin-top: 88px;
+}
