@@ -1,23 +1,24 @@
 <template>
   <section class="article-container">
-    <ArticleHeader
-      :title="title"
-      :sub-title="subTitle"
-      :article-tags="articleTags"
-      :cover-image="coverImage"
-      :creation-date="creationDate"
-      :reading-time="readingTime"
-      :markdown-content="markdownContent"
-      :article-type="articleType"
-    />
+    <div class="article-grid">
+      <ArticleHeader
+        class="article-header-slot"
+        :title="title"
+        :sub-title="subTitle"
+        :article-tags="articleTags"
+        :cover-image="coverImage"
+        :creation-date="creationDate"
+        :reading-time="readingTime"
+        :markdown-content="markdownContent"
+        :article-type="articleType"
+      />
 
-    <div class="article-body-wrapper">
-      <div class="article-body" :class="{ wide: wideArticlesEnabled }">
+      <TableOfContents class="article-toc-slot" />
+
+      <div class="article-body">
         <slot></slot>
         <EditArticleOnGitHub :slug="slug" :article-type="articleType" />
       </div>
-
-      <TableOfContents />
     </div>
 
     <div class="clap-container">
@@ -63,7 +64,7 @@ export default {
     EditArticleOnGitHub,
     TableOfContents,
   },
-  inject: ["wideArticlesEnabled", "showToast"],
+  inject: ["showToast"],
   props: {
     title: {
       type: String,
@@ -222,18 +223,28 @@ export default {
 </script>
 
 <style scoped>
-.article-body-wrapper {
-  display: flex;
-  position: relative;
+.article-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--toc-width);
+  column-gap: var(--gap-2xl);
+  align-items: start;
+}
+
+.article-header-slot {
+  grid-column: 1;
+  grid-row: 1;
 }
 
 .article-body {
-  width: 50%;
-  transition: width 0.3s;
+  grid-column: 1;
+  grid-row: 2;
+  width: 100%;
+  max-width: var(--article-reading-max-width);
 }
 
-.article-body.wide {
-  width: 75%;
+.article-toc-slot {
+  grid-column: 2;
+  grid-row: 2;
 }
 
 .article-container {
@@ -348,16 +359,31 @@ export default {
 }
 
 @media screen and (max-width: 1300px) {
-  .article-body,
-  .article-body.wide {
-    width: 65%;
+  .article-grid {
+    column-gap: var(--gap-xl);
   }
 }
 
 @media screen and (max-width: 1100px) {
-  .article-body,
-  .article-body.wide {
-    width: 100%;
+  .article-grid {
+    grid-template-columns: minmax(0, 1fr);
+    column-gap: 0;
+  }
+
+  .article-header-slot {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .article-toc-slot {
+    grid-column: 1;
+    grid-row: 2;
+  }
+
+  .article-body {
+    grid-column: 1;
+    grid-row: 3;
+    max-width: none;
   }
 
   .article-body :deep(.article-body-header) {

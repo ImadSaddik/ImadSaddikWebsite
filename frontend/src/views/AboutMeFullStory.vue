@@ -1,6 +1,8 @@
 <template>
   <div class="about-me-full-story-container">
-    <div class="about-me-full-story-content" :class="{ wide: wideArticlesEnabled }">
+    <TableOfContents class="about-me-full-story-toc" />
+
+    <div class="about-me-full-story-content">
       <section>
         <h1 id="read-my-story">
           <a class="clickable-header-link" href="#read-my-story">Read my story</a>
@@ -582,8 +584,6 @@
         >
       </section>
     </div>
-
-    <TableOfContents />
   </div>
 
   <ImageEnlarger
@@ -635,7 +635,6 @@ export default {
     InlineCode,
     TableOfContents,
   },
-  inject: ["wideArticlesEnabled"],
   emits: ["page-visited", "show-toast"],
   setup() {
     const { enlargedImageSrc, isImageModalVisible, handleOpenImageModal, handleCloseImageModal } = useImageModal();
@@ -743,7 +742,10 @@ img {
 }
 
 .about-me-full-story-container {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--toc-width);
+  column-gap: var(--gap-2xl);
+  align-items: start;
   position: relative;
   max-width: var(--content-max-width);
   margin-left: auto;
@@ -753,25 +755,40 @@ img {
 }
 
 .about-me-full-story-content {
-  width: 50%;
-  transition: width 0.3s;
+  grid-column: 1;
+  grid-row: 1;
+  width: 100%;
+  max-width: var(--article-reading-max-width);
 }
 
-.about-me-full-story-content.wide {
-  width: 75%;
+.about-me-full-story-toc {
+  grid-column: 2;
+  grid-row: 1;
 }
 
 @media screen and (max-width: 1300px) {
-  .about-me-full-story-content,
-  .about-me-full-story-content.wide {
-    width: 65%;
+  .about-me-full-story-container {
+    column-gap: var(--gap-xl);
   }
 }
 
 @media screen and (max-width: 1100px) {
-  .about-me-full-story-content,
-  .about-me-full-story-content.wide {
-    width: 100%;
+  .about-me-full-story-container {
+    grid-template-columns: minmax(0, 1fr);
+    column-gap: 0;
+    padding: var(--gap-lg);
+    margin-top: var(--gap-md);
+  }
+
+  .about-me-full-story-toc {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .about-me-full-story-content {
+    grid-column: 1;
+    grid-row: 2;
+    max-width: none;
   }
 
   .about-me-full-story-container h1 {
@@ -784,11 +801,6 @@ img {
 
   .about-me-full-story-container h3 {
     font-size: var(--font-size-big-small);
-  }
-
-  .about-me-full-story-container {
-    padding: var(--gap-lg);
-    margin-top: var(--gap-md);
   }
 }
 

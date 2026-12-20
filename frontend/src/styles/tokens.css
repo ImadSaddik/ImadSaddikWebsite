@@ -67,6 +67,9 @@
 
   /* Layout */
   --content-max-width: 1320px;
+  --article-reading-max-width: 840px;
+  --toc-width: 280px;
+  --navbar-offset: 88px;
 
   /* Fonts */
   --font-family-sans: "Inter Variable", "Inter", Avenir, Helvetica, Arial, sans-serif;

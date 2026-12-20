@@ -1,5 +1,5 @@
 import { mount } from "@vue/test-utils";
-import { nextTick, ref } from "vue";
+import { nextTick } from "vue";
 import TableOfContents from "@/components/TableOfContents.vue";
 import { SCROLL_OFFSET_PIXELS } from "@/constants";
 
@@ -12,15 +12,23 @@ describe("TableOfContents", () => {
   `;
 
   let originalScrollTo;
+  let originalScrollY;
+  let originalElementScrollTo;
 
   beforeEach(() => {
     document.body.innerHTML = headingsMarkup;
     originalScrollTo = window.scrollTo;
+    originalScrollY = window.scrollY;
+    originalElementScrollTo = HTMLElement.prototype.scrollTo;
+    HTMLElement.prototype.scrollTo = vi.fn();
+    Object.defineProperty(window, "scrollY", { value: 0, writable: true, configurable: true });
   });
 
   afterEach(() => {
     document.body.innerHTML = "";
     window.scrollTo = originalScrollTo;
+    HTMLElement.prototype.scrollTo = originalElementScrollTo;
+    Object.defineProperty(window, "scrollY", { value: originalScrollY, writable: true, configurable: true });
     vi.restoreAllMocks();
   });
 
@@ -29,13 +37,7 @@ describe("TableOfContents", () => {
       return element.id === "introduction" ? 120 : 240;
     });
 
-    const wrapper = mount(TableOfContents, {
-      global: {
-        provide: {
-          wideArticlesEnabled: ref(false),
-        },
-      },
-    });
+    const wrapper = mount(TableOfContents);
     await nextTick();
     await nextTick();
 
@@ -43,29 +45,57 @@ describe("TableOfContents", () => {
       { id: "introduction", text: "Introduction", level: 2, y: 120 },
       { id: "details", text: "Deep dive", level: 3, y: 240 },
     ]);
-    expect(wrapper.find("aside").exists()).toBe(true);
+    expect(wrapper.find("aside.toc-desktop").exists()).toBe(true);
+    expect(wrapper.find("nav.toc-mobile").exists()).toBe(true);
   });
 
-  it("scrolls to the section and updates the URL hash when a link is clicked", async () => {
+  it("scrolls to the section, updates the URL hash, and closes the mobile menu before measuring", async () => {
     const scrollToSpy = vi.fn();
     window.scrollTo = scrollToSpy;
     const replaceStateSpy = vi.spyOn(window.history, "replaceState");
 
-    vi.spyOn(TableOfContents.methods, "computeAbsoluteYPosition").mockImplementation(() => 400);
-
-    const wrapper = mount(TableOfContents, {
-      global: {
-        provide: {
-          wideArticlesEnabled: ref(false),
-        },
-      },
-    });
+    let mobileOpenWhenMeasured = null;
+    const wrapper = mount(TableOfContents);
     await nextTick();
 
+    vi.spyOn(wrapper.vm, "computeAbsoluteYPosition").mockImplementation(() => {
+      mobileOpenWhenMeasured = wrapper.vm.isMobileOpen;
+      return 400;
+    });
+
+    wrapper.vm.isMobileOpen = true;
     await wrapper.vm.handleSectionClick("details");
 
+    expect(mobileOpenWhenMeasured).toBe(false);
     expect(scrollToSpy).toHaveBeenCalledWith({ top: 400 - SCROLL_OFFSET_PIXELS, behavior: "smooth" });
     expect(wrapper.vm.activeSectionId).toBe("details");
+    expect(wrapper.vm.isMobileOpen).toBe(false);
     expect(replaceStateSpy).toHaveBeenCalledWith(null, "", "#details");
+  });
+
+  it("toggles the mobile drawer button aria-expanded state", async () => {
+    vi.spyOn(TableOfContents.methods, "computeAbsoluteYPosition").mockImplementation(() => 120);
+
+    const wrapper = mount(TableOfContents);
+    await nextTick();
+    await nextTick();
+
+    const toggleButton = wrapper.find(".toc-mobile-toggle");
+    expect(toggleButton.attributes("aria-expanded")).toBe("false");
+
+    await toggleButton.trigger("click");
+    expect(toggleButton.attributes("aria-expanded")).toBe("true");
+
+    await toggleButton.trigger("click");
+    expect(toggleButton.attributes("aria-expanded")).toBe("false");
+  });
+
+  it("activates sections scrolled to or above the sticky navbar offset", async () => {
+    const wrapper = mount(TableOfContents);
+    await nextTick();
+
+    window.scrollY = 400 - SCROLL_OFFSET_PIXELS;
+    expect(wrapper.vm.shouldActivateSection(400)).toBe(true);
+    expect(wrapper.vm.shouldActivateSection(600)).toBe(false);
   });
 });
