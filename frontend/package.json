@@ -54,7 +54,7 @@
     "sitemap": "^9.0.1",
     "unplugin-vue-components": "^31.1.0",
     "unplugin-vue-markdown": "^32.1.1",
-    "vite": "^7.3.7",
+    "vite": "^7.3.8",
     "vitest": "^4.1.12",
     "vue-eslint-parser": "^10.4.1"
   }
