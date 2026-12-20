@@ -1,59 +1,25 @@
 <template>
-  <div v-if="sections.length > 0" class="table-of-contents-root">
-    <aside class="toc-desktop" aria-label="Table of contents">
-      <div class="toc-content-wrapper">
-        <p class="toc-title">On this page</p>
-        <ul ref="desktopTocList" class="toc-list">
-          <li
-            v-for="value in sections"
-            :key="value.id"
-            class="toc-item"
-            :class="{ active: shouldActivateSection(value.y) }"
+  <aside v-if="sections.length > 0" class="toc-desktop" aria-label="Table of contents">
+    <div class="toc-content-wrapper">
+      <p class="toc-title">On this page</p>
+      <ul ref="desktopTocList" class="toc-list">
+        <li
+          v-for="value in sections"
+          :key="value.id"
+          class="toc-item"
+          :class="{ active: shouldActivateSection(value.y) }"
+        >
+          <a
+            :href="`#${value.id}`"
+            class="toc-link"
+            :class="[`level-${value.level}`, { active: shouldActivateSection(value.y) }]"
+            @click.prevent="handleSectionClick(value.id)"
+            >{{ value.text }}</a
           >
-            <a
-              :href="`#${value.id}`"
-              class="toc-link"
-              :class="[`level-${value.level}`, { active: shouldActivateSection(value.y) }]"
-              @click.prevent="handleSectionClick(value.id)"
-              >{{ value.text }}</a
-            >
-          </li>
-        </ul>
-      </div>
-    </aside>
-
-    <nav class="toc-mobile" aria-label="Table of contents">
-      <button
-        type="button"
-        class="toc-mobile-toggle"
-        :aria-expanded="isMobileOpen"
-        aria-controls="mobile-toc-panel"
-        @click="isMobileOpen = !isMobileOpen"
-      >
-        <span class="toc-mobile-toggle-label">On this page</span>
-        <AppIcon name="chevron-down" class="toc-mobile-chevron" :class="{ open: isMobileOpen }" />
-      </button>
-
-      <div v-show="isMobileOpen" id="mobile-toc-panel" class="toc-mobile-panel">
-        <ul class="toc-list toc-mobile-list">
-          <li
-            v-for="value in sections"
-            :key="value.id"
-            class="toc-item"
-            :class="{ active: shouldActivateSection(value.y) }"
-          >
-            <a
-              :href="`#${value.id}`"
-              class="toc-link"
-              :class="[`level-${value.level}`, { active: shouldActivateSection(value.y) }]"
-              @click.prevent="handleSectionClick(value.id)"
-              >{{ value.text }}</a
-            >
-          </li>
-        </ul>
-      </div>
-    </nav>
-  </div>
+        </li>
+      </ul>
+    </div>
+  </aside>
 </template>
 
 <script>
@@ -63,12 +29,19 @@ import { useThrottleFn } from "@vueuse/core";
 // Constants
 import { THROTTLE_WAIT_TIME_MILLISECONDS, SCROLL_OFFSET_PIXELS } from "@/constants";
 
+// Composables
+import {
+  registerTableOfContents,
+  updateTableOfContentsSections,
+  clearTableOfContents,
+  shouldActivateTocSection,
+} from "@/composables/useTableOfContents";
+
 export default {
   name: "TableOfContents",
   data() {
     return {
       activeSectionId: null,
-      isMobileOpen: false,
       sections: [],
       throttledScrollHandler: null,
     };
@@ -76,6 +49,10 @@ export default {
   mounted() {
     this.$nextTick(() => {
       this.collectSections();
+      registerTableOfContents({
+        sections: this.sections,
+        selectHandler: (sectionId) => this.handleSectionClick(sectionId),
+      });
       this.checkIfURLContainsHash();
 
       this.throttledScrollHandler = useThrottleFn(
@@ -93,6 +70,7 @@ export default {
       window.removeEventListener("scroll", this.throttledScrollHandler);
     }
     window.removeEventListener("resize", this.handleResize);
+    clearTableOfContents();
   },
   methods: {
     collectSections() {
@@ -112,6 +90,7 @@ export default {
           y: parseInt(y, 10),
         };
       });
+      updateTableOfContentsSections(this.sections);
     },
     checkIfURLContainsHash() {
       const hash = window.location.hash;
@@ -120,14 +99,9 @@ export default {
         this.handleSectionClick(sectionIdWithoutHash);
       }
     },
-    async handleSectionClick(sectionId) {
+    handleSectionClick(sectionId) {
       const sectionElement = document.getElementById(sectionId);
       if (!sectionElement) return;
-
-      if (this.isMobileOpen) {
-        this.isMobileOpen = false;
-        await this.$nextTick();
-      }
 
       const y = this.computeAbsoluteYPosition(sectionElement);
       window.scrollTo({
@@ -172,28 +146,25 @@ export default {
       this.collectSections();
     },
     shouldActivateSection(sectionYValue) {
-      return sectionYValue - window.scrollY <= SCROLL_OFFSET_PIXELS + 16;
+      return shouldActivateTocSection(sectionYValue, window.scrollY);
     },
   },
 };
 </script>
 
 <style scoped>
-.table-of-contents-root {
+.toc-desktop {
   --toc-indent-unit: 1rem;
 
   position: sticky;
   top: calc(var(--navbar-offset) + 8px);
   align-self: start;
   width: 100%;
-  z-index: 2;
-}
-
-.toc-desktop {
   max-height: calc(100vh - var(--navbar-offset) - 2rem);
   max-height: calc(100dvh - var(--navbar-offset) - 2rem);
   display: flex;
   flex-direction: column;
+  z-index: 2;
 }
 
 .toc-content-wrapper {
@@ -290,66 +261,9 @@ export default {
   padding-left: calc(3 * var(--toc-indent-unit));
 }
 
-.toc-mobile {
-  display: none;
-}
-
 @media screen and (max-width: 1100px) {
-  .table-of-contents-root {
-    position: static;
-    margin-bottom: var(--gap-lg);
-  }
-
   .toc-desktop {
     display: none;
-  }
-
-  .toc-mobile {
-    display: block;
-    border: 1px solid var(--color-border);
-    background-color: var(--color-surface);
-  }
-
-  .toc-mobile-toggle {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    width: 100%;
-    padding: 0.85rem var(--gap-sm);
-    background: transparent;
-    border: none;
-    color: var(--color-text-primary);
-    font-family: var(--font-family-sans);
-    font-size: 0.75rem;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    cursor: pointer;
-    transition: background-color 0.2s ease;
-  }
-
-  .toc-mobile-toggle:hover {
-    background-color: var(--color-surface-hover);
-  }
-
-  .toc-mobile-chevron {
-    font-size: 0.8rem;
-    color: var(--color-text-secondary);
-    transition: transform 0.2s ease;
-  }
-
-  .toc-mobile-chevron.open {
-    transform: rotate(180deg);
-  }
-
-  .toc-mobile-panel {
-    border-top: 1px solid var(--color-border);
-    padding: var(--gap-sm);
-  }
-
-  .toc-mobile-list {
-    max-height: 55vh;
-    max-height: 55dvh;
   }
 }
 </style>

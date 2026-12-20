@@ -15,7 +15,6 @@ async function getContentEdges(page, selector) {
 
 test.describe("Article width", () => {
   const desktopTocSelector = "aside.toc-desktop";
-  const mobileTocSelector = "nav.toc-mobile";
   const pagesToTest = [
     {
       name: "Hire me page",
@@ -96,42 +95,79 @@ test.describe("Article width", () => {
     });
 
     for (const { name, url, contentSelector } of pagesToTest) {
-      test(`${name} - Hides sidebar ToC, shows collapsible mobile ToC, and uses full width content`, async ({
-        page,
-      }) => {
+      test(`${name} - Hides sidebar ToC, shows navbar ToC button, and uses full width content`, async ({ page }) => {
         await page.goto(url);
         await page.waitForLoadState("networkidle");
 
         await expect(page.locator(desktopTocSelector)).toBeHidden();
-        await expect(page.locator(mobileTocSelector)).toBeVisible();
 
-        const toggle = page.locator(".toc-mobile-toggle");
-        await expect(toggle).toHaveAttribute("aria-expanded", "false");
+        const tocButton = page.locator(".nav-toc-button");
+        await expect(tocButton).toBeVisible();
+        await expect(tocButton).toHaveAttribute("aria-expanded", "false");
 
-        await toggle.click();
-        await expect(toggle).toHaveAttribute("aria-expanded", "true");
-        await expect(page.locator("#mobile-toc-panel")).toBeVisible();
+        await tocButton.click();
+        await expect(tocButton).toHaveAttribute("aria-expanded", "true");
+        await expect(page.locator("#navbar-toc-panel")).toBeVisible();
 
-        const firstLink = page.locator("#mobile-toc-panel .toc-link").first();
+        const firstLink = page.locator("#navbar-toc-panel .navbar-toc-link").first();
         await firstLink.click();
-        await expect(toggle).toHaveAttribute("aria-expanded", "false");
+        await expect(tocButton).toHaveAttribute("aria-expanded", "false");
 
         const contentWidth = await page.locator(contentSelector).evaluate((el) => el.getBoundingClientRect().width);
         expect(contentWidth).toBeGreaterThan(375 * 0.8);
       });
     }
 
-    test("Tablet (768px) - Clicking a mobile ToC link lands at the section after panel collapses", async ({ page }) => {
+    test("Phone (320px) - Shows icon-only ToC button with zero horizontal overflow", async ({ page }) => {
+      await page.setViewportSize({ width: 320, height: 568 });
+      await page.goto(`${ROUTES.BLOGS_HUB.path}/how-to-run-qwen4-35b-a3b-at-256k-context-on-an-8gb-gpu`);
+      await page.waitForLoadState("networkidle");
+
+      await expect(page.locator(".nav-toc-button")).toBeVisible();
+      await expect(page.locator(".nav-toc-label")).toBeHidden();
+      const scrollWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+      expect(scrollWidth).toBeLessThanOrEqual(320);
+    });
+
+    test("Phone (375px) - Shows Sections label, locks background scroll, and closes on backdrop tap", async ({
+      page,
+    }) => {
+      await page.goto(`${ROUTES.BLOGS_HUB.path}/how-to-run-qwen4-35b-a3b-at-256k-context-on-an-8gb-gpu`);
+      await page.waitForLoadState("networkidle");
+
+      await expect(page.locator(".nav-toc-label")).toBeVisible();
+      await expect(page.locator(".nav-toc-label")).toHaveText("Sections");
+
+      await page.locator(".nav-toc-button").click();
+      await expect(page.locator(".navbar-toc-backdrop")).toBeVisible();
+
+      const lockState = await page.evaluate(() => ({
+        bodyOverflowY: getComputedStyle(document.body).overflowY,
+        panelOverscroll: getComputedStyle(document.querySelector(".navbar-toc-panel")).overscrollBehavior,
+      }));
+      expect(lockState.bodyOverflowY).toBe("hidden");
+      expect(lockState.panelOverscroll).toBe("contain");
+
+      await page.mouse.click(180, 620);
+      await expect(page.locator("#navbar-toc-panel")).toBeHidden();
+      const bodyOverflowAfter = await page.evaluate(() => getComputedStyle(document.body).overflowY);
+      expect(bodyOverflowAfter).toBe("visible");
+    });
+
+    test("Tablet (768px) - Shows labeled navbar ToC button and lands at target section on click", async ({ page }) => {
       await page.setViewportSize({ width: 768, height: 1024 });
       await page.goto(`${ROUTES.BLOGS_HUB.path}/how-to-run-qwen4-35b-a3b-at-256k-context-on-an-8gb-gpu`);
       await page.waitForLoadState("networkidle");
 
-      await page.locator(".toc-mobile-toggle").click();
-      const targetLink = page.locator("#mobile-toc-panel .toc-link", { hasText: "How speed scales to 256K tokens" });
+      await expect(page.locator(".nav-toc-label")).toBeVisible();
+      await page.locator(".nav-toc-button").click();
+      const targetLink = page.locator("#navbar-toc-panel .navbar-toc-link", {
+        hasText: "How speed scales to 256K tokens",
+      });
       const targetId = (await targetLink.getAttribute("href")).slice(1);
       await targetLink.click();
 
-      await expect(page.locator(".toc-mobile-toggle")).toHaveAttribute("aria-expanded", "false");
+      await expect(page.locator(".nav-toc-button")).toHaveAttribute("aria-expanded", "false");
       await expect
         .poll(
           async () => {

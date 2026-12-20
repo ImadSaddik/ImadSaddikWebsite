@@ -18,9 +18,32 @@
         </RouterLink>
       </nav>
 
-      <div role="button" aria-label="Toggle navigation" class="nav-menu" @click="isMenuOpen = !isMenuOpen">
-        <AppIcon v-if="!isMenuOpen" name="bars" class="fa-bars custom-icons" />
-        <AppIcon v-else name="xmark" class="fa-xmark custom-icons" />
+      <div class="mobile-nav-actions">
+        <button
+          v-if="hasTocSections"
+          type="button"
+          class="nav-toc-button"
+          :class="{ active: isTocOpen }"
+          :aria-expanded="isTocOpen"
+          aria-controls="navbar-toc-panel"
+          aria-label="Toggle table of contents"
+          @click="toggleTocMenu"
+        >
+          <AppIcon name="book-open" class="nav-toc-icon custom-icons" />
+          <span class="nav-toc-label">Sections</span>
+          <AppIcon name="chevron-down" class="nav-toc-chevron" :class="{ open: isTocOpen }" />
+        </button>
+
+        <button
+          type="button"
+          aria-label="Toggle navigation"
+          :aria-expanded="isMenuOpen"
+          class="nav-menu"
+          @click="toggleNavMenu"
+        >
+          <AppIcon v-if="!isMenuOpen" name="bars" class="fa-bars custom-icons" />
+          <AppIcon v-else name="xmark" class="fa-xmark custom-icons" />
+        </button>
       </div>
     </div>
 
@@ -37,11 +60,38 @@
         </p>
       </RouterLink>
     </div>
+
+    <nav v-if="isTocOpen && hasTocSections" id="navbar-toc-panel" class="navbar-toc-panel" aria-label="On this page">
+      <ul class="navbar-toc-list">
+        <li
+          v-for="section in tocSections"
+          :key="section.id"
+          class="navbar-toc-item"
+          :class="{ active: shouldActivateTocSection(section.y) }"
+        >
+          <a
+            :href="`#${section.id}`"
+            class="navbar-toc-link"
+            :class="[`level-${section.level}`, { active: shouldActivateTocSection(section.y) }]"
+            @click.prevent="handleTocLinkClick(section.id)"
+            >{{ section.text }}</a
+          >
+        </li>
+      </ul>
+    </nav>
   </section>
+
+  <div
+    v-if="isTocOpen && hasTocSections"
+    class="navbar-toc-backdrop"
+    aria-hidden="true"
+    @click="isTocOpen = false"
+  ></div>
 </template>
 
 <script>
 import { PAGE_KEYS, ROUTES, PAGE_NAMES } from "@/constants";
+import { tocSections, tocSelectHandler, shouldActivateTocSection } from "@/composables/useTableOfContents";
 
 export default {
   name: "NavBar",
@@ -55,6 +105,8 @@ export default {
   data() {
     return {
       isMenuOpen: false,
+      isTocOpen: false,
+      previousBodyOverflowY: "",
       navigationBarItems: [
         { name: PAGE_NAMES[PAGE_KEYS.BLOGS], path: ROUTES.BLOGS_HUB.path, key: PAGE_KEYS.BLOGS },
         { name: PAGE_NAMES[PAGE_KEYS.COURSES], path: ROUTES.COURSES_HUB.path, key: PAGE_KEYS.COURSES },
@@ -66,6 +118,66 @@ export default {
       PAGE_KEYS,
       ROUTES,
     };
+  },
+  computed: {
+    tocSections() {
+      return tocSections.value;
+    },
+    hasTocSections() {
+      return this.tocSections.length > 0;
+    },
+  },
+  watch: {
+    hasTocSections(hasSections) {
+      if (!hasSections) {
+        this.isTocOpen = false;
+      }
+    },
+    isTocOpen(isOpen) {
+      this.setBodyScrollLock(isOpen);
+    },
+  },
+  mounted() {
+    window.addEventListener("keydown", this.handleKeydown);
+  },
+  beforeUnmount() {
+    window.removeEventListener("keydown", this.handleKeydown);
+    this.setBodyScrollLock(false);
+  },
+  methods: {
+    toggleNavMenu() {
+      this.isMenuOpen = !this.isMenuOpen;
+      if (this.isMenuOpen) {
+        this.isTocOpen = false;
+      }
+    },
+    toggleTocMenu() {
+      this.isTocOpen = !this.isTocOpen;
+      if (this.isTocOpen) {
+        this.isMenuOpen = false;
+      }
+    },
+    handleTocLinkClick(sectionId) {
+      this.isTocOpen = false;
+      if (tocSelectHandler.value) {
+        tocSelectHandler.value(sectionId);
+      }
+    },
+    handleKeydown(event) {
+      if (event.key === "Escape") {
+        this.isMenuOpen = false;
+        this.isTocOpen = false;
+      }
+    },
+    setBodyScrollLock(locked) {
+      if (locked) {
+        this.previousBodyOverflowY = document.body.style.overflowY;
+        document.body.style.overflowY = "hidden";
+      } else {
+        document.body.style.overflowY = this.previousBodyOverflowY;
+      }
+    },
+    shouldActivateTocSection,
   },
 };
 </script>
@@ -111,6 +223,7 @@ export default {
   letter-spacing: -0.02em;
   text-decoration: none;
   color: var(--color-text-primary);
+  white-space: nowrap;
   transition: color 0.2s ease;
 }
 
@@ -165,7 +278,9 @@ export default {
   color: var(--color-primary);
 }
 
-.nav-menu {
+.mobile-nav-actions,
+.navbar-toc-panel,
+.navbar-toc-backdrop {
   display: none;
 }
 
@@ -214,21 +329,151 @@ export default {
     border-left: 2px solid var(--color-primary);
   }
 
-  .nav-menu {
+  .mobile-nav-actions {
+    display: flex;
+    align-items: center;
+    gap: var(--gap-xs);
+  }
+
+  .nav-menu,
+  .nav-toc-button {
     display: flex;
     align-items: center;
     justify-content: center;
     cursor: pointer;
-    padding: 0.5rem;
+    box-sizing: border-box;
     border: 1px solid var(--color-border-hover);
     background-color: var(--color-surface);
-    width: 2rem;
-    height: 2rem;
-    transition: border-color 0.2s ease;
+    color: var(--color-text-primary);
+    font-family: var(--font-family-sans);
+    height: 2.75rem;
+    transition:
+      border-color 0.2s ease,
+      background-color 0.2s ease;
   }
 
-  .nav-menu:hover {
+  .nav-menu {
+    width: 2.75rem;
+    padding: 0;
+  }
+
+  .nav-toc-button {
+    gap: 0.45rem;
+    padding: 0 0.8rem;
+    white-space: nowrap;
+  }
+
+  .nav-toc-icon {
+    display: none;
+  }
+
+  .nav-toc-label {
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--color-text-primary);
+  }
+
+  .nav-toc-chevron {
+    font-size: 0.75rem;
+    color: var(--color-text-secondary);
+    transition: transform 0.2s ease;
+  }
+
+  .nav-toc-chevron.open {
+    transform: rotate(180deg);
+  }
+
+  .nav-menu:hover,
+  .nav-toc-button:hover,
+  .nav-toc-button.active {
     border-color: var(--color-primary);
+  }
+
+  .navbar-toc-panel {
+    --toc-indent-unit: 1rem;
+
+    display: block;
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    max-height: 65vh;
+    max-height: 65dvh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background-color: var(--color-surface);
+    border-top: 1px solid var(--color-border);
+    border-bottom: 1px solid var(--color-border-hover);
+    box-shadow: 0 16px 32px rgba(0, 0, 0, 0.55);
+    padding: var(--gap-md) var(--gap-lg);
+  }
+
+  .navbar-toc-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 99;
+    background-color: var(--color-background-overlay);
+  }
+
+  .navbar-toc-list {
+    margin: 0;
+    padding: 0;
+  }
+
+  .navbar-toc-item {
+    position: relative;
+    list-style: none;
+    margin: 0;
+    line-height: 1.45;
+  }
+
+  .navbar-toc-item::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 2px;
+    height: 100%;
+    background-color: var(--color-border);
+  }
+
+  .navbar-toc-item.active::before {
+    background-color: var(--color-primary);
+  }
+
+  .navbar-toc-link {
+    display: block;
+    padding: 0.45rem 0;
+    font-size: var(--font-size-extra-small);
+    color: var(--color-text-muted);
+    transition: color 0.2s ease;
+  }
+
+  .navbar-toc-link:hover {
+    color: var(--color-text-primary);
+  }
+
+  .navbar-toc-link.level-2 {
+    font-weight: 500;
+    color: var(--color-text-secondary);
+    padding-left: calc(1 * var(--toc-indent-unit));
+  }
+
+  .navbar-toc-link.level-3 {
+    padding-left: calc(2 * var(--toc-indent-unit));
+  }
+
+  .navbar-toc-link.level-4 {
+    padding-left: calc(3 * var(--toc-indent-unit));
+  }
+
+  .navbar-toc-link.active,
+  .navbar-toc-link.level-2.active {
+    color: var(--color-primary);
+    font-weight: 600;
   }
 
   .nav-bar-home {
@@ -245,8 +490,28 @@ export default {
     padding: var(--gap-sm) var(--gap-md);
   }
 
+  .navbar-toc-panel {
+    padding: var(--gap-md);
+  }
+
   .expanded-nav-bar {
     padding: 0.85rem var(--gap-md);
+  }
+}
+
+@media screen and (max-width: 359px) {
+  .nav-toc-button {
+    width: 2.75rem;
+    padding: 0;
+  }
+
+  .nav-toc-icon {
+    display: inline-block;
+  }
+
+  .nav-toc-label,
+  .nav-toc-chevron {
+    display: none;
   }
 }
 </style>
