@@ -398,9 +398,10 @@ export default {
 <style scoped>
 a,
 p {
-  font-size: var(--font-size-small);
+  font-size: var(--font-size-extra-small);
   color: var(--color-text-secondary);
   margin: 0;
+  line-height: 1.5;
 }
 
 a:hover,
@@ -416,6 +417,10 @@ p:hover {
   cursor: not-allowed;
 }
 
+.clickable {
+  transition: color 0.2s ease;
+}
+
 .clickable:hover {
   color: var(--color-primary);
   cursor: pointer;
@@ -425,35 +430,32 @@ p:hover {
   width: 100%;
   margin-top: var(--gap-between-sections-big);
   position: relative;
-}
-
-.footer-container::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 100vw;
-  height: 1px;
-  background-color: var(--color-text-secondary);
-  z-index: 1;
+  isolation: isolate;
+  border-top: 1px solid var(--color-border);
+  background: linear-gradient(180deg, rgba(13, 19, 32, 0.5) 0%, rgba(7, 10, 18, 0.92) 100%);
+  overflow: hidden;
 }
 
 .footer-content {
-  padding: var(--gap-xl);
+  position: relative;
+  max-width: var(--content-max-width);
+  margin: 0 auto;
+  padding: var(--gap-xl) var(--gap-xl) var(--gap-lg);
 }
 
 .footer-name-and-mission > a {
   display: inline-block;
   width: auto;
-  margin-top: 5rem;
+  margin-top: 0;
 }
 
 .footer-name {
-  font-size: var(--font-size-big);
+  font-size: 1.75rem;
+  letter-spacing: -0.02em;
   margin-top: 0;
   margin-bottom: 0;
   color: var(--color-text-primary);
+  transition: color 0.2s ease;
 }
 
 .footer-name:hover {
@@ -462,23 +464,28 @@ p:hover {
 }
 
 .footer-mission {
-  margin: var(--gap-md) 0;
+  margin: var(--gap-xs) 0 0;
   color: var(--color-text-secondary);
+  font-size: var(--font-size-small);
 }
 
 .footer-icon-text-container {
   display: flex;
   flex-direction: row;
   align-items: center;
-  gap: var(--gap-sm);
+  gap: 0.625rem;
 }
 
 .footer-icon-text-container img {
-  width: 28px;
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
 }
 
 .footer-rights {
-  margin-top: var(--gap-between-sections-big);
+  margin-top: var(--gap-xl);
+  padding-top: var(--gap-md);
+  color: var(--color-text-muted);
 }
 
 .footer-images {
@@ -493,16 +500,18 @@ p:hover {
 .landscape-image {
   position: absolute;
   bottom: 0;
+  left: 0;
   width: 100%;
+  opacity: 0.45;
   z-index: -1;
 }
 
 .moon-wrapper {
   position: absolute;
-  top: 75px;
-  right: 75px;
-  width: 75px;
-  height: 75px;
+  top: 48px;
+  right: 48px;
+  width: 68px;
+  height: 68px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -514,23 +523,26 @@ p:hover {
   height: auto;
   filter: none;
   border-radius: 50%;
-  transition: filter 0.3s;
+  transition: filter 0.3s ease;
 }
 
 .moon-tooltip {
-  margin-top: var(--gap-lg);
-  color: var(--color-text-secondary);
-  font-size: var(--font-size-small);
+  margin-top: var(--gap-sm);
+  padding: 0.25rem 0.5rem;
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border-hover);
+  color: var(--color-text-primary);
+  font-size: 0.75rem;
   opacity: 0;
   visibility: hidden;
   transition:
-    opacity 0.3s,
-    visibility 0.3s;
+    opacity 0.2s ease,
+    visibility 0.2s ease;
   white-space: nowrap;
 }
 
 .moon-wrapper:hover .moon-image {
-  filter: drop-shadow(0 0 16px rgba(255, 255, 255, 0.3));
+  filter: drop-shadow(0 0 16px rgba(237, 242, 247, 0.35));
 }
 
 .moon-wrapper:hover .moon-tooltip {
@@ -541,7 +553,7 @@ p:hover {
 .footer-effects-toggle-buttons {
   display: flex;
   flex-direction: column;
-  gap: var(--gap-md);
+  gap: 0.875rem;
 }
 
 .effects-toggle {
@@ -556,23 +568,26 @@ p:hover {
 }
 
 .effects-slider {
-  width: 44px;
-  height: 24px;
-  background: var(--color-text-secondary);
+  width: 40px;
+  height: 22px;
+  background: var(--color-border-hover);
   position: relative;
-  transition: background 0.3s;
+  transition: background 0.2s ease;
   margin-left: auto;
+  flex-shrink: 0;
 }
 
 .effects-slider::before {
   content: "";
   position: absolute;
-  left: 4px;
-  top: 4px;
+  left: 3px;
+  top: 3px;
   width: 16px;
   height: 16px;
-  background: var(--color-background);
-  transition: transform 0.3s;
+  background: var(--color-text-secondary);
+  transition:
+    transform 0.2s ease,
+    background 0.2s ease;
 }
 
 .effects-toggle input:checked + .effects-slider {
@@ -580,34 +595,36 @@ p:hover {
 }
 
 .effects-toggle input:checked + .effects-slider::before {
-  transform: translateX(20px);
-  background: var(--color-text-primary);
+  transform: translateX(18px);
+  background: var(--color-background);
 }
 
 .effects-toggle-label {
-  font-size: var(--font-size-small);
+  font-size: var(--font-size-extra-small);
   color: var(--color-text-secondary);
   margin-right: 1rem;
 }
 
 .footer-columns-container {
-  display: flex;
-  flex-direction: row;
-  flex-wrap: wrap;
-  gap: var(--gap-2xl);
-  margin-top: var(--gap-xl);
+  display: grid;
+  grid-template-columns: repeat(5, minmax(140px, 1fr));
+  gap: var(--gap-lg);
+  margin-top: var(--gap-lg);
+  padding-right: 96px;
 }
 
 .footer-column {
   display: flex;
   flex-direction: column;
-  gap: var(--gap-md);
-  width: 200px;
+  gap: 0.75rem;
 }
 
 .footer-column-title {
-  font-size: var(--font-size-small);
-  margin-bottom: 0;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  margin: 0 0 var(--gap-xs);
   color: var(--color-text-primary);
 }
 
@@ -617,21 +634,7 @@ p:hover {
   }
 
   .footer-columns-container {
-    width: 80%;
-  }
-
-  .footer-name-and-mission > a {
-    margin-top: var(--gap-xl);
-  }
-
-  .moon-wrapper {
-    top: 40%;
-  }
-}
-
-@media screen and (max-width: 1300px) {
-  .moon-wrapper {
-    top: 60%;
+    padding-right: 88px;
   }
 }
 
@@ -641,23 +644,17 @@ p:hover {
   }
 
   .footer-columns-container {
-    width: 100%;
-  }
-
-  .footer-name-and-mission > a {
-    margin-top: var(--gap-xl);
+    grid-template-columns: repeat(3, minmax(140px, 1fr));
+    padding-right: 0;
   }
 
   .footer-name {
-    font-size: var(--font-size-big-medium);
+    font-size: 1.5rem;
   }
 
   .footer-rights {
-    margin: var(--gap-between-sections-small) 0;
-  }
-
-  .footer-columns-container {
-    gap: var(--gap-lg);
+    margin-top: var(--gap-lg);
+    border-top: 1px solid var(--color-border);
   }
 
   .footer-images {
@@ -679,16 +676,20 @@ p:hover {
     padding: var(--gap-md);
   }
 
-  .footer-icon-text-container img {
-    height: 24px;
-  }
-
-  .footer-rights {
-    margin: var(--gap-between-sections-small) 0;
-  }
-
   .footer-columns-container {
+    grid-template-columns: repeat(2, minmax(120px, 1fr));
     gap: var(--gap-md);
+  }
+
+  .footer-icon-text-container img {
+    width: 18px;
+    height: 18px;
+  }
+}
+
+@media screen and (max-width: 480px) {
+  .footer-columns-container {
+    grid-template-columns: 1fr;
   }
 }
 </style>

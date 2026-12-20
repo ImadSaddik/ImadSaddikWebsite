@@ -1,7 +1,11 @@
 <template>
   <section class="hero-container">
     <div class="actions-column">
-      <h1 class="hero-title">Explore articles, images and courses I create about programming and the universe.</h1>
+      <h1 class="hero-title">I build software, run local AI on Linux, and photograph the night sky.</h1>
+      <p class="hero-subtitle">
+        I write hands-on guides, full courses, and field notes on engineering and astronomy. Every post comes from
+        something I built, broke, fixed, or captured myself.
+      </p>
 
       <div class="buttons-container">
         <button id="skip-link" class="hero-button primary-button" @click="navigateToPath('blogs')">
@@ -11,30 +15,69 @@
       </div>
     </div>
 
-    <div class="image-column">
-      <picture class="hero-picture">
-        <source media="(max-width: 900px)" :srcset="horizontalBigDipper" />
-        <img
-          class="hero-big-dipper"
-          :src="verticalBigDipper"
-          alt="Ursa major constellation with connecting lines and colorful stars and galaxies."
+    <div class="featured-column">
+      <div v-if="featuredArticle" class="featured-slot">
+        <p class="featured-label">Latest post</p>
+        <BaseCard
+          :image-src="featuredArticle.imageSrc"
+          :alt-text="featuredArticle.altText"
+          :title="featuredArticle.title"
+          :creation-date="featuredArticle.creationDate"
+          :article-type="featuredArticle.articleType"
+          :article-id="featuredArticle.articleId"
+          :view-count="featuredArticle.viewCount"
+          :read-count="featuredArticle.readCount"
+          :claps-count="featuredArticle.clapsCount"
           loading="eager"
         />
-      </picture>
+      </div>
+
+      <div v-else class="hero-index-panel">
+        <p class="featured-label">Browse by section</p>
+        <RouterLink :to="ROUTES.BLOGS_HUB.path" class="index-row">
+          <div class="index-row-text">
+            <span class="index-row-title">Blogs</span>
+            <span class="index-row-desc">Guides on Linux, local AI, search, and web performance.</span>
+          </div>
+          <span class="index-row-arrow" aria-hidden="true">&rarr;</span>
+        </RouterLink>
+        <RouterLink :to="ROUTES.COURSES_HUB.path" class="index-row">
+          <div class="index-row-text">
+            <span class="index-row-title">Courses</span>
+            <span class="index-row-desc">Step-by-step series from deployment to language models.</span>
+          </div>
+          <span class="index-row-arrow" aria-hidden="true">&rarr;</span>
+        </RouterLink>
+        <RouterLink :to="ROUTES.ASTRONOMY_HUB.path" class="index-row">
+          <div class="index-row-text">
+            <span class="index-row-title">Universe</span>
+            <span class="index-row-desc">Stargazing notes, planetarium tools, and night-sky photos.</span>
+          </div>
+          <span class="index-row-arrow" aria-hidden="true">&rarr;</span>
+        </RouterLink>
+      </div>
     </div>
   </section>
 </template>
 
 <script>
-import verticalBigDipper from "@/assets/illustrations/bigDipperVertical.svg";
-import horizontalBigDipper from "@/assets/illustrations/bigDipperHorizontal.svg";
+import BaseCard from "@/components/BaseCard.vue";
+import { ROUTES } from "@/constants";
 
 export default {
   name: "HeroSection",
+  components: {
+    BaseCard,
+  },
+  props: {
+    featuredArticle: {
+      type: Object,
+      default: null,
+    },
+  },
   data() {
     return {
-      verticalBigDipper,
-      horizontalBigDipper,
+      ROUTES,
     };
   },
   methods: {
@@ -47,88 +90,168 @@ export default {
 
 <style scoped>
 .hero-container {
-  display: flex;
-  flex-direction: row;
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
   align-items: center;
   width: 100%;
   gap: var(--gap-2xl);
-}
-
-.hero-title {
-  font-size: var(--font-size-big);
-  margin-top: 0;
-  margin-bottom: var(--gap-xl);
+  padding-top: var(--gap-md);
 }
 
 .actions-column {
-  flex: 1;
   display: flex;
   flex-direction: column;
   justify-content: center;
 }
 
+.hero-title {
+  font-size: var(--font-size-display);
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+  color: var(--color-text-primary);
+  margin: 0 0 var(--gap-md);
+}
+
+.hero-subtitle {
+  font-size: var(--font-size-big-small);
+  line-height: 1.65;
+  color: var(--color-text-secondary);
+  max-width: 56ch;
+  margin: 0 0 var(--gap-lg);
+}
+
 .buttons-container {
   display: flex;
   flex-direction: row;
-  gap: var(--gap-md);
+  flex-wrap: wrap;
+  gap: var(--gap-sm);
 }
 
 .hero-button {
-  padding: var(--gap-sm) var(--gap-xs);
+  padding: 0.875rem 1.75rem;
   font-size: var(--font-size-small);
   font-weight: 600;
-  width: 200px;
+  min-width: 180px;
 }
 
-.image-column {
-  flex: 1;
+.featured-column {
+  width: 100%;
+}
+
+.featured-slot {
   display: flex;
-  justify-content: center;
+  flex-direction: column;
+}
+
+.featured-label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--color-text-muted);
+  margin: 0 0 var(--gap-xs);
+}
+
+.hero-index-panel {
+  display: flex;
+  flex-direction: column;
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  padding: var(--gap-md);
+}
+
+.hero-index-panel .featured-label {
+  margin-bottom: var(--gap-sm);
+}
+
+.index-row {
+  display: flex;
   align-items: center;
-  width: 100%;
+  justify-content: space-between;
+  gap: var(--gap-sm);
+  padding: var(--gap-sm) 0;
+  border-top: 1px solid var(--color-border);
+  color: inherit;
+  text-decoration: none;
+  transition: color 0.2s ease;
 }
 
-.hero-picture {
+.index-row-text {
   display: flex;
-  justify-content: center;
-  width: 100%;
+  flex-direction: column;
+  gap: 0.25rem;
 }
 
-.hero-big-dipper {
-  display: block;
-  width: 75%;
-  height: auto;
+.index-row-title {
+  font-size: var(--font-size-small);
+  font-weight: 600;
+  color: var(--color-text-primary);
+  transition: color 0.2s ease;
+}
+
+.index-row-desc {
+  font-size: var(--font-size-extra-small);
+  line-height: 1.45;
+  color: var(--color-text-secondary);
+}
+
+.index-row-arrow {
+  color: var(--color-text-muted);
+  font-size: 1.125rem;
+  flex-shrink: 0;
+  transition:
+    color 0.2s ease,
+    transform 0.2s ease;
+}
+
+.index-row:hover .index-row-title,
+.index-row:hover .index-row-arrow {
+  color: var(--color-secondary);
+}
+
+.index-row:hover .index-row-arrow {
+  transform: translateX(4px);
 }
 
 @media screen and (max-width: 1100px) {
-  .hero-big-dipper {
-    width: 70%;
+  .hero-container {
+    gap: var(--gap-xl);
   }
 
   .hero-title {
-    font-size: var(--font-size-big-medium);
+    font-size: 2.5rem;
   }
 }
 
 @media screen and (max-width: 900px) {
   .hero-container {
-    flex-direction: column-reverse;
-  }
-
-  .hero-big-dipper {
-    width: 100%;
-    height: auto;
+    grid-template-columns: 1fr;
+    gap: var(--gap-lg);
+    padding-top: var(--gap-xs);
   }
 
   .hero-title {
-    font-size: var(--font-size-big-medium);
+    font-size: 2.125rem;
+  }
+
+  .hero-subtitle {
+    font-size: var(--font-size-small);
   }
 }
 
 @media screen and (max-width: 576px) {
+  .hero-title {
+    font-size: 1.875rem;
+  }
+
   .buttons-container {
     flex-direction: column;
-    gap: var(--gap-sm);
+  }
+
+  .hero-button {
+    width: 100%;
   }
 }
 </style>

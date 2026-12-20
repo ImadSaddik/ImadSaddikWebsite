@@ -1,6 +1,9 @@
 <template>
   <section class="cards-group-container">
-    <h2 class="cards-group-title">{{ title }}</h2>
+    <div class="cards-group-header">
+      <h2 class="cards-group-title">{{ title }}</h2>
+      <button class="cards-group-button secondary-button" @click="navigateToPath">{{ buttonText }}</button>
+    </div>
 
     <div class="cards-group">
       <BaseCard
@@ -18,8 +21,6 @@
         :loading="loading"
       />
     </div>
-
-    <button class="cards-group-button primary-button" @click="navigateToPath">{{ buttonText }}</button>
   </section>
 </template>
 
@@ -69,15 +70,25 @@ export default {
 .cards-group-container {
   display: flex;
   flex-direction: column;
-  align-items: center;
   margin-top: var(--gap-between-sections-big);
   width: 100%;
 }
 
+.cards-group-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--gap-md);
+  margin-bottom: var(--gap-md);
+}
+
 .cards-group-title {
   font-size: var(--font-size-big);
-  margin-top: 0;
-  margin-bottom: var(--gap-md);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.1;
+  color: var(--color-text-primary);
+  margin: 0;
 }
 
 .cards-group {
@@ -85,14 +96,14 @@ export default {
   grid-template-columns: repeat(3, 1fr);
   width: 100%;
   gap: var(--gap-md);
-  margin-bottom: var(--gap-xl);
+  align-items: stretch;
 }
 
 .cards-group-button {
-  padding: var(--gap-sm) var(--gap-xs);
-  font-size: var(--font-size-small);
+  padding: 0.65rem 1.25rem;
+  font-size: var(--font-size-extra-small);
   font-weight: 600;
-  width: 200px;
+  white-space: nowrap;
 }
 
 @media screen and (max-width: 1500px) {
@@ -101,25 +112,40 @@ export default {
   }
 }
 
-@media screen and (max-width: 1300px) {
+@media screen and (max-width: 1100px) {
+  .cards-group-container {
+    margin-top: var(--gap-between-sections-small);
+  }
+
   .cards-group {
     grid-template-columns: repeat(2, 1fr);
   }
 }
 
-@media screen and (max-width: 1100px) {
-  .cards-group-container {
-    margin-top: var(--gap-between-sections-small);
-  }
-}
-
 @media screen and (max-width: 768px) {
+  .cards-group-header {
+    align-items: center;
+    margin-bottom: var(--gap-md);
+  }
+
   .cards-group-title {
     font-size: var(--font-size-big-medium);
   }
 
   .cards-group {
     grid-template-columns: repeat(1, 1fr);
+  }
+}
+
+@media screen and (max-width: 480px) {
+  .cards-group-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .cards-group-button {
+    width: 100%;
+    text-align: center;
   }
 }
 </style>

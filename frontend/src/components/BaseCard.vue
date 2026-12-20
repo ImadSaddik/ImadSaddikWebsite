@@ -3,21 +3,23 @@
     <div class="image-wrapper">
       <img :src="imageSrc" :alt="altText" :loading="loading" />
     </div>
-    <h3 class="card-title">{{ title }}</h3>
-    <div class="card-subtitle">
-      <p class="card-date">{{ creationDate }}</p>
-      <p v-if="canShowDotSeparator" class="card-dot-separator">&bull;</p>
-      <p class="card-stats">
-        <span v-if="viewCount" class="stat-item"
-          ><i class="fa-solid fa-eye"></i><span class="stat-num">{{ viewCount }}</span></span
-        >
-        <span v-if="readCount" class="stat-item"
-          ><i class="fa-solid fa-book-open"></i><span class="stat-num">{{ readCount }}</span></span
-        >
-        <span v-if="clapsCount" class="stat-item"
-          ><i class="fa-solid fa-hands-clapping"></i><span class="stat-num">{{ clapsCount }}</span></span
-        >
-      </p>
+    <div class="card-body">
+      <h3 class="card-title">{{ title }}</h3>
+      <div class="card-subtitle">
+        <p class="card-date">{{ creationDate }}</p>
+        <p v-if="canShowDotSeparator" class="card-dot-separator">&bull;</p>
+        <p class="card-stats">
+          <span v-if="viewCount" class="stat-item"
+            ><i class="fa-solid fa-eye"></i><span class="stat-num">{{ viewCount }}</span></span
+          >
+          <span v-if="readCount" class="stat-item"
+            ><i class="fa-solid fa-book-open"></i><span class="stat-num">{{ readCount }}</span></span
+          >
+          <span v-if="clapsCount" class="stat-item"
+            ><i class="fa-solid fa-hands-clapping"></i><span class="stat-num">{{ clapsCount }}</span></span
+          >
+        </p>
+      </div>
     </div>
   </RouterLink>
 </template>
@@ -88,7 +90,7 @@ export default {
 
 <style scoped>
 p {
-  font-size: var(--font-size-small);
+  font-size: var(--font-size-extra-small);
   color: var(--color-text-secondary);
   margin: 0;
 }
@@ -97,6 +99,7 @@ img {
   width: 100%;
   height: auto;
   display: block;
+  transition: transform 0.35s ease;
 }
 
 a.card-container {
@@ -104,70 +107,100 @@ a.card-container {
   color: inherit;
 }
 
+.card-container {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  cursor: pointer;
+  transition:
+    transform 0.22s ease,
+    border-color 0.22s ease,
+    background-color 0.22s ease,
+    box-shadow 0.22s ease;
+}
+
+.card-container:hover {
+  transform: translateY(-3px);
+  border-color: var(--color-secondary);
+  background-color: var(--color-surface-hover);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+}
+
+.card-container:hover img {
+  transform: scale(1.025);
+}
+
 .image-wrapper {
   position: relative;
+  overflow: hidden;
+  border-bottom: 1px solid var(--color-border);
+  background-color: var(--color-background);
 }
 
-.image-wrapper::after {
-  content: "";
-  position: absolute;
-  top: -6px;
-  right: -6px;
-  bottom: -6px;
-  left: -6px;
-  border: 4px solid transparent;
-  transition: border-color 0.3s ease-in-out;
-}
-
-.card-container:hover .image-wrapper::after {
-  border-color: var(--color-secondary);
-}
-
-.card-container {
-  cursor: pointer;
+.card-body {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  padding: 1.25rem;
 }
 
 .card-title {
-  font-size: var(--font-size-medium);
-  margin-top: var(--gap-md);
-  margin-bottom: 0;
+  font-size: 1.125rem;
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: -0.01em;
+  color: var(--color-text-primary);
+  margin: 0;
+  transition: color 0.2s ease;
+}
+
+.card-container:hover .card-title {
+  color: var(--color-secondary);
 }
 
 .card-subtitle {
   display: flex;
   align-items: center;
-  margin-top: var(--gap-sm);
-  gap: var(--gap-sm);
+  flex-wrap: wrap;
+  margin-top: auto;
+  padding-top: var(--gap-sm);
+  gap: 0.625rem;
+  color: var(--color-text-muted);
+}
+
+.card-date {
+  color: var(--color-text-muted);
+}
+
+.card-dot-separator {
+  color: var(--color-border-hover);
 }
 
 .card-stats {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: var(--gap-sm);
+  gap: 0.75rem;
 }
 
 .stat-item {
   display: flex;
   align-items: center;
-  gap: var(--gap-xs);
+  gap: 0.35rem;
+  color: var(--color-text-secondary);
 }
 
 .stat-item i {
   color: var(--color-secondary);
-}
-
-@media screen and (max-width: 2000px) {
-  .card-title {
-    margin-top: var(--gap-sm);
-  }
+  font-size: 0.8rem;
 }
 
 @media screen and (max-width: 900px) {
   .card-subtitle {
     align-items: flex-start;
     flex-direction: column;
-    margin-bottom: var(--gap-sm);
     gap: var(--gap-xs);
   }
 

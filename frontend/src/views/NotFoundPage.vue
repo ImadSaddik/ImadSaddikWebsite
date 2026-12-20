@@ -44,6 +44,9 @@ p {
 
 .not-found-page-container {
   width: 100%;
+  max-width: 2000px;
+  margin-left: auto;
+  margin-right: auto;
   text-align: center;
   margin-top: var(--gap-between-sections-medium);
   box-sizing: border-box;

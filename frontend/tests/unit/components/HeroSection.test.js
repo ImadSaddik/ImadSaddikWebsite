@@ -1,10 +1,28 @@
-import { mount } from "@vue/test-utils";
+import { mount, RouterLinkStub } from "@vue/test-utils";
 import HeroSection from "@/components/HeroSection.vue";
+import BaseCard from "@/components/BaseCard.vue";
+import { ARTICLE_TYPES, ROUTES } from "@/constants";
 
 describe("HeroSection", () => {
+  const sampleArticle = {
+    imageSrc: "cover.png",
+    altText: "Sample cover",
+    title: "Running local AI on Linux",
+    creationDate: "Dec 2026",
+    articleType: ARTICLE_TYPES.BLOG,
+    articleId: "running-local-ai",
+    viewCount: 12,
+    readCount: 4,
+    clapsCount: 3,
+  };
+
   const factory = (options = {}) =>
     mount(HeroSection, {
+      props: options.props || {},
       global: {
+        stubs: {
+          RouterLink: RouterLinkStub,
+        },
         mocks: {
           $router: { push: vi.fn() },
         },
@@ -12,9 +30,10 @@ describe("HeroSection", () => {
       },
     });
 
-  it("renders the hero title", () => {
+  it("renders the hero title and subtitle", () => {
     const wrapper = factory();
     expect(wrapper.find(".hero-title").text()).not.toBe("");
+    expect(wrapper.find(".hero-subtitle").text()).not.toBe("");
   });
 
   it("navigates to blogs when 'Explore articles' button is clicked", async () => {
@@ -31,18 +50,23 @@ describe("HeroSection", () => {
     expect(push).toHaveBeenCalledWith({ path: "courses" });
   });
 
-  it("renders responsive picture element with eager loading for the hero illustration", () => {
+  it("renders the static featured article card with eager loading when provided", () => {
+    const wrapper = factory({ props: { featuredArticle: sampleArticle } });
+    const card = wrapper.findComponent(BaseCard);
+    expect(card.exists()).toBe(true);
+    expect(card.props("loading")).toBe("eager");
+    expect(card.props("title")).toBe(sampleArticle.title);
+    expect(wrapper.find(".hero-index-panel").exists()).toBe(false);
+  });
+
+  it("renders the section index panel when no featured article is provided", () => {
     const wrapper = factory();
-    const picture = wrapper.find("picture.hero-picture");
-    expect(picture.exists()).toBe(true);
-
-    const source = picture.find("source");
-    expect(source.attributes("media")).toBe("(max-width: 900px)");
-    expect(source.attributes("srcset")).toContain("bigDipperHorizontal.svg");
-
-    const images = picture.findAll("img");
-    expect(images).toHaveLength(1);
-    expect(images[0].attributes("src")).toContain("bigDipperVertical.svg");
-    expect(images[0].attributes("loading")).toBe("eager");
+    expect(wrapper.find(".hero-index-panel").exists()).toBe(true);
+    const links = wrapper.findAllComponents(RouterLinkStub);
+    expect(links.map((link) => link.props("to"))).toEqual([
+      ROUTES.BLOGS_HUB.path,
+      ROUTES.COURSES_HUB.path,
+      ROUTES.ASTRONOMY_HUB.path,
+    ]);
   });
 });
