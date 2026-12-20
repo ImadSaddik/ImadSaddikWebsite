@@ -149,30 +149,38 @@ export default {
 
 :root {
   /* General colors */
-  --color-background: #03071e;
-  --color-primary: #f97316;
-  --color-primary-hover: #cb5f12;
-  --color-primary-transparent: rgba(249, 115, 22, 0);
-  --color-secondary: #22d3ee;
-  --color-secondary-hover: #167595;
-  --color-secondary-transparent: rgba(34, 211, 238, 0);
-  --color-disabled: #4b5563;
+  --color-background: #070a12;
+  --color-surface: #0d1320;
+  --color-surface-hover: #121a2b;
+  --color-border: #1e293b;
+  --color-border-hover: #334155;
+  --color-navbar-background: rgba(7, 10, 18, 0.84);
+  --color-primary: #f08030;
+  --color-primary-hover: #d96b1f;
+  --color-primary-subtle: rgba(240, 128, 48, 0.12);
+  --color-primary-transparent: rgba(240, 128, 48, 0);
+  --color-secondary: #5ec8d8;
+  --color-secondary-hover: #3fa9b9;
+  --color-secondary-subtle: rgba(94, 200, 216, 0.12);
+  --color-secondary-transparent: rgba(94, 200, 216, 0);
+  --color-disabled: #475569;
 
   /* Text colors */
-  --color-text-primary: #e5e7eb;
-  --color-text-secondary: #9ca3af;
-  --color-text-disabled: #4b5563;
+  --color-text-primary: #edf2f7;
+  --color-text-secondary: #9fb0c7;
+  --color-text-muted: #7a8da8;
+  --color-text-disabled: #475569;
 
   /* Tag colors */
-  --color-tag-background: #22d3ee1a;
-  --color-tag-background-hover: #22d3ee26;
-  --color-tag-border: #22d3ee33;
-  --color-tag-border-hover: #22d3ee4d;
+  --color-tag-background: #5ec8d81a;
+  --color-tag-background-hover: #5ec8d826;
+  --color-tag-border: #5ec8d833;
+  --color-tag-border-hover: #5ec8d855;
 
   /* Code colors */
-  --color-code-background: #15181d;
-  --color-code-highlighted-background: #00ddff22;
-  --color-code-border: #444654;
+  --color-code-background: #0c111b;
+  --color-code-highlighted-background: #5ec8d822;
+  --color-code-border: #2a364a;
 
   /* Toast colors */
   --color-toast-error-background: #af1a1a;
@@ -195,27 +203,31 @@ export default {
   --color-admonition-danger-border: #ef4444;
 
   /* Table colors */
-  --color-table-header-background: #011627;
-  --color-table-outside-border: #444654;
-  --color-table-inside-border: #363b42;
+  --color-table-header-background: #0d1526;
+  --color-table-outside-border: #2a364a;
+  --color-table-inside-border: #1e293b;
 
   /* Modal */
-  --color-background-overlay: #000000cc;
+  --color-background-overlay: #04060bcc;
 
   /* Shadow colors */
-  --color-shadow: rgba(0, 0, 0, 0.1);
-  --color-shadow-hover: rgba(0, 0, 0, 0.15);
+  --color-shadow: rgba(0, 0, 0, 0.25);
+  --color-shadow-hover: rgba(0, 0, 0, 0.4);
+
+  /* Layout */
+  --content-max-width: 1320px;
 
   /* Fonts */
   --font-family-sans: "Inter", Avenir, Helvetica, Arial, sans-serif;
   --font-family-mono: "JetBrains Mono", "Liberation Mono", Consolas, monospace;
 
   /* Font sizes */
-  --font-size-big: 3rem; /* 48px */
-  --font-size-big-medium: 2rem; /* 32px */
-  --font-size-medium: 1.5rem; /* 24px */
-  --font-size-big-small: 1.25rem; /* 20px */
-  --font-size-small: 1.125rem; /* 18px */
+  --font-size-display: 3.25rem; /* 52px */
+  --font-size-big: 2.5rem; /* 40px */
+  --font-size-big-medium: 1.875rem; /* 30px */
+  --font-size-medium: 1.375rem; /* 22px */
+  --font-size-big-small: 1.125rem; /* 18px */
+  --font-size-small: 1rem; /* 16px */
   --font-size-extra-small: 0.875rem; /* 14px */
 
   /* Gaps */
@@ -228,9 +240,9 @@ export default {
   --gap-2xl: 4rem; /* 64px */
 
   /* Gaps between sections */
-  --gap-between-sections-small: 5rem;
-  --gap-between-sections-medium: 10rem;
-  --gap-between-sections-big: 15rem;
+  --gap-between-sections-small: 3rem;
+  --gap-between-sections-medium: 4.5rem;
+  --gap-between-sections-big: 5.5rem;
 }
 
 ::selection {
@@ -250,8 +262,6 @@ html {
   font-family: var(--font-family-sans);
   color: var(--color-text-primary);
   caret-color: var(--color-primary);
-  max-width: 2000px;
-  margin: 0 auto;
 }
 
 body {
@@ -269,16 +279,23 @@ body.custom-cursor {
 a {
   color: var(--color-primary);
   text-decoration: none;
+  transition: color 0.2s ease;
 }
 
 a:hover {
   color: var(--color-primary-hover);
 }
 
+a:focus-visible,
+button:focus-visible {
+  outline: 2px solid var(--color-secondary);
+  outline-offset: 2px;
+}
+
 h2[id],
 h3[id],
 h4[id] {
-  scroll-margin-top: 20px;
+  scroll-margin-top: 88px;
 }
 
 .title {
@@ -297,27 +314,39 @@ h4[id] {
 
 .primary-button {
   cursor: pointer;
-  color: black;
+  color: var(--color-background);
   background-color: var(--color-primary);
-  border: none;
-  transition: background-color 0.3s ease;
+  border: 1px solid var(--color-primary);
+  font-family: var(--font-family-sans);
+  letter-spacing: 0.01em;
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    transform 0.2s ease;
 }
 
 .primary-button:hover {
   background-color: var(--color-primary-hover);
+  border-color: var(--color-primary-hover);
 }
 
 .secondary-button {
   cursor: pointer;
-  color: var(--color-secondary);
+  color: var(--color-text-primary);
   background-color: transparent;
-  border: 1px solid var(--color-secondary);
-  transition: background-color 0.3s ease;
+  border: 1px solid var(--color-border-hover);
+  font-family: var(--font-family-sans);
+  letter-spacing: 0.01em;
+  transition:
+    color 0.2s ease,
+    background-color 0.2s ease,
+    border-color 0.2s ease;
 }
 
 .secondary-button:hover {
-  color: var(--color-text-primary);
-  background-color: var(--color-secondary-hover);
+  color: var(--color-secondary);
+  border-color: var(--color-secondary);
+  background-color: var(--color-secondary-subtle);
 }
 
 .clickable-header-link {

@@ -236,6 +236,9 @@ export default {
 }
 
 .article-container {
+  max-width: 2000px;
+  margin-left: auto;
+  margin-right: auto;
   padding: var(--gap-xl);
   margin-top: var(--gap-2xl);
 }
