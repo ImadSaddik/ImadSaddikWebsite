@@ -266,12 +266,12 @@ export default {
 }
 
 .article-body :deep(.article-body-sub-subheader) {
-  font-size: var(--font-size-big-small);
+  font-size: 1.25rem;
   margin: var(--gap-md) 0;
 }
 
 .article-body :deep(p) {
-  font-size: var(--font-size-small);
+  font-size: var(--font-size-reading);
   color: var(--color-text-secondary);
   margin: var(--gap-md) 0;
   line-height: 1.6;
@@ -392,6 +392,10 @@ export default {
 
   .article-body :deep(.article-body-subheader) {
     font-size: var(--font-size-big-small);
+  }
+
+  .article-body :deep(.article-body-sub-subheader) {
+    font-size: var(--font-size-small);
   }
 
   .article-container {

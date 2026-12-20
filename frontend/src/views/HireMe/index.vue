@@ -137,7 +137,7 @@ export default {
 }
 
 .hire-me-content :deep(p) {
-  font-size: var(--font-size-small);
+  font-size: var(--font-size-reading);
   color: var(--color-text-secondary);
   margin: var(--gap-md) 0;
   line-height: 1.6;
@@ -178,7 +178,7 @@ export default {
 }
 
 .get-in-touch-section p {
-  font-size: var(--font-size-small);
+  font-size: var(--font-size-reading);
   color: var(--color-text-secondary);
   margin: var(--gap-md) 0;
   line-height: 1.6;

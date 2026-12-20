@@ -70,7 +70,7 @@ export default {
   font-weight: 600;
   margin: 0;
   margin-bottom: var(--gap-xs);
-  font-size: var(--font-size-small);
+  font-size: var(--font-size-reading);
 }
 
 .admonition-tip .admonition-title {
@@ -90,7 +90,7 @@ export default {
 }
 
 .admonition-content {
-  font-size: var(--font-size-small);
+  font-size: var(--font-size-reading);
   color: var(--color-text-secondary);
   line-height: 1.6;
 }

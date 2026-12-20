@@ -708,7 +708,7 @@ fin     swi
 
 <style scoped>
 p {
-  font-size: var(--font-size-small);
+  font-size: var(--font-size-reading);
   color: var(--color-text-secondary);
   margin: var(--gap-md) 0;
   line-height: 1.6;
@@ -731,7 +731,7 @@ h3 {
 }
 
 h4 {
-  font-size: var(--font-size-small);
+  font-size: 1.25rem;
   margin: var(--gap-sm) 0;
 }
 
@@ -801,6 +801,10 @@ img {
 
   .about-me-full-story-container h3 {
     font-size: var(--font-size-big-small);
+  }
+
+  .about-me-full-story-container h4 {
+    font-size: var(--font-size-small);
   }
 }
 
