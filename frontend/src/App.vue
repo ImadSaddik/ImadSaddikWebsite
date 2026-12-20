@@ -11,12 +11,10 @@
     :star-effect-enabled="starEffectEnabled"
     :meteorite-effect-enabled="meteoriteEffectEnabled"
     :custom-cursor-enabled="customCursorEnabled"
-    :wide-articles-enabled="wideArticlesEnabled"
     :wrap-code-enabled="wrapCodeEnabled"
     @star-effect-toggle="handleStarEffectToggle"
     @meteorite-effect-toggle="handleMeteoriteEffectToggle"
     @custom-cursor-toggle="handleCustomCursorToggle"
-    @wide-articles-toggle="handleWideArticlesToggle"
     @wrap-code-toggle="handleWrapCodeToggle"
   />
   <ToastNotificationManager ref="toastManager" />
@@ -64,7 +62,6 @@ export default {
   },
   provide() {
     return {
-      wideArticlesEnabled: computed(() => this.wideArticlesEnabled),
       wrapCodeEnabled: computed(() => this.wrapCodeEnabled),
       showToast: (data) => this.handleShowToastEvent(data),
       openImageModal: (event) => this.handleOpenImageModal(event),
@@ -89,7 +86,6 @@ export default {
       starEffectEnabled: true,
       meteoriteEffectEnabled: true,
       customCursorEnabled: true,
-      wideArticlesEnabled: false,
       wrapCodeEnabled: false,
     };
   },
@@ -99,7 +95,6 @@ export default {
     if (userPreferences.starEffect !== null) this.starEffectEnabled = userPreferences.starEffect;
     if (userPreferences.meteoriteEffect !== null) this.meteoriteEffectEnabled = userPreferences.meteoriteEffect;
     if (userPreferences.customCursor !== null) this.customCursorEnabled = userPreferences.customCursor;
-    if (userPreferences.wideArticles !== null) this.wideArticlesEnabled = userPreferences.wideArticles;
     if (userPreferences.wrapCode !== null) this.wrapCodeEnabled = userPreferences.wrapCode;
   },
   mounted() {
@@ -118,10 +113,6 @@ export default {
       this.customCursorEnabled = enabled;
       this.updateCursorClass(enabled);
       saveUserPreference(STORAGE_KEYS.CUSTOM_CURSOR, enabled);
-    },
-    handleWideArticlesToggle(enabled) {
-      this.wideArticlesEnabled = enabled;
-      saveUserPreference(STORAGE_KEYS.WIDE_ARTICLES, enabled);
     },
     handleWrapCodeToggle(enabled) {
       this.wrapCodeEnabled = enabled;

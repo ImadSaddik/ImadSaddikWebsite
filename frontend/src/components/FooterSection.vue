@@ -184,25 +184,6 @@
               <span class="effects-slider"></span>
             </label>
 
-            <label for="wide-articles" class="effects-toggle">
-              <span
-                class="effects-toggle-label clickable"
-                tabindex="0"
-                role="button"
-                :aria-pressed="wideArticlesEnabled"
-                @keydown.enter.prevent="handleWideArticlesToggle(!wideArticlesEnabled)"
-                @keydown.space.prevent="handleWideArticlesToggle(!wideArticlesEnabled)"
-                >Wide articles</span
-              >
-              <input
-                id="wide-articles"
-                type="checkbox"
-                :checked="wideArticlesEnabled"
-                @change="handleWideArticlesToggle($event.target.checked)"
-              />
-              <span class="effects-slider"></span>
-            </label>
-
             <label for="wrap-code" class="effects-toggle">
               <span
                 class="effects-toggle-label clickable"
@@ -275,22 +256,12 @@ export default {
       type: Boolean,
       default: true,
     },
-    wideArticlesEnabled: {
-      type: Boolean,
-      default: false,
-    },
     wrapCodeEnabled: {
       type: Boolean,
       default: false,
     },
   },
-  emits: [
-    "star-effect-toggle",
-    "meteorite-effect-toggle",
-    "custom-cursor-toggle",
-    "wide-articles-toggle",
-    "wrap-code-toggle",
-  ],
+  emits: ["star-effect-toggle", "meteorite-effect-toggle", "custom-cursor-toggle", "wrap-code-toggle"],
   data() {
     return {
       githubLogo,
@@ -340,9 +311,6 @@ export default {
     },
     handleCustomCursorToggle(value) {
       this.$emit("custom-cursor-toggle", value);
-    },
-    handleWideArticlesToggle(value) {
-      this.$emit("wide-articles-toggle", value);
     },
     handleWrapCodeToggle(value) {
       this.$emit("wrap-code-toggle", value);
@@ -661,7 +629,6 @@ p:hover {
     display: none;
   }
 
-  label[for="wide-articles"],
   label[for="custom-cursor"] {
     display: none;
   }
