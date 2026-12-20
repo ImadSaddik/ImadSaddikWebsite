@@ -33,12 +33,3 @@ repos:
         language: unsupported
         files: ^frontend/.*\.(js|vue|css|scss|html|json|xml|svg)$
         types_or: [ javascript, vue, css, scss, html, json ]
-
-  - repo: local
-    hooks:
-      - id: generate-sitemap
-        name: Generate Sitemap
-        entry: bash -c 'cd frontend && pnpm run sitemap && git add public/sitemap.xml'
-        language: system
-        files: ^frontend/src/.*
-        pass_filenames: false
