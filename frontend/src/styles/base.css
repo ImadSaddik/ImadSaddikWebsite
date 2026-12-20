@@ -12,6 +12,11 @@ html {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+
   font-family: var(--font-family-sans);
   color: var(--color-text-primary);
   caret-color: var(--color-primary);
