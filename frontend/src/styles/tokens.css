@@ -69,8 +69,8 @@
   --content-max-width: 1320px;
 
   /* Fonts */
-  --font-family-sans: "Inter", Avenir, Helvetica, Arial, sans-serif;
-  --font-family-mono: "JetBrains Mono", "Liberation Mono", Consolas, monospace;
+  --font-family-sans: "Inter Variable", "Inter", Avenir, Helvetica, Arial, sans-serif;
+  --font-family-mono: "JetBrains Mono Variable", "JetBrains Mono", "Liberation Mono", Consolas, monospace;
 
   /* Font sizes */
   --font-size-display: 3.25rem; /* 52px */
