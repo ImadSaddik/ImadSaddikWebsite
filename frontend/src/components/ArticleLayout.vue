@@ -38,6 +38,7 @@
 <script>
 // Third-party libraries
 import axios from "axios";
+import "katex/dist/katex.min.css";
 
 // Utils
 import { getCardsDataFromDocumentHits } from "@/utils";

@@ -66,6 +66,9 @@ export default defineConfig({
           }
 
           if (id.includes("node_modules")) {
+            if (id.includes("katex")) {
+              return;
+            }
             if (id.includes("vue") || id.includes("vue-router") || id.includes("@vue")) {
               return "vendor-vue";
             }
