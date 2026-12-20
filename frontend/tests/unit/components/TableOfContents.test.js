@@ -158,4 +158,25 @@ describe("TableOfContents", () => {
 
     expect(HTMLElement.prototype.scrollTo).not.toHaveBeenCalled();
   });
+
+  it("does not scroll desktopTocList when no active links match and skips scroll listener removal if absent", async () => {
+    const removeSpy = vi.spyOn(window, "removeEventListener");
+    const wrapper = mount(TableOfContents);
+    await nextTick();
+    await nextTick();
+
+    vi.spyOn(wrapper.vm, "computeAbsoluteYPosition").mockReturnValue(9999);
+    wrapper.vm.collectSections();
+    await nextTick();
+
+    HTMLElement.prototype.scrollTo.mockClear();
+    wrapper.vm.scrollToActiveLink();
+    await nextTick();
+    expect(HTMLElement.prototype.scrollTo).not.toHaveBeenCalled();
+
+    wrapper.vm.throttledScrollHandler = null;
+    wrapper.unmount();
+    expect(removeSpy).not.toHaveBeenCalledWith("scroll", expect.any(Function));
+    expect(removeSpy).toHaveBeenCalledWith("resize", expect.any(Function));
+  });
 });
