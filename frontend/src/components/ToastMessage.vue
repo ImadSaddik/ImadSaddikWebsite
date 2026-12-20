@@ -1,6 +1,6 @@
 <template>
   <section :class="toastClass">
-    <i :class="toastIcon" class="toast-icon"></i>
+    <AppIcon :name="toastIconName" :class="toastIcon" class="toast-icon" />
     <span class="toast-text">{{ message }}</span>
   </section>
 </template>
@@ -29,6 +29,15 @@ export default {
         error: "fa-solid fa-exclamation-circle",
         warning: "fa-solid fa-exclamation-triangle",
         info: "fa-solid fa-info-circle",
+      };
+      return iconMap[this.type];
+    },
+    toastIconName() {
+      const iconMap = {
+        success: "circle-check",
+        error: "circle-exclamation",
+        warning: "triangle-exclamation",
+        info: "circle-info",
       };
       return iconMap[this.type];
     },

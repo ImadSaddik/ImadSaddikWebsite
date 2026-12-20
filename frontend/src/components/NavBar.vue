@@ -19,8 +19,8 @@
       </nav>
 
       <div role="button" aria-label="Toggle navigation" class="nav-menu" @click="isMenuOpen = !isMenuOpen">
-        <i v-if="!isMenuOpen" class="fa-solid fa-bars fa-lg custom-icons"></i>
-        <i v-else class="fa-solid fa-xmark fa-lg custom-icons"></i>
+        <AppIcon v-if="!isMenuOpen" name="bars" class="fa-bars custom-icons" />
+        <AppIcon v-else name="xmark" class="fa-xmark custom-icons" />
       </div>
     </div>
 
@@ -171,6 +171,7 @@ export default {
 
 .custom-icons {
   color: var(--color-text-primary);
+  font-size: 1.25rem;
 }
 
 @media screen and (max-width: 1100px) {

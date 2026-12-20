@@ -113,11 +113,11 @@ describe("CodeBlock", () => {
       type: "success",
     });
 
-    expect(wrapper.find("i").classes()).toContain("fa-check");
+    expect(button.find("svg").classes()).toContain("fa-check");
 
     vi.advanceTimersByTime(1500);
     await wrapper.vm.$nextTick();
-    expect(wrapper.find("i").classes()).toContain("fa-clipboard");
+    expect(button.find("svg").classes()).toContain("fa-clipboard");
   });
 
   it("displays error toast and error icon when copying fails", async () => {
@@ -133,11 +133,11 @@ describe("CodeBlock", () => {
       type: "error",
     });
 
-    expect(wrapper.find("i").classes()).toContain("fa-xmark");
+    expect(button.find("svg").classes()).toContain("fa-xmark");
 
     vi.advanceTimersByTime(1500);
     await wrapper.vm.$nextTick();
-    expect(wrapper.find("i").classes()).toContain("fa-clipboard");
+    expect(button.find("svg").classes()).toContain("fa-clipboard");
   });
 
   it("re-highlights code when code or language props change", async () => {

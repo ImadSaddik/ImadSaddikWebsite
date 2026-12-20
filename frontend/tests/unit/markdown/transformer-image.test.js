@@ -146,7 +146,7 @@ describe("imageTransformer", () => {
       const input =
         '::: image ./icon.png "Icon"\nTo indicate a warning, use the ::fa{exclamation-triangle}:: icon.\n:::';
       const output = markdownItInstance.render(input);
-      expect(output).toContain('<i class="exclamation-triangle"></i>');
+      expect(output).toContain('<AppIcon name="exclamation-triangle" class="exclamation-triangle" />');
     });
   });
 

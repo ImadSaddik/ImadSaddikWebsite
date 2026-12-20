@@ -10,23 +10,28 @@
         <div class="articles-hub-filters-sorting">
           <h2 class="collapsible-header" @click="toggleSortingExpanded">
             Sort
-            <i class="fa-solid" :class="sortingExpanded ? 'fa-chevron-up' : 'fa-chevron-down'"></i>
+            <AppIcon
+              :name="sortingExpanded ? 'chevron-up' : 'chevron-down'"
+              :class="sortingExpanded ? 'fa-chevron-up' : 'fa-chevron-down'"
+            />
           </h2>
           <div v-if="sortingExpanded" class="collapsible-content">
             <DropDownMenu v-model="sortOption" clearable :placeholder="sortPlaceholder" :options="sortOptions" />
             <div v-if="sortOption" class="order-container">
               <p>Order:</p>
               <div class="order-options">
-                <i
-                  class="fa-solid fa-arrow-up"
+                <AppIcon
+                  name="arrow-up"
+                  class="fa-arrow-up order-option-icon"
                   :class="{ selected: sortOrder === SORT_ORDER.ASC }"
                   @click="setSortOrder(SORT_ORDER.ASC)"
-                ></i>
-                <i
-                  class="fa-solid fa-arrow-down"
+                />
+                <AppIcon
+                  name="arrow-down"
+                  class="fa-arrow-down order-option-icon"
                   :class="{ selected: sortOrder === SORT_ORDER.DESC }"
                   @click="setSortOrder(SORT_ORDER.DESC)"
-                ></i>
+                />
               </div>
             </div>
           </div>
@@ -35,7 +40,10 @@
         <div class="articles-hub-filters-year">
           <h2 class="collapsible-header" @click="toggleYearExpanded">
             Year
-            <i class="fa-solid" :class="yearExpanded ? 'fa-chevron-up' : 'fa-chevron-down'"></i>
+            <AppIcon
+              :name="yearExpanded ? 'chevron-up' : 'chevron-down'"
+              :class="yearExpanded ? 'fa-chevron-up' : 'fa-chevron-down'"
+            />
           </h2>
           <div v-if="yearExpanded" class="collapsible-content">
             <button
@@ -52,7 +60,10 @@
         <div class="articles-hub-filters-tags">
           <h2 class="collapsible-header" @click="toggleTagsExpanded">
             Tags
-            <i class="fa-solid" :class="tagsExpanded ? 'fa-chevron-up' : 'fa-chevron-down'"></i>
+            <AppIcon
+              :name="tagsExpanded ? 'chevron-up' : 'chevron-down'"
+              :class="tagsExpanded ? 'fa-chevron-up' : 'fa-chevron-down'"
+            />
           </h2>
           <div v-if="tagsExpanded" class="collapsible-content">
             <button
@@ -378,12 +389,12 @@ p {
   color: var(--color-primary);
 }
 
-.collapsible-header i {
+.collapsible-header :deep(.app-icon) {
   color: var(--color-text-primary);
   transition: color 0.2s ease;
 }
 
-.collapsible-header:hover i {
+.collapsible-header:hover :deep(.app-icon) {
   color: var(--color-primary);
 }
 
@@ -433,7 +444,7 @@ p {
   gap: var(--gap-xs);
 }
 
-.order-options i {
+.order-options .order-option-icon {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -446,12 +457,12 @@ p {
     color 0.2s ease;
 }
 
-.order-options i:hover {
+.order-options .order-option-icon:hover {
   background-color: var(--color-primary-hover);
   color: var(--color-background);
 }
 
-.order-options i.selected {
+.order-options .order-option-icon.selected {
   background-color: var(--color-primary);
   color: var(--color-background);
 }

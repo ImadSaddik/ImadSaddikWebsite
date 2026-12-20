@@ -1,6 +1,6 @@
 <template>
   <div class="search-bar">
-    <i class="fa-solid fa-search search-icon"></i>
+    <AppIcon name="magnifying-glass" class="fa-search search-icon" />
     <input
       class="search-input"
       type="text"
@@ -10,20 +10,22 @@
       @keydown.enter="sendRequestToPerformSearch"
     />
     <div v-if="modelValue" class="search-actions">
-      <i
-        class="fa-solid fa-times fa-lg search-clear"
+      <AppIcon
+        name="xmark"
+        class="fa-times search-clear"
         aria-label="Clear search"
         role="button"
         title="Click to clear search"
         @click="clearSearch"
-      ></i>
-      <i
-        class="fa-solid fa-paper-plane search-send"
+      />
+      <AppIcon
+        name="paper-plane"
+        class="fa-paper-plane search-send"
         aria-label="Perform search"
         role="button"
         title="Click to search or press Enter"
         @click="sendRequestToPerformSearch"
-      ></i>
+      />
     </div>
   </div>
   <p>To search, type your query and press Enter or click the search icon on the right.</p>
@@ -88,8 +90,9 @@ p {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 30px;
-  height: 30px;
+  width: 20px;
+  height: 20px;
+  padding: 5px;
   margin-left: var(--gap-xs);
   color: var(--color-text-secondary);
 }
@@ -122,8 +125,9 @@ p {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 30px;
-  height: 30px;
+  width: 20px;
+  height: 20px;
+  padding: 5px;
   color: var(--color-text-secondary);
   cursor: pointer;
   transition: color 0.3s ease;
@@ -137,8 +141,9 @@ p {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 30px;
-  height: 30px;
+  width: 22px;
+  height: 22px;
+  padding: 4px;
   color: var(--color-text-secondary);
   cursor: pointer;
   transition: color 0.3s ease;

@@ -4,14 +4,20 @@
       <span class="dropdown-label" :class="{ 'is-placeholder': selectedOption.value === null }">{{
         selectedOption.label
       }}</span>
-      <i
+      <AppIcon
         v-if="clearable && modelValue"
-        class="fa-solid fa-times fa-lg dropdown-clear"
+        name="xmark"
+        class="fa-times dropdown-clear"
         role="button"
         aria-label="Clear selection"
         @click.stop="clearSelection"
-      ></i>
-      <i v-else class="fa-solid dropdown-arrow" :class="isOpen ? 'fa-chevron-up' : 'fa-chevron-down'"></i>
+      />
+      <AppIcon
+        v-else
+        :name="isOpen ? 'chevron-up' : 'chevron-down'"
+        class="dropdown-arrow"
+        :class="isOpen ? 'fa-chevron-up' : 'fa-chevron-down'"
+      />
     </button>
 
     <ul v-if="isOpen" class="dropdown-menu" role="listbox" aria-label="Options">
@@ -149,6 +155,7 @@ export default {
 
 .dropdown-clear {
   color: var(--color-text-secondary);
+  font-size: 1.15rem;
   cursor: pointer;
   transition: color 0.3s ease;
 }

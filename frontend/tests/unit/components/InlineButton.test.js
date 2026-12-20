@@ -13,8 +13,8 @@ describe("InlineButton", () => {
 
   it("renders icon class and label text", () => {
     const wrapper = factory();
-    expect(wrapper.find("i").classes()).toContain("fa-solid");
-    expect(wrapper.find("i").classes()).toContain("fa-copy");
+    expect(wrapper.find("svg").classes()).toContain("fa-solid");
+    expect(wrapper.find("svg").classes()).toContain("fa-copy");
     expect(wrapper.find("button").text()).toContain("Copy code");
   });
 

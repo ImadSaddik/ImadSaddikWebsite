@@ -48,7 +48,7 @@ describe("EditArticleOnGitHub", () => {
 
   it("displays the edit icon and text", () => {
     const wrapper = factory();
-    expect(wrapper.find("i.fa-edit").exists()).toBe(true);
+    expect(wrapper.find("svg.fa-edit").exists()).toBe(true);
     expect(wrapper.text()).toContain("Edit this page on GitHub");
   });
 });

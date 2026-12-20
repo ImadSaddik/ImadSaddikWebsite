@@ -10,13 +10,17 @@
         <p v-if="canShowDotSeparator" class="card-dot-separator">&bull;</p>
         <p class="card-stats">
           <span v-if="viewCount" class="stat-item"
-            ><i class="fa-solid fa-eye"></i><span class="stat-num">{{ viewCount }}</span></span
+            ><AppIcon name="eye" class="fa-eye stat-icon" /><span class="stat-num">{{ viewCount }}</span></span
           >
           <span v-if="readCount" class="stat-item"
-            ><i class="fa-solid fa-book-open"></i><span class="stat-num">{{ readCount }}</span></span
+            ><AppIcon name="book-open" class="fa-book-open stat-icon" /><span class="stat-num">{{
+              readCount
+            }}</span></span
           >
           <span v-if="clapsCount" class="stat-item"
-            ><i class="fa-solid fa-hands-clapping"></i><span class="stat-num">{{ clapsCount }}</span></span
+            ><AppIcon name="hands-clapping" class="fa-hands-clapping stat-icon" /><span class="stat-num">{{
+              clapsCount
+            }}</span></span
           >
         </p>
       </div>
@@ -192,9 +196,9 @@ a.card-container {
   color: var(--color-text-secondary);
 }
 
-.stat-item i {
+.stat-item .stat-icon {
   color: var(--color-secondary);
-  font-size: 0.8rem;
+  font-size: 0.85rem;
 }
 
 @media screen and (max-width: 900px) {

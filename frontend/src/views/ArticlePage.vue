@@ -1,6 +1,6 @@
 <template>
   <div v-if="loading" class="loading-container">
-    <i class="fa-solid fa-circle-notch fa-spin"></i>
+    <AppIcon name="circle-notch" class="fa-circle-notch" spin />
     <p>Loading article</p>
   </div>
 

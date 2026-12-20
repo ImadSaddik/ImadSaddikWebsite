@@ -13,6 +13,7 @@ declare module 'vue' {
   export interface GlobalComponents {
     AboutMeSection: typeof import('./src/components/AboutMeSection.vue')['default']
     AdmonitionBlock: typeof import('./src/components/AdmonitionBlock.vue')['default']
+    AppIcon: typeof import('./src/components/AppIcon.vue')['default']
     ArticleFooter: typeof import('./src/components/ArticleFooter.vue')['default']
     ArticleHeader: typeof import('./src/components/ArticleHeader.vue')['default']
     ArticleLayout: typeof import('./src/components/ArticleLayout.vue')['default']
