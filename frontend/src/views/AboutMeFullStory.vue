@@ -745,12 +745,11 @@ img {
 .about-me-full-story-container {
   display: flex;
   position: relative;
-  max-width: 2000px;
+  max-width: var(--content-max-width);
   margin-left: auto;
   margin-right: auto;
   padding: var(--gap-xl);
   margin-top: var(--gap-2xl);
-  box-sizing: border-box;
 }
 
 .about-me-full-story-content {
