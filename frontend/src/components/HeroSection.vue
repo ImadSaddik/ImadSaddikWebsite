@@ -109,6 +109,7 @@ export default {
   font-weight: 700;
   line-height: 1.12;
   letter-spacing: -0.03em;
+  text-wrap: balance;
   color: var(--color-text-primary);
   margin: 0 0 var(--gap-md);
 }
