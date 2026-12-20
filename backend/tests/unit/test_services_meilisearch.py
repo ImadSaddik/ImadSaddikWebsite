@@ -225,8 +225,13 @@ async def test_get_latest_articles(mock_client_class):
     mock_response.results = [mock_hit]
     mock_index.get_documents = AsyncMock(return_value=mock_response)
 
-    response = await service.get_latest_articles(document_type=article_type.value)
+    response = await service.get_latest_articles(document_type=article_type.value, limit=4)
 
+    mock_index.get_documents.assert_called_once_with(
+        filter=f"type = '{article_type.value}'",
+        sort="creation_date:desc",
+        limit=4,
+    )
     assert response.total_hits == 1
     assert response.hits[0].name == "latest-1"
     assert response.hits[0].title == "Latest 1"

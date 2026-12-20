@@ -1,6 +1,8 @@
 import axios from "axios";
-import { mount } from "@vue/test-utils";
+import { flushPromises, mount } from "@vue/test-utils";
 import HomeView from "@/views/HomeView.vue";
+import { ARTICLE_TYPES } from "@/constants";
+import { getCardsDataFromDocumentHits } from "@/utils";
 
 vi.mock("axios");
 vi.mock("@/utils", async () => {
@@ -16,6 +18,7 @@ describe("HomeView", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     axios.post.mockResolvedValue({ data: { hits: [] } });
+    getCardsDataFromDocumentHits.mockReturnValue([]);
   });
 
   it("renders HeroSection, CardGroups, and AboutMeSection without decorative illustrations", () => {
@@ -50,5 +53,47 @@ describe("HomeView", () => {
     expect(sections).toHaveLength(5);
     expect(sections[0].classes()).toContain("stub-hero");
     expect(sections[4].classes()).toContain("stub-about");
+  });
+
+  it("fetches 4 latest blogs and slices so the hero card does not repeat in the Blogs grid", async () => {
+    const blogCards = [
+      { articleId: "blog-1", title: "Blog 1" },
+      { articleId: "blog-2", title: "Blog 2" },
+      { articleId: "blog-3", title: "Blog 3" },
+      { articleId: "blog-4", title: "Blog 4" },
+    ];
+    getCardsDataFromDocumentHits.mockImplementation(({ articleType }) => {
+      if (articleType === ARTICLE_TYPES.BLOG) return blogCards;
+      return [];
+    });
+
+    const wrapper = mount(HomeView, {
+      global: {
+        stubs: {
+          HeroSection: true,
+          AboutMeSection: true,
+          CardGroup: true,
+        },
+      },
+    });
+
+    await flushPromises();
+
+    expect(axios.post).toHaveBeenCalledWith("/api/articles/latest", {
+      article_type: ARTICLE_TYPES.BLOG,
+      limit: 4,
+    });
+    expect(axios.post).toHaveBeenCalledWith("/api/articles/latest", {
+      article_type: ARTICLE_TYPES.COURSE,
+      limit: 3,
+    });
+    expect(axios.post).toHaveBeenCalledWith("/api/articles/latest", {
+      article_type: ARTICLE_TYPES.ASTRONOMY,
+      limit: 3,
+    });
+
+    expect(wrapper.findComponent({ name: "HeroSection" }).props("featuredArticle")).toEqual(blogCards[0]);
+    const blogsGroup = wrapper.findAllComponents({ name: "CardGroup" })[0];
+    expect(blogsGroup.props("cardsData")).toEqual(blogCards.slice(1, 4));
   });
 });

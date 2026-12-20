@@ -3,7 +3,7 @@
     <div class="main-content">
       <HeroSection :featured-article="featuredArticle" />
 
-      <CardGroup title="Blogs" :cards-data="blogsCardData" button-text="View all blogs" path="blogs" />
+      <CardGroup title="Blogs" :cards-data="displayedBlogsCardData" button-text="View all blogs" path="blogs" />
       <CardGroup title="Courses" :cards-data="coursesCardData" button-text="View all courses" path="courses" />
       <CardGroup title="Universe" :cards-data="universeImagesCardData" button-text="View all images" path="astronomy" />
 
@@ -46,20 +46,26 @@ export default {
     featuredArticle() {
       return this.blogsCardData?.[0] || this.coursesCardData?.[0] || this.universeImagesCardData?.[0] || null;
     },
+    displayedBlogsCardData() {
+      if (this.blogsCardData?.length > 1) {
+        return this.blogsCardData.slice(1, 4);
+      }
+      return this.blogsCardData || [];
+    },
   },
   async mounted() {
     document.title = "Imad Saddik";
     this.$emit("page-visited", PAGE_KEYS.HOME);
-    this.blogsCardData = await this.getLatestArticlesPerType(ARTICLE_TYPES.BLOG);
+    this.blogsCardData = await this.getLatestArticlesPerType(ARTICLE_TYPES.BLOG, 4);
     this.coursesCardData = await this.getLatestArticlesPerType(ARTICLE_TYPES.COURSE);
     this.universeImagesCardData = await this.getLatestArticlesPerType(ARTICLE_TYPES.ASTRONOMY);
     trackVisitorData(PAGE_KEYS.HOME);
   },
   methods: {
-    async getLatestArticlesPerType(articleType) {
+    async getLatestArticlesPerType(articleType, limit = 3) {
       try {
         const endpoint = "/api/articles/latest";
-        const response = await axios.post(endpoint, { article_type: articleType });
+        const response = await axios.post(endpoint, { article_type: articleType, limit });
 
         const data = response.data;
         const hits = data?.hits || [];

@@ -142,14 +142,14 @@ class MeilisearchService:
             total_hits=len(hits),
         )
 
-    async def get_latest_articles(self, document_type: str) -> LatestArticleResponse:
+    async def get_latest_articles(self, document_type: str, limit: int = 3) -> LatestArticleResponse:
         sort_order = SortOrder.DESC.value
         safe_document_type = self._sanitize(document_type)
 
         response = await self.index.get_documents(
             filter=f"type = '{safe_document_type}'",
             sort=f"creation_date:{sort_order}",
-            limit=3,
+            limit=limit,
         )
         hits = [LatestArticleHit(**hit) for hit in response.results]
         return LatestArticleResponse(

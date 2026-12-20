@@ -43,6 +43,7 @@ class RecommendationArticleResponse(BaseModel):
 
 class LatestArticleRequest(BaseModel):
     article_type: ArticleType
+    limit: int = Field(default=3, ge=1, le=10)
 
 
 class LatestArticleHit(Hit): ...

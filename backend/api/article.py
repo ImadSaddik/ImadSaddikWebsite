@@ -115,6 +115,7 @@ async def get_latest_articles(request: Request, body: LatestArticleRequest):
     try:
         latest_articles = await meilisearch_service.get_latest_articles(
             document_type=body.article_type.value,
+            limit=body.limit,
         )
         return latest_articles
 
