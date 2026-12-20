@@ -73,5 +73,11 @@ describe("fontAwesomeTransformer", () => {
       expect(output).not.toContain("<AppIcon");
       expect(output).not.toContain("<i ");
     });
+
+    it("should render nothing when only a style prefix is provided", () => {
+      const input = "::fa{fa-solid}::";
+      const output = markdownItInstance.render(input);
+      expect(output).not.toContain("<AppIcon");
+    });
   });
 });

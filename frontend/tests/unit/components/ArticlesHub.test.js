@@ -186,4 +186,36 @@ describe("ArticlesHub", () => {
     expect(cards.slice(0, 4).map((card) => card.props("loading"))).toEqual(["eager", "eager", "eager", "eager"]);
     expect(cards.slice(4).map((card) => card.props("loading"))).toEqual(["lazy", "lazy"]);
   });
+
+  it("toggles filter section icons and sort order arrow icons", async () => {
+    const wrapper = factory();
+    await wrapper.vm.$nextTick();
+
+    const headers = wrapper.findAll(".collapsible-header");
+    expect(headers).toHaveLength(3);
+
+    await headers[0].trigger("click");
+    expect(headers[0].find("svg.fa-chevron-down").exists()).toBe(true);
+    await headers[0].trigger("click");
+    expect(headers[0].find("svg.fa-chevron-up").exists()).toBe(true);
+
+    await headers[1].trigger("click");
+    expect(headers[1].find("svg.fa-chevron-down").exists()).toBe(true);
+    await headers[1].trigger("click");
+    expect(headers[1].find("svg.fa-chevron-up").exists()).toBe(true);
+
+    await headers[2].trigger("click");
+    expect(headers[2].find("svg.fa-chevron-down").exists()).toBe(true);
+    await headers[2].trigger("click");
+    expect(headers[2].find("svg.fa-chevron-up").exists()).toBe(true);
+
+    wrapper.vm.sortOption = "creation_date";
+    await wrapper.vm.$nextTick();
+
+    await wrapper.find("svg.fa-arrow-up").trigger("click");
+    expect(wrapper.vm.sortOrder).toBe("asc");
+
+    await wrapper.find("svg.fa-arrow-down").trigger("click");
+    expect(wrapper.vm.sortOrder).toBe("desc");
+  });
 });
