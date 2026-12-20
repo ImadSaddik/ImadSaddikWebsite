@@ -119,7 +119,13 @@ describe("MeteorShowers", () => {
     expect(Math.cos(topLeft.angle)).toBeGreaterThan(0);
     expect(Math.sin(topLeft.angle)).toBeGreaterThan(0);
 
-    // Top-middle zone (edgeRoll = 0.5, startX = 0.5 * width)
+    // Top-middle zone (both < 0.5 and >= 0.5 direction rolls)
+    randomSpy.mockReturnValueOnce(0.2).mockReturnValueOnce(0.5).mockReturnValue(0.1);
+    const topMiddleLeftAngle = wrapper.vm.pickShowerTrajectory();
+    expect(topMiddleLeftAngle.edge).toBe("top");
+    expect(Math.cos(topMiddleLeftAngle.angle)).toBeGreaterThan(0);
+    expect(Math.sin(topMiddleLeftAngle.angle)).toBeGreaterThan(0);
+
     randomSpy.mockReturnValue(0.5);
     const topMiddle = wrapper.vm.pickShowerTrajectory();
     expect(topMiddle.edge).toBe("top");
@@ -225,6 +231,77 @@ describe("MeteorShowers", () => {
 
     vi.advanceTimersByTime(METEOR_CONFIG.MAX_PAUSE_MS + METEOR_CONFIG.BURST_MAX_DELAY_MS + 100);
     expect(wrapper.vm.meteors.length).toBeGreaterThan(0);
+
+    hiddenSpy.mockRestore();
+  });
+
+  it("cancels pending burst timeouts on pause and handles skipped initial spawns and cross-guards", () => {
+    const randomSpy = vi.spyOn(Math, "random").mockReturnValue(0.8);
+    const wrapper = mountComponent();
+
+    // Initial roll >= INITIAL_SPAWN_CHANCE skips initial meteor and moves on to scheduleNextMeteor.
+    vi.advanceTimersByTime(METEOR_CONFIG.INITIAL_DELAY_MAX_MS + 10);
+    expect(wrapper.vm.meteors.length).toBe(0);
+
+    // Queue a burst, then pause before burst timers fire so clearScheduledMeteors cancels them.
+    randomSpy.mockReturnValue(0.05);
+    wrapper.vm.triggerMeteorEvent();
+    expect(wrapper.vm.burstTimeoutIds.length).toBeGreaterThan(0);
+
+    const hiddenSpy = vi.spyOn(document, "hidden", "get").mockReturnValue(true);
+    document.dispatchEvent(new Event("visibilitychange"));
+    expect(wrapper.vm.burstTimeoutIds).toEqual([]);
+    vi.advanceTimersByTime(METEOR_CONFIG.BURST_MAX_DELAY_MS + 10);
+    expect(wrapper.vm.meteors.length).toBe(0);
+
+    // Disabling reduced motion while still hidden does not schedule meteors.
+    for (const listener of matchMediaListeners) {
+      listener({ matches: true });
+      listener({ matches: false });
+    }
+    expect(wrapper.vm.meteorTimeoutId).toBeNull();
+
+    // Becoming visible while reduced motion is enabled does not schedule meteors.
+    for (const listener of matchMediaListeners) {
+      listener({ matches: true });
+    }
+    hiddenSpy.mockReturnValue(false);
+    document.dispatchEvent(new Event("visibilitychange"));
+    expect(wrapper.vm.meteorTimeoutId).toBeNull();
+
+    // Direct calls while paused return early without scheduling or spawning.
+    wrapper.vm.spawnMeteor();
+    wrapper.vm.triggerMeteorEvent();
+    wrapper.vm.scheduleInitialMeteor();
+    wrapper.vm.scheduleNextMeteor();
+    wrapper.vm.drawMeteors(16);
+    expect(wrapper.vm.meteors.length).toBe(0);
+
+    hiddenSpy.mockRestore();
+  });
+
+  it("handles missing matchMedia, missing 2d context, undefined devicePixelRatio, and hidden timer callbacks", () => {
+    vi.stubGlobal("matchMedia", undefined);
+    vi.stubGlobal("devicePixelRatio", undefined);
+    HTMLCanvasElement.prototype.getContext = vi.fn(() => null);
+
+    const wrapper = mountComponent();
+    expect(wrapper.vm.devicePixelRatio).toBe(1);
+
+    wrapper.vm.clearCanvas();
+    wrapper.vm.drawMeteors(16);
+    expect(wrapper.vm.animationFrameId).toBeNull();
+
+    // If document becomes hidden before scheduled callbacks fire, callbacks bail out safely.
+    const hiddenSpy = vi.spyOn(document, "hidden", "get").mockReturnValue(true);
+    vi.advanceTimersByTime(METEOR_CONFIG.INITIAL_DELAY_MAX_MS + 10);
+    wrapper.vm.meteors = [];
+
+    hiddenSpy.mockReturnValue(false);
+    wrapper.vm.scheduleNextMeteor();
+    hiddenSpy.mockReturnValue(true);
+    vi.advanceTimersByTime(METEOR_CONFIG.MAX_PAUSE_MS + 10);
+    expect(wrapper.vm.meteors.length).toBe(0);
 
     hiddenSpy.mockRestore();
   });

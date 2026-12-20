@@ -217,4 +217,27 @@ describe("StarBackground", () => {
 
     hiddenSpy.mockRestore();
   });
+
+  it("handles resize in animated and hidden states, missing matchMedia, and null 2d context", () => {
+    const animatedWrapper = mountComponent();
+    vi.stubGlobal("innerWidth", 1024);
+    vi.stubGlobal("innerHeight", 768);
+    window.dispatchEvent(new Event("resize"));
+    expect(mockContext.clearRect).not.toHaveBeenCalled();
+
+    const hiddenSpy = vi.spyOn(document, "hidden", "get").mockReturnValue(true);
+    window.dispatchEvent(new Event("resize"));
+    expect(mockContext.clearRect).toHaveBeenCalledTimes(1);
+    hiddenSpy.mockRestore();
+
+    vi.stubGlobal("matchMedia", undefined);
+    vi.stubGlobal("devicePixelRatio", undefined);
+    HTMLCanvasElement.prototype.getContext = vi.fn(() => null);
+
+    const noContextWrapper = mountComponent();
+    expect(noContextWrapper.vm.devicePixelRatio).toBe(1);
+    noContextWrapper.vm.drawStars();
+    window.dispatchEvent(new Event("resize"));
+    expect(noContextWrapper.vm.context).toBeNull();
+  });
 });
