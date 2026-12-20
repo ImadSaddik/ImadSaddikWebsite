@@ -1,7 +1,9 @@
 <template>
   <SkipLink />
   <NavBar :visited-page="visitedPage" />
-  <RouterView @page-visited="handlePageVisitedEvent" @show-toast="handleShowToastEvent" />
+  <main class="app-main">
+    <RouterView @page-visited="handlePageVisitedEvent" @show-toast="handleShowToastEvent" />
+  </main>
   <StarBackground v-if="starEffectEnabled" />
   <MeteorShowers v-if="meteoriteEffectEnabled" />
   <ScrollBackToTop />
@@ -141,3 +143,10 @@ export default {
   },
 };
 </script>
+
+<style scoped>
+.app-main {
+  flex: 1 0 auto;
+  width: 100%;
+}
+</style>

@@ -143,6 +143,17 @@ test.describe("Responsive Design", () => {
       await expect(tooltip).toBeVisible();
       await expect(tooltip).toHaveText(/Illumination: \d+%/);
     });
+
+    test("should anchor footer to bottom on short pages", async ({ page }) => {
+      await page.setViewportSize({ width: 1920, height: 1440 });
+      await page.goto("/this-page-does-not-exist");
+
+      const footer = page.locator(".footer-container");
+      await expect(footer).toBeVisible();
+
+      const footerBottom = await footer.evaluate((el) => el.getBoundingClientRect().bottom);
+      expect(footerBottom).toBeCloseTo(1440, 0);
+    });
   });
 
   test.describe("Unhappy path", () => {
