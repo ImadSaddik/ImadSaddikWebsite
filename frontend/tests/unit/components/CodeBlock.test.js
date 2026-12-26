@@ -249,12 +249,20 @@ describe("CodeBlock", () => {
     expect(spy).not.toHaveBeenCalled();
     expect(wrapper.find("pre.shiki-placeholder").text()).toContain("const deferred = true;");
 
+    observerCallback([{ isIntersecting: false }]);
+    await wrapper.vm.$nextTick();
+    expect(spy).not.toHaveBeenCalled();
+    expect(disconnect).not.toHaveBeenCalled();
+
     observerCallback([{ isIntersecting: true }]);
     await vi.waitFor(() => {
       expect(wrapper.find("pre.shiki").exists()).toBe(true);
     });
 
     expect(spy).toHaveBeenCalledTimes(1);
+    expect(disconnect).toHaveBeenCalledTimes(1);
+
+    wrapper.unmount();
     expect(disconnect).toHaveBeenCalledTimes(1);
   });
 });
