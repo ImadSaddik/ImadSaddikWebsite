@@ -675,4 +675,169 @@ describe("ArticlesHub", () => {
     expect(wrapper.vm.isFiltersOpen).toBe(false);
     expect(document.body.style.overflowY).toBe("auto");
   });
+
+  it("closes the mobile drawer using the close and apply buttons", async () => {
+    document.body.style.overflowY = "auto";
+    const wrapper = factory();
+    await flushPromises();
+
+    await wrapper.find(".mobile-filters-toggle").trigger("click");
+    expect(wrapper.vm.isFiltersOpen).toBe(true);
+    await wrapper.find(".mobile-filters-close").trigger("click");
+    expect(wrapper.vm.isFiltersOpen).toBe(false);
+    expect(document.body.style.overflowY).toBe("auto");
+
+    await wrapper.find(".mobile-filters-toggle").trigger("click");
+    expect(wrapper.vm.isFiltersOpen).toBe(true);
+    await wrapper.find(".mobile-apply-button").trigger("click");
+    expect(wrapper.vm.isFiltersOpen).toBe(false);
+    expect(document.body.style.overflowY).toBe("auto");
+  });
+
+  it("clears years and tags using the section clear buttons", async () => {
+    const wrapper = factory({
+      routeQuery: { year: "2025,2024", tags: "vue,vitest" },
+    });
+    await flushPromises();
+
+    const clearButtons = wrapper.findAll(".unselect-all-selected-checkboxes-button");
+    expect(clearButtons).toHaveLength(2);
+
+    await clearButtons[0].trigger("click");
+    await flushPromises();
+    expect(wrapper.vm.selectedYears).toEqual([]);
+
+    await wrapper.find(".articles-hub-filters-tags .unselect-all-selected-checkboxes-button").trigger("click");
+    await flushPromises();
+    expect(wrapper.vm.selectedTags).toEqual([]);
+  });
+
+  it("removes search query and tag active filter tokens", async () => {
+    const wrapper = factory({
+      routeQuery: { q: "vue", tags: "frontend" },
+    });
+    await flushPromises();
+    axios.post.mockClear();
+
+    await wrapper.find(".active-filter-token[aria-label='Remove search filter \"vue\"']").trigger("click");
+    await flushPromises();
+    expect(wrapper.vm.searchQuery).toBe("");
+
+    await wrapper.find('.active-filter-token[aria-label="Remove tags filter frontend"]').trigger("click");
+    await flushPromises();
+    expect(wrapper.vm.selectedTags).toEqual([]);
+    expect(axios.post).toHaveBeenCalledTimes(2);
+  });
+
+  it("clears filters from the mobile clear and empty state buttons and ignores clear when none are active", async () => {
+    const wrapper = factory({
+      routeQuery: { q: "missing", year: "2025" },
+    });
+    await flushPromises();
+
+    await wrapper.find(".mobile-clear-button").trigger("click");
+    await flushPromises();
+    expect(wrapper.vm.searchQuery).toBe("");
+    expect(wrapper.vm.selectedYears).toEqual([]);
+
+    axios.post.mockClear();
+    wrapper.vm.clearAllFilters();
+    await flushPromises();
+    expect(axios.post).not.toHaveBeenCalled();
+
+    wrapper.vm.selectedTags = ["python"];
+    await flushPromises();
+    await wrapper.find(".empty-reset-button").trigger("click");
+    await flushPromises();
+    expect(wrapper.vm.selectedTags).toEqual([]);
+  });
+
+  it("formats singular and complete result counts and loads more via button click", async () => {
+    const singleHit = [formatHit("Only Article")];
+    utils.getCardsDataFromDocumentHits.mockReturnValueOnce(singleHit);
+    axios.post.mockResolvedValueOnce({
+      data: {
+        hits: singleHit,
+        total_hits: 1,
+        facet_distribution: { tags: {}, year: { 2024: 2, 2025: 5 } },
+      },
+    });
+
+    const wrapper = factory();
+    await flushPromises();
+
+    expect(wrapper.find(".results-count").text()).toBe("1 article");
+    expect(wrapper.find(".mobile-apply-button").text()).toBe("Show 1 result");
+
+    const yearGroup = wrapper.findAllComponents({ name: "CheckboxGroup" })[0];
+    expect(yearGroup.props("options")).toEqual([
+      { value: "2025", label: "2025", count: 5 },
+      { value: "2024", label: "2024", count: 2 },
+    ]);
+
+    const firstPage = [formatHit("Article 1")];
+    utils.getCardsDataFromDocumentHits.mockReturnValueOnce(firstPage);
+    axios.post.mockResolvedValueOnce({
+      data: {
+        hits: firstPage,
+        total_hits: 2,
+        facet_distribution: { tags: {}, year: {} },
+      },
+    });
+    await wrapper.vm.performSearchRequest();
+    await flushPromises();
+
+    const secondPage = [formatHit("Article 2")];
+    utils.getCardsDataFromDocumentHits.mockReturnValueOnce(secondPage);
+    axios.post.mockResolvedValueOnce({
+      data: {
+        hits: secondPage,
+        total_hits: 2,
+        facet_distribution: { tags: {}, year: {} },
+      },
+    });
+
+    await wrapper.find(".load-more-button").trigger("click");
+    await flushPromises();
+
+    expect(wrapper.find(".results-count").text()).toBe("2 articles");
+    expect(wrapper.vm.cardData).toHaveLength(2);
+  });
+
+  it("subscribes to matchMedia viewport changes on mount and cleans up on unmount", async () => {
+    const addEventListener = vi.fn();
+    const removeEventListener = vi.fn();
+    const originalMatchMedia = window.matchMedia;
+    window.matchMedia = vi.fn().mockReturnValue({
+      matches: true,
+      addEventListener,
+      removeEventListener,
+    });
+
+    try {
+      const wrapper = factory();
+      await flushPromises();
+
+      expect(wrapper.vm.isMobileViewport).toBe(true);
+      expect(addEventListener).toHaveBeenCalledWith("change", wrapper.vm.handleViewportChange);
+
+      const onChange = addEventListener.mock.calls[0][1];
+      onChange({ matches: true });
+      expect(wrapper.vm.isMobileViewport).toBe(true);
+
+      await wrapper.find(".mobile-filters-toggle").trigger("click");
+      expect(wrapper.find("#hub-filters-panel").attributes("role")).toBe("dialog");
+      expect(wrapper.find("#hub-filters-panel").attributes("aria-modal")).toBe("true");
+
+      onChange({ matches: false });
+      await flushPromises();
+      expect(wrapper.vm.isMobileViewport).toBe(false);
+      expect(wrapper.vm.isFiltersOpen).toBe(false);
+
+      wrapper.unmount();
+      expect(removeEventListener).toHaveBeenCalledWith("change", onChange);
+    } finally {
+      window.matchMedia = originalMatchMedia;
+    }
+  });
 });
