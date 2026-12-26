@@ -578,7 +578,7 @@ docker compose up -d
 Starting the LibreChat application.
 :::
 
-Open your web browser and navigate to [http://localhost:3080](http://localhost:3080). After that, create an account, and login. To select a model that you are serving with `llama-server` follow these steps:
+Open your web browser and navigate to [the LibreChat interface](http://localhost:3080) (`http://localhost:3080`). After that, create an account, and login. To select a model that you are serving with `llama-server` follow these steps:
 
 - Click the model selector button in the top-left corner.
 - In the dropdown menu, hover over `llama.cpp`.
@@ -695,13 +695,13 @@ Apply the new configuration by restarting the LibreChat containers.
 docker compose restart
 ```
 
-Navigate back to LibreChat at [http://localhost:3080](http://localhost:3080). When you click the model selector, you should now see a dropdown list with all the models you configured.
+Navigate back to [the LibreChat interface](http://localhost:3080) (`http://localhost:3080`). When you click the model selector, you should now see a dropdown list with all the models you configured.
 
 ::: image ./13_libre_chat_new_models.webp "The new models appear in LibreChat"
 The new models appear in LibreChat.
 :::
 
-In LibreChat, select one of your models, send a message, and wait for the reply. Open a new browser tab and navigate to the address of your `llama-swap` server: [http://localhost:8080](http://localhost:8080).
+In LibreChat, select one of your models, send a message, and wait for the reply. Open a new browser tab and navigate to [the llama-swap interface](http://localhost:8080) (`http://localhost:8080`).
 
 This is a web application that ships with `llama-swap`. it shows you logs, available models, the state of each server, and more.
 
@@ -1773,8 +1773,8 @@ This is how you can use `llama-bench` to systematically find the best settings f
 
 To make launching everything easier, we’ll be accessing two web interfaces:
 
-- **llama-swap interface**: [http://localhost:8080/](http://localhost:8080/)
-- **LibreChat**: [http://localhost:3080/](http://localhost:3080/)
+- **llama-swap interface**: [Open llama-swap locally](http://localhost:8080/) (`http://localhost:8080/`)
+- **LibreChat**: [Open LibreChat locally](http://localhost:3080/) (`http://localhost:3080/`)
 
 Instead of remembering these links, we can create desktop shortcuts to open these links.
 
@@ -2548,7 +2548,7 @@ llama-server \
   --jinja
 ```
 
-Now, navigate to [http://localhost:8033](http://localhost:8033) in your browser.
+Now, navigate to [the llama.cpp WebUI](http://localhost:8033) (`http://localhost:8033`) in your browser.
 
 ::: video ./33_llama_cpp_web_ui.mp4 "The new llama.cpp WebUI."
 :::
