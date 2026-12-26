@@ -1,7 +1,7 @@
 import { mount, RouterLinkStub } from "@vue/test-utils";
 import ArticleFooter from "@/components/ArticleFooter.vue";
 import BaseCard from "@/components/BaseCard.vue";
-import { ARTICLE_TYPES } from "@/constants";
+import { ARTICLE_TYPES, ROUTES } from "@/constants";
 
 describe("ArticleFooter", () => {
   const sampleCards = [
@@ -76,5 +76,12 @@ describe("ArticleFooter", () => {
   it("renders empty grid when cardData is empty", () => {
     const wrapper = factory({ cardData: [] });
     expect(wrapper.findAllComponents(BaseCard)).toHaveLength(0);
+  });
+
+  it("falls back to the articles hub link and name for unknown article types", () => {
+    const wrapper = factory({ cardData: [], articleType: "unknown" });
+    const link = wrapper.findComponent(RouterLinkStub);
+    expect(link.props("to")).toBe(ROUTES.ARTICLES_HUB.path);
+    expect(link.text()).toBe(`${ROUTES.ARTICLES_HUB.name} page`);
   });
 });

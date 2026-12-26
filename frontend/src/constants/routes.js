@@ -3,6 +3,8 @@ import { ARTICLE_TYPES } from "./content.js";
 export const ROUTES = {
   HOME: { path: "/", name: "home" },
 
+  ARTICLES_HUB: { path: "/articles", name: "articles" },
+
   BLOGS_HUB: { path: "/blogs", name: "blogs" },
   BLOG_PAGE: { path: "/blogs/:slug", name: ARTICLE_TYPES.BLOG },
 

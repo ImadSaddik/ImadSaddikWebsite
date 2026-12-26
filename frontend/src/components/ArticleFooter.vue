@@ -45,10 +45,10 @@ export default {
   },
   computed: {
     hubLink() {
-      return HUB_MAPPING[this.articleType]?.path || ROUTES.BLOGS_HUB.path;
+      return HUB_MAPPING[this.articleType]?.path || ROUTES.ARTICLES_HUB.path;
     },
     hubName() {
-      return HUB_MAPPING[this.articleType]?.name || `${ROUTES.BLOGS_HUB.name} page`;
+      return HUB_MAPPING[this.articleType]?.name || `${ROUTES.ARTICLES_HUB.name} page`;
     },
   },
 };

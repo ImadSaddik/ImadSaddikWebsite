@@ -1,6 +1,11 @@
 import { createRouter, createWebHistory } from "vue-router";
 import { ARTICLE_TYPES, ROUTES, DIRECTORY_MAPPING } from "@/constants";
 
+const createHubRedirect = (articleType) => (to) => ({
+  path: ROUTES.ARTICLES_HUB.path,
+  query: { ...to.query, type: articleType },
+});
+
 const routes = [
   {
     path: ROUTES.HOME.path,
@@ -8,9 +13,14 @@ const routes = [
     component: () => import("../views/HomeView.vue"),
   },
   {
+    path: ROUTES.ARTICLES_HUB.path,
+    name: ROUTES.ARTICLES_HUB.name,
+    component: () => import("@/views/ArticlesHubView.vue"),
+  },
+  {
     path: ROUTES.BLOGS_HUB.path,
     name: ROUTES.BLOGS_HUB.name,
-    component: () => import("@/views/BlogsHub.vue"),
+    redirect: createHubRedirect(ARTICLE_TYPES.BLOG),
   },
   {
     path: ROUTES.BLOG_PAGE.path,
@@ -25,7 +35,7 @@ const routes = [
   {
     path: ROUTES.COURSES_HUB.path,
     name: ROUTES.COURSES_HUB.name,
-    component: () => import("@/views/CoursesHub.vue"),
+    redirect: createHubRedirect(ARTICLE_TYPES.COURSE),
   },
   {
     path: ROUTES.COURSE_PAGE.path,
@@ -40,7 +50,7 @@ const routes = [
   {
     path: ROUTES.ASTRONOMY_HUB.path,
     name: ROUTES.ASTRONOMY_HUB.name,
-    component: () => import("@/views/AstronomyHub.vue"),
+    redirect: createHubRedirect(ARTICLE_TYPES.ASTRONOMY),
   },
   {
     path: ROUTES.ASTRONOMY_PAGE.path,

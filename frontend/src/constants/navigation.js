@@ -1,5 +1,6 @@
 export const PAGE_KEYS = {
   HOME: "HOME",
+  ARTICLES: "ARTICLES",
   BLOGS: "BLOGS",
   COURSES: "COURSES",
   ASTRONOMY: "ASTRONOMY",
@@ -10,6 +11,7 @@ export const PAGE_KEYS = {
 
 export const PAGE_NAMES = {
   [PAGE_KEYS.HOME]: "Home",
+  [PAGE_KEYS.ARTICLES]: "Articles",
   [PAGE_KEYS.BLOGS]: "Blogs",
   [PAGE_KEYS.COURSES]: "Courses",
   [PAGE_KEYS.ASTRONOMY]: "Astronomy",

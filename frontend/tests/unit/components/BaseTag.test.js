@@ -1,6 +1,6 @@
 import { mount } from "@vue/test-utils";
 import BaseTag from "@/components/BaseTag.vue";
-import { ARTICLE_TYPES } from "@/constants";
+import { ARTICLE_TYPES, ROUTES } from "@/constants";
 
 describe("BaseTag", () => {
   const factory = (props = {}, options = {}) =>
@@ -23,31 +23,23 @@ describe("BaseTag", () => {
     expect(wrapper.text()).toBe("python");
   });
 
-  it("navigates to the correct hub with selectedTag query on click", async () => {
+  it("navigates to the unified articles hub with tags query across all content types", async () => {
     const push = vi.fn();
     const wrapper = factory(
       { name: "fastapi", articleType: ARTICLE_TYPES.BLOG },
       { global: { mocks: { $router: { push } } } }
     );
     await wrapper.trigger("click");
-    expect(push).toHaveBeenCalledWith({ name: "blogs", query: { selectedTag: "fastapi" } });
+    expect(push).toHaveBeenCalledWith({ name: ROUTES.ARTICLES_HUB.name, query: { tags: "fastapi" } });
   });
 
-  it.each([
-    [ARTICLE_TYPES.BLOG, "blogs"],
-    [ARTICLE_TYPES.COURSE, "courses"],
-    [ARTICLE_TYPES.ASTRONOMY, "astronomy"],
-  ])("maps articleType '%s' to route '%s'", async (articleType, expectedRoute) => {
-    const push = vi.fn();
-    const wrapper = factory({ articleType }, { global: { mocks: { $router: { push } } } });
-    await wrapper.trigger("click");
-    expect(push).toHaveBeenCalledWith({ name: expectedRoute, query: { selectedTag: "python" } });
-  });
-
-  it("does not navigate for an unknown articleType", async () => {
-    const push = vi.fn();
-    const wrapper = factory({ articleType: "unknown" }, { global: { mocks: { $router: { push } } } });
-    await wrapper.trigger("click");
-    expect(push).not.toHaveBeenCalled();
-  });
+  it.each([ARTICLE_TYPES.BLOG, ARTICLE_TYPES.COURSE, ARTICLE_TYPES.ASTRONOMY])(
+    "routes tag clicks from '%s' to the unified articles archive",
+    async (articleType) => {
+      const push = vi.fn();
+      const wrapper = factory({ articleType }, { global: { mocks: { $router: { push } } } });
+      await wrapper.trigger("click");
+      expect(push).toHaveBeenCalledWith({ name: ROUTES.ARTICLES_HUB.name, query: { tags: "python" } });
+    }
+  );
 });

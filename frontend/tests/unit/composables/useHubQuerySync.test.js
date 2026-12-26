@@ -12,6 +12,7 @@ const defaults = {
   defaultSortOrder: "desc",
   validSortFields: new Set(["date", "popularity", "engagement", "claps"]),
   validSortOrders: new Set(["asc", "desc"]),
+  validArticleTypes: new Set(["blog-post", "course-post", "astronomy-post"]),
 };
 
 describe("useHubQuerySync", () => {
@@ -40,10 +41,11 @@ describe("useHubQuerySync", () => {
   });
 
   describe("readHubStateFromQuery", () => {
-    it("reads valid state and filters out invalid years", () => {
+    it("reads valid state and filters out invalid types and years", () => {
       const state = readHubStateFromQuery(
         {
           q: "search",
+          type: "blog-post,invalid,course-post",
           year: "2025,abc,2024",
           tags: "fastapi,vue",
           sort: "popularity",
@@ -54,6 +56,7 @@ describe("useHubQuerySync", () => {
 
       expect(state).toEqual({
         searchQuery: "search",
+        selectedTypes: ["blog-post", "course-post"],
         selectedYears: ["2025", "2024"],
         selectedTags: ["fastapi", "vue"],
         sortOption: "popularity",
@@ -83,6 +86,7 @@ describe("useHubQuerySync", () => {
       const query = buildHubQueryFromState(
         {
           searchQuery: "   ",
+          selectedTypes: [],
           selectedYears: [],
           selectedTags: [],
           sortOption: "date",
@@ -97,6 +101,7 @@ describe("useHubQuerySync", () => {
       const query = buildHubQueryFromState(
         {
           searchQuery: "  python  ",
+          selectedTypes: ["blog-post", "course-post"],
           selectedYears: ["2025", "2024"],
           selectedTags: ["ai"],
           sortOption: "claps",
@@ -106,6 +111,7 @@ describe("useHubQuerySync", () => {
       );
       expect(query).toEqual({
         q: "python",
+        type: "blog-post,course-post",
         year: "2025,2024",
         tags: "ai",
         sort: "claps",

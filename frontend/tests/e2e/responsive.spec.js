@@ -53,13 +53,13 @@ test.describe("Responsive Design", () => {
       const hamburgerMenu = page.locator(".nav-menu");
       await hamburgerMenu.click();
 
-      const blogsLink = page.locator('.collapsed-nav-bar-item:has-text("Blogs")');
-      await blogsLink.click();
+      const articlesLink = page.locator('.collapsed-nav-bar-item:has-text("Articles")');
+      await articlesLink.click();
 
       const collapsedNav = page.locator(".collapsed-nav-bar");
       await expect(collapsedNav).not.toBeVisible();
 
-      await expect(page).toHaveURL(ROUTES.BLOGS_HUB.path);
+      await expect(page).toHaveURL(ROUTES.ARTICLES_HUB.path);
     });
 
     test("should toggle hamburger icon between bars and X", async ({ page }) => {
@@ -214,7 +214,7 @@ test.describe("Responsive Design", () => {
     test("should display expanded navbar on desktop", async ({ page }) => {
       await page.goto(ROUTES.HOME.path);
 
-      const navItems = ["Blogs", "Courses", "Astronomy", "About me", "Hire me"];
+      const navItems = ["Articles", "About me", "Hire me"];
       for (const item of navItems) {
         await expect(page.locator(`a.expanded-nav-bar-item:has-text("${item}")`)).toBeVisible();
       }

@@ -75,7 +75,7 @@ export default {
   },
   methods: {
     navigateToPath() {
-      this.$router.push({ path: this.path });
+      this.$router.push(this.path);
     },
   },
 };

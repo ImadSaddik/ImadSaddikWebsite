@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { ROUTES } from "@/constants";
+import { ARTICLE_TYPES, ROUTES } from "@/constants";
 
 test.describe("Homepage", () => {
   test.describe("Happy path", () => {
@@ -23,9 +23,7 @@ test.describe("Homepage", () => {
       const navbar = page.locator(".navbar-container");
       await expect(navbar).toBeVisible();
 
-      await expect(page.locator('a.expanded-nav-bar-item:has-text("Blogs")')).toBeVisible();
-      await expect(page.locator('a.expanded-nav-bar-item:has-text("Courses")')).toBeVisible();
-      await expect(page.locator('a.expanded-nav-bar-item:has-text("Astronomy")')).toBeVisible();
+      await expect(page.locator('a.expanded-nav-bar-item:has-text("Articles")')).toBeVisible();
       await expect(page.locator('a.expanded-nav-bar-item:has-text("About me")')).toBeVisible();
       await expect(page.locator('a.expanded-nav-bar-item:has-text("Hire me")')).toBeVisible();
     });
@@ -74,12 +72,12 @@ test.describe("Homepage", () => {
       await page.waitForLoadState("networkidle");
 
       const buttonsToTest = [
-        { text: "Explore articles", url: ROUTES.BLOGS_HUB.path },
-        { text: "View courses", url: ROUTES.COURSES_HUB.path },
+        { text: "Explore articles", url: ROUTES.ARTICLES_HUB.path },
+        { text: "View courses", url: `${ROUTES.ARTICLES_HUB.path}?type=${ARTICLE_TYPES.COURSE}` },
         { text: "Read my full story", url: ROUTES.ABOUT_ME.path },
-        { text: "View all blogs", url: ROUTES.BLOGS_HUB.path },
-        { text: "View all courses", url: ROUTES.COURSES_HUB.path },
-        { text: "View all images", url: ROUTES.ASTRONOMY_HUB.path },
+        { text: "View all blogs", url: `${ROUTES.ARTICLES_HUB.path}?type=${ARTICLE_TYPES.BLOG}` },
+        { text: "View all courses", url: `${ROUTES.ARTICLES_HUB.path}?type=${ARTICLE_TYPES.COURSE}` },
+        { text: "View all images", url: `${ROUTES.ARTICLES_HUB.path}?type=${ARTICLE_TYPES.ASTRONOMY}` },
       ];
 
       for (const { text, url } of buttonsToTest) {

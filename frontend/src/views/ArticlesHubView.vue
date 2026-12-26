@@ -1,9 +1,8 @@
 <template>
   <ArticlesHub
-    article-title="Courses"
-    search-placeholder="Search courses"
-    sort-placeholder="Show me courses sorted by..."
-    :article-type="ARTICLE_TYPES.COURSE"
+    article-title="Articles"
+    search-placeholder="Search articles"
+    sort-placeholder="Show me articles sorted by..."
     @show-toast="$emit('show-toast', $event)"
   />
 </template>
@@ -13,30 +12,23 @@
 import ArticlesHub from "@/components/ArticlesHub.vue";
 
 // Constants
-import { PAGE_KEYS, ARTICLE_TYPES } from "@/constants";
+import { PAGE_KEYS } from "@/constants";
 
-// Utils
+// Composables
 import { useHubPage } from "@/composables/useHubPage";
 
 export default {
-  name: "CoursesHub",
+  name: "ArticlesHubView",
   components: {
     ArticlesHub,
   },
   emits: ["show-toast", "page-visited"],
   setup(props, { emit }) {
     useHubPage({
-      pageKey: PAGE_KEYS.COURSES,
-      title: "Courses by Imad Saddik",
+      pageKey: PAGE_KEYS.ARTICLES,
+      title: "Articles by Imad Saddik",
       emit,
     });
   },
-  data() {
-    return {
-      ARTICLE_TYPES,
-    };
-  },
 };
 </script>
-
-<style scoped></style>

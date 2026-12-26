@@ -74,7 +74,7 @@ describe("CardGroup", () => {
     const push = vi.fn();
     const wrapper = factory({}, { global: { mocks: { $router: { push } } } });
     await wrapper.find(".cards-group-button").trigger("click");
-    expect(push).toHaveBeenCalledWith({ path: "/articles" });
+    expect(push).toHaveBeenCalledWith("/articles");
   });
 
   it("renders the provided title and button label", () => {

@@ -24,7 +24,7 @@ class MeilisearchService:
     async def search(self, request: SearchRequest) -> SearchResponse:
         filter_conditions = self.get_filter_conditions(request)
         sorting_criteria = self.get_sorting_criteria(request)
-        has_type_filter = bool(self._get_selected_types(request))
+        active_facets = self._get_active_facets(request)
 
         search_coro = self.index.search(
             query=request.query,
@@ -36,20 +36,23 @@ class MeilisearchService:
             offset=request.offset,
         )
 
-        if has_type_filter:
-            # Compute type facet counts without the type filter so unselected types remain visible.
-            non_type_filter = self.get_filter_conditions(request, include_type_filter=False)
-            type_facet_coro = self.index.search(
+        # Compute disjunctive facet counts for each filtered dimension so sibling options remain visible.
+        facet_coros = [
+            self.index.search(
                 query=request.query,
-                filter=non_type_filter or None,
-                facets=["type"],
+                filter=self.get_filter_conditions(request, exclude_facet=facet_name) or None,
+                facets=[facet_name],
                 limit=0,
             )
-            results, type_facet_results = await asyncio.gather(search_coro, type_facet_coro)
-            type_facets = (type_facet_results.facet_distribution or {}).get("type", {})
-        else:
-            results = await search_coro
-            type_facets = (results.facet_distribution or {}).get("type", {})
+            for facet_name in active_facets
+        ]
+
+        query_results = await asyncio.gather(search_coro, *facet_coros)
+        results = query_results[0]
+        facet_overrides = {
+            facet_name: (facet_result.facet_distribution or {}).get(facet_name, {})
+            for facet_name, facet_result in zip(active_facets, query_results[1:])
+        }
 
         hits = []
         for hit in results.hits:
@@ -59,9 +62,9 @@ class MeilisearchService:
 
         facet_distribution_data = results.facet_distribution or {}
         facet_distribution = FacetDistribution(
-            tags=facet_distribution_data.get("tags", {}),
-            year=facet_distribution_data.get("year", {}),
-            type=type_facets,
+            tags=facet_overrides.get("tags", facet_distribution_data.get("tags", {})),
+            year=facet_overrides.get("year", facet_distribution_data.get("year", {})),
+            type=facet_overrides.get("type", facet_distribution_data.get("type", {})),
         )
 
         return SearchResponse(
@@ -71,9 +74,9 @@ class MeilisearchService:
             processing_time_ms=results.processing_time_ms,
         )
 
-    def get_filter_conditions(self, data: SearchRequest, include_type_filter: bool = True) -> str:
+    def get_filter_conditions(self, data: SearchRequest, exclude_facet: str | None = None) -> str:
         conditions = []
-        if include_type_filter:
+        if exclude_facet != "type":
             selected_types = self._get_selected_types(data)
             if len(selected_types) == 1:
                 conditions.append(f"type = '{selected_types[0].value}'")
@@ -81,22 +84,29 @@ class MeilisearchService:
                 types_list = [f"'{article_type.value}'" for article_type in selected_types]
                 conditions.append(f"type IN [{', '.join(types_list)}]")
 
-        if data.filters.years:
+        if exclude_facet != "year" and data.filters.years:
             years_list = [f"'{self._sanitize(year)}'" for year in data.filters.years]
             conditions.append(f"year IN [{', '.join(years_list)}]")
 
-        if data.filters.tags:
+        if exclude_facet != "tags" and data.filters.tags:
             tags_list = [f"'{self._sanitize(tag)}'" for tag in data.filters.tags]
             conditions.append(f"tags IN [{', '.join(tags_list)}]")
 
         return " AND ".join(conditions) if conditions else ""
 
+    def _get_active_facets(self, data: SearchRequest) -> list[str]:
+        return [
+            facet_name
+            for facet_name, is_active in (
+                ("type", bool(self._get_selected_types(data))),
+                ("year", bool(data.filters.years)),
+                ("tags", bool(data.filters.tags)),
+            )
+            if is_active
+        ]
+
     def _get_selected_types(self, data: SearchRequest) -> list[ArticleType]:
-        if data.article_types is not None:
-            return list(dict.fromkeys(data.article_types))
-        if data.article_type is not None:
-            return [data.article_type]
-        return []
+        return list(dict.fromkeys(data.article_types))
 
     def get_sorting_criteria(self, data: SearchRequest) -> list[str]:
         sort_by = SortableField.DATE

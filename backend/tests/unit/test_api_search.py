@@ -34,7 +34,7 @@ def test_search_articles(mock_service, client):
 
     payload = {
         "query": "test",
-        "article_type": ArticleType.BLOG_POST,
+        "article_types": [ArticleType.BLOG_POST.value],
         "filters": {"years": ["2023"], "tags": ["tag1"]},
         "size": 5,
     }
