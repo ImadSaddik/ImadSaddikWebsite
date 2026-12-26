@@ -264,5 +264,6 @@ frontend/test-results/
 frontend/stats.json
 frontend/stats.html
 .agents/skills/lighthouse-audit/reports/
+.agents/skills/search-console-audit/reports/
 
 dashboard_analysis/*.json
