@@ -3,12 +3,12 @@
     <ul v-if="options.length > 0" class="checkbox-group">
       <li v-for="option in options" :key="option.value" class="checkbox-item" @click="toggleSelection(option.value)">
         <input
-          :id="`checkbox-${option.value}`"
+          :id="getCheckboxId(option.value)"
           type="checkbox"
           :value="option.value"
           :checked="isSelected(option.value)"
         />
-        <label :for="`checkbox-${option.value}`" @click.prevent
+        <label :for="getCheckboxId(option.value)" @click.prevent
           >{{ option.label }} <span class="checkbox-count">({{ option.count }})</span></label
         >
       </li>
@@ -20,6 +20,8 @@
 </template>
 
 <script>
+let nextCheckboxGroupId = 0;
+
 export default {
   name: "CheckboxGroup",
   props: {
@@ -31,9 +33,30 @@ export default {
       type: Array,
       default: () => [],
     },
+    groupId: {
+      type: String,
+      default: "",
+    },
   },
   emits: ["update:modelValue"],
+  data() {
+    nextCheckboxGroupId += 1;
+    return {
+      generatedGroupId: `group-${nextCheckboxGroupId}`,
+    };
+  },
+  computed: {
+    resolvedGroupId() {
+      return this.groupId || this.generatedGroupId;
+    },
+  },
   methods: {
+    getCheckboxId(optionValue) {
+      const sanitizedValue = String(optionValue)
+        .toLowerCase()
+        .replace(/[^a-z0-9_-]+/g, "-");
+      return `checkbox-${this.resolvedGroupId}-${sanitizedValue}`;
+    },
     isSelected(optionValue) {
       return this.modelValue.includes(optionValue);
     },
