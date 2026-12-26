@@ -1,6 +1,6 @@
 ---
 name: lighthouse-audit
-description: Run headless Google Lighthouse performance, accessibility, best practices, and SEO audits on ImadSaddikWebsite views across desktop and mobile, with automatic article route discovery and JSON report analysis.
+description: Run headless Google Lighthouse performance, accessibility, best practices, and SEO audits on ImadSaddikWebsite views across desktop and mobile, with automatic small, medium, and large article discovery and JSON report analysis.
 ---
 
 # Lighthouse audit skill
@@ -25,15 +25,17 @@ pnpm build
 pnpm preview
 ```
 
-The runner checks `http://localhost:8080` before starting audits and exits with an actionable message if the preview server is offline. To audit `article_detail` (or `--all`), the FastAPI backend on `http://localhost:8000` and Meilisearch must also be running so that the script can discover a live blog slug.
+The runner checks both `http://localhost:8080` and `http://localhost:8000/api/health` before starting audits, and it exits with an actionable message if either service is offline. Keep Meilisearch running on port 7700 as well so that article recommendations, clap counts, search, and visitor tracking succeed without console errors skewing Best Practices scores.
 
 ## Audited views
 
-The suite covers the site's main routes without requiring browser storage seeding because the website uses a single dark space palette and has no watchlist feature.
+The suite covers the site's main static routes plus three articles chosen automatically by scanning `frontend/src/articles/*/*/content.md` by file size. No browser storage seeding is required because the website uses a single dark space palette and has no watchlist feature.
 
 - **Home (`home`, `/`)**: Landing page load performance, hero rendering, and navigation layout stability.
 - **Articles hub (`articles`, `/articles`)**: Search, filter sidebar, and card listing rendering.
-- **Article detail (`article_detail`, `/blogs/:slug`)**: Dynamically discovers the latest blog post from `POST http://localhost:8000/api/articles/latest` and audits full Markdown article rendering.
+- **Small article (`article_small`, smallest `content.md`)**: Lightest article route (for example, a YouTube-first course page) to verify baseline article overhead.
+- **Medium article (`article_medium`, median `content.md`)**: Representative blog post with mixed prose, media, and code blocks.
+- **Large article (`article_large`, largest `content.md`)**: Heaviest article route to expose regressions in Shiki highlighting, DOM size, lazy-loaded images, TBT, and CLS.
 - **About me (`about_me`, `/about-me`)**: Long-form story page typography, images, and layout stability.
 - **Hire me (`hire_me`, `/hire-me`)**: Service page rendering and interactive links.
 

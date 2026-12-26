@@ -69,7 +69,7 @@ def _configure_run_parser(subparsers: _SubParsersAction[ArgumentParser]) -> None
     run_parser.add_argument(
         "--backend-url",
         default=DEFAULT_BACKEND_URL,
-        help=f"Backend API URL for latest article discovery (default: {DEFAULT_BACKEND_URL})",
+        help=f"Backend API URL for readiness checks (default: {DEFAULT_BACKEND_URL})",
     )
     run_parser.add_argument(
         "--output-dir",
@@ -114,7 +114,7 @@ def handle_run_command(arguments: Namespace) -> None:
     )
     analyzer = LighthouseAnalyzer(console=console)
 
-    _ensure_preview_server_ready(runner, arguments.base_url)
+    _ensure_services_ready(runner, arguments.base_url, arguments.backend_url)
 
     form_factors = _resolve_form_factors(arguments.form_factor)
     reports = (
@@ -125,23 +125,35 @@ def handle_run_command(arguments: Namespace) -> None:
     _display_run_results(analyzer, reports)
 
 
-def _ensure_preview_server_ready(runner: LighthouseRunner, base_url: str) -> None:
-    if runner.verify_server_readiness():
-        return
-
-    console.print(
-        Panel(
-            f"[bold red]Target preview server is unreachable at {base_url}.[/bold red]\n\n"
-            "Lighthouse requires the production preview build to be running.\n"
-            "Start it in another terminal:\n\n"
-            "  [cyan]cd frontend[/cyan]\n"
-            "  [cyan]pnpm build[/cyan]\n"
-            "  [cyan]pnpm preview[/cyan]",
-            title="Preview server offline",
-            box=box.ROUNDED,
+def _ensure_services_ready(runner: LighthouseRunner, base_url: str, backend_url: str) -> None:
+    if not runner.verify_server_readiness():
+        console.print(
+            Panel(
+                f"[bold red]Target preview server is unreachable at {base_url}.[/bold red]\n\n"
+                "Lighthouse requires the production preview build to be running.\n"
+                "Start it in another terminal:\n\n"
+                "  [cyan]cd frontend[/cyan]\n"
+                "  [cyan]pnpm build[/cyan]\n"
+                "  [cyan]pnpm preview[/cyan]",
+                title="Preview server offline",
+                box=box.ROUNDED,
+            )
         )
-    )
-    sys.exit(1)
+        sys.exit(1)
+
+    if not runner.verify_backend_readiness():
+        console.print(
+            Panel(
+                f"[bold red]Backend API is unreachable at {backend_url}/api/health.[/bold red]\n\n"
+                "Run the full stack so that API calls do not fail and skew Best Practices scores.\n"
+                "Start the backend in another terminal (with Meilisearch running on port 7700):\n\n"
+                "  [cyan]cd backend[/cyan]\n"
+                "  [cyan]uvicorn main:app --reload --host 0.0.0.0 --port 8000[/cyan]",
+                title="Backend API offline",
+                box=box.ROUNDED,
+            )
+        )
+        sys.exit(1)
 
 
 def _resolve_form_factors(form_factor_argument: str) -> list[str]:
@@ -207,12 +219,15 @@ def _print_run_header(
     form_factors: list[str],
     output_directory: str,
 ) -> None:
-    targets_label = ", ".join(target.view_name for target in targets)
+    target_lines = "\n".join(
+        f"  - [cyan]{target.view_name}[/cyan]: {target.path}" + (f" ({target.detail})" if target.detail else "")
+        for target in targets
+    )
     devices_label = ", ".join(form_factors)
     console.print(
         Panel(
             f"[bold green]Starting Lighthouse audits against {base_url}[/bold green]\n"
-            f"[bold]Targets:[/bold] {targets_label}\n"
+            f"[bold]Targets:[/bold]\n{target_lines}\n"
             f"[bold]Devices:[/bold] {devices_label}\n"
             f"[bold]Output directory:[/bold] {output_directory}",
             title="Lighthouse audit suite",

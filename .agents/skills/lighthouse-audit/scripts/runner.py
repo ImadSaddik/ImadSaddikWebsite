@@ -4,7 +4,7 @@ import subprocess
 from dataclasses import dataclass
 from http import HTTPStatus
 from pathlib import Path
-from typing import Any
+from typing import NamedTuple
 
 import httpx
 from rich.console import Console
@@ -12,15 +12,26 @@ from rich.console import Console
 DEFAULT_PREVIEW_URL = "http://localhost:8080"
 DEFAULT_BACKEND_URL = "http://localhost:8000"
 DEFAULT_REPORTS_DIR = Path(__file__).resolve().parent.parent / "reports"
+DEFAULT_ARTICLES_DIR = Path(__file__).resolve().parents[4] / "frontend" / "src" / "articles"
 HTTP_TIMEOUT_SECONDS = 5.0
 
+ARTICLE_CATEGORIES = ("blogs", "courses", "astronomy")
 STATIC_VIEW_PATHS = {
     "home": "/",
     "articles": "/articles",
     "about_me": "/about-me",
     "hire_me": "/hire-me",
 }
-VALID_VIEWS = ("home", "articles", "article_detail", "about_me", "hire_me")
+ARTICLE_SIZE_VIEWS = ("article_small", "article_medium", "article_large")
+VALID_VIEWS = ("home", "articles", *ARTICLE_SIZE_VIEWS, "about_me", "hire_me")
+
+
+class ArticleEntry(NamedTuple):
+    """Represents a Markdown article discovered on disk."""
+
+    size_bytes: int
+    category: str
+    slug: str
 
 
 @dataclass(frozen=True)
@@ -29,6 +40,7 @@ class AuditTarget:
 
     view_name: str
     path: str
+    detail: str = ""
 
 
 class LighthouseRunner:
@@ -39,30 +51,39 @@ class LighthouseRunner:
         base_url: str = DEFAULT_PREVIEW_URL,
         backend_url: str = DEFAULT_BACKEND_URL,
         output_directory: Path | None = None,
+        articles_directory: Path | None = None,
         console: Console | None = None,
     ) -> None:
         self.base_url = base_url.rstrip("/")
         self.backend_url = backend_url.rstrip("/")
         self.output_directory = output_directory or DEFAULT_REPORTS_DIR
+        self.articles_directory = articles_directory or DEFAULT_ARTICLES_DIR
         self.console = console or Console()
 
     def verify_server_readiness(self) -> bool:
         """Return True when the preview server responds with HTTP 200."""
+        return self._check_endpoint_ok(f"{self.base_url}/")
+
+    def verify_backend_readiness(self) -> bool:
+        """Return True when the backend health endpoint responds with HTTP 200."""
+        return self._check_endpoint_ok(f"{self.backend_url}/api/health")
+
+    def _check_endpoint_ok(self, url: str) -> bool:
         try:
             with httpx.Client(timeout=HTTP_TIMEOUT_SECONDS) as client:
-                response = client.get(f"{self.base_url}/")
+                response = client.get(url)
                 return response.status_code == HTTPStatus.OK
         except httpx.HTTPError:
             return False
 
     def resolve_audit_targets(self, view_name: str | None = None) -> list[AuditTarget]:
-        """Build the list of audit targets, discovering a live article slug only when needed."""
+        """Build the list of audit targets, discovering small, medium, and large articles when needed."""
         if not view_name or view_name == "all":
-            latest_blog_slug = self.discover_latest_blog_slug()
+            article_targets = self._build_article_size_targets()
             return [
                 AuditTarget(view_name="home", path=STATIC_VIEW_PATHS["home"]),
                 AuditTarget(view_name="articles", path=STATIC_VIEW_PATHS["articles"]),
-                AuditTarget(view_name="article_detail", path=f"/blogs/{latest_blog_slug}"),
+                *article_targets.values(),
                 AuditTarget(view_name="about_me", path=STATIC_VIEW_PATHS["about_me"]),
                 AuditTarget(view_name="hire_me", path=STATIC_VIEW_PATHS["hire_me"]),
             ]
@@ -70,46 +91,53 @@ class LighthouseRunner:
         if view_name in STATIC_VIEW_PATHS:
             return [AuditTarget(view_name=view_name, path=STATIC_VIEW_PATHS[view_name])]
 
-        if view_name == "article_detail":
-            latest_blog_slug = self.discover_latest_blog_slug()
-            return [AuditTarget(view_name="article_detail", path=f"/blogs/{latest_blog_slug}")]
+        if view_name in ARTICLE_SIZE_VIEWS:
+            article_targets = self._build_article_size_targets()
+            return [article_targets[view_name]]
 
         raise ValueError(f"Unknown view name '{view_name}'. Valid views are: {', '.join(VALID_VIEWS)}, all.")
 
-    def discover_latest_blog_slug(self) -> str:
-        """Fetch the latest blog post slug from the backend API."""
-        endpoint = f"{self.backend_url}/api/articles/latest"
-        payload = {"article_type": "blog-post", "limit": 1}
+    def _build_article_size_targets(self) -> dict[str, AuditTarget]:
+        entries = self.discover_articles_by_size()
+        selected = {
+            "article_small": entries[0],
+            "article_medium": entries[len(entries) // 2],
+            "article_large": entries[-1],
+        }
+        return {
+            view_name: AuditTarget(
+                view_name=view_name,
+                path=f"/{entry.category}/{entry.slug}",
+                detail=f"{entry.size_bytes / 1024:.1f} KB",
+            )
+            for view_name, entry in selected.items()
+        }
 
-        try:
-            with httpx.Client(timeout=HTTP_TIMEOUT_SECONDS) as client:
-                response = client.post(endpoint, json=payload)
-        except httpx.HTTPError as error:
-            raise RuntimeError(
-                f"Failed to connect to backend at {self.backend_url} while discovering an article slug: {error}"
-            ) from error
+    def discover_articles_by_size(self) -> list[ArticleEntry]:
+        """Scan article Markdown files and return them sorted from smallest to largest."""
+        if not self.articles_directory.exists():
+            raise RuntimeError(f"Articles directory not found: {self.articles_directory}")
 
-        if response.status_code != HTTPStatus.OK:
-            raise RuntimeError(
-                f"Backend endpoint {endpoint} returned status {response.status_code}: {response.text}"
+        entries: list[ArticleEntry] = []
+        for markdown_path in self.articles_directory.glob("*/*/content.md"):
+            category = markdown_path.parent.parent.name
+            if category not in ARTICLE_CATEGORIES:
+                continue
+            entries.append(
+                ArticleEntry(
+                    size_bytes=markdown_path.stat().st_size,
+                    category=category,
+                    slug=markdown_path.parent.name,
+                )
             )
 
-        slug = self._extract_first_slug(response.json())
-        if not slug:
+        if not entries:
             raise RuntimeError(
-                "No blog posts returned by the backend. Ensure Meilisearch is running and seeded before auditing article_detail."
+                f"No articles found under {self.articles_directory}. Expected <category>/<slug>/content.md files."
             )
-        return slug
 
-    def _extract_first_slug(self, response_data: dict[str, Any]) -> str | None:
-        hits = response_data.get("hits", [])
-        if not isinstance(hits, list):
-            return None
-
-        for hit in hits:
-            if isinstance(hit, dict) and isinstance(hit.get("name"), str) and hit["name"]:
-                return hit["name"]
-        return None
+        entries.sort(key=lambda entry: (entry.size_bytes, entry.category, entry.slug))
+        return entries
 
     def run_audit(
         self,
