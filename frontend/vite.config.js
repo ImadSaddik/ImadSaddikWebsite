@@ -66,12 +66,8 @@ export default defineConfig({
     rollupOptions: {
       output: {
         manualChunks(id) {
-          if (id.includes("shiki") || id.includes("@shikijs")) {
-            return "vendor-shiki";
-          }
-
           if (id.includes("node_modules")) {
-            if (id.includes("katex")) {
+            if (id.includes("katex") || id.includes("shiki") || id.includes("oniguruma")) {
               return;
             }
             if (id.includes("vue") || id.includes("vue-router") || id.includes("@vue")) {

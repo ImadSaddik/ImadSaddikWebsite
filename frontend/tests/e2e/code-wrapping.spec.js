@@ -2,6 +2,7 @@ import { test, expect } from "@playwright/test";
 import { ROUTES } from "@/constants";
 
 const ARTICLE_WITH_WIDE_BLOCKS = `${ROUTES.BLOGS_HUB.path}/how-to-manually-deploy-a-vuejs-and-fastapi-application`;
+const CODE_PRE_SELECTOR = "pre.shiki, pre.shiki-placeholder";
 
 async function findOverflowingIndices(locator) {
   return locator.evaluateAll((elements) =>
@@ -16,20 +17,20 @@ test.describe("Code wrapping", () => {
   test.beforeEach(async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 720 });
     await page.goto(ARTICLE_WITH_WIDE_BLOCKS);
-    await page.locator("pre.shiki").first().waitFor({ state: "visible" });
+    await page.locator(CODE_PRE_SELECTOR).first().waitFor({ state: "visible" });
   });
 
   test("global Wrap code toggle wraps and unwraps wide code blocks and code outputs", async ({ page }) => {
-    const shikiPres = page.locator("pre.shiki");
+    const codePres = page.locator(CODE_PRE_SELECTOR);
     const outputPres = page.locator("pre.code-output-container");
 
-    const wideCodeIndices = await findOverflowingIndices(shikiPres);
+    const wideCodeIndices = await findOverflowingIndices(codePres);
     const wideOutputIndices = await findOverflowingIndices(outputPres);
 
     expect(wideCodeIndices.length).toBeGreaterThan(0);
     expect(wideOutputIndices.length).toBeGreaterThan(0);
 
-    const wideCodePre = shikiPres.nth(wideCodeIndices[0]);
+    const wideCodePre = codePres.nth(wideCodeIndices[0]);
     const wideOutputPre = outputPres.nth(wideOutputIndices[0]);
 
     const wrapToggle = page.locator('label[for="wrap-code"]');
@@ -54,16 +55,16 @@ test.describe("Code wrapping", () => {
   });
 
   test("per-block wrap button wraps only its block and hides controls after mouse leaves", async ({ page }) => {
-    const shikiPres = page.locator("pre.shiki");
-    const wideCodeIndices = await findOverflowingIndices(shikiPres);
+    const codePres = page.locator(CODE_PRE_SELECTOR);
+    const wideCodeIndices = await findOverflowingIndices(codePres);
     expect(wideCodeIndices.length).toBeGreaterThanOrEqual(2);
 
-    const shikiContainers = page.locator(".code-container:has(pre.shiki)");
-    const firstContainer = shikiContainers.nth(wideCodeIndices[0]);
-    const secondContainer = shikiContainers.nth(wideCodeIndices[1]);
+    const codeContainers = page.locator(`.code-container:has(${CODE_PRE_SELECTOR})`);
+    const firstContainer = codeContainers.nth(wideCodeIndices[0]);
+    const secondContainer = codeContainers.nth(wideCodeIndices[1]);
 
-    const firstPre = firstContainer.locator("pre.shiki");
-    const secondPre = secondContainer.locator("pre.shiki");
+    const firstPre = firstContainer.locator(CODE_PRE_SELECTOR);
+    const secondPre = secondContainer.locator(CODE_PRE_SELECTOR);
     const wrapButton = firstContainer.locator(".code-wrap-button");
     const copyButton = firstContainer.locator(".code-copy-button");
 

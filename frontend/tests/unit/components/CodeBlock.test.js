@@ -23,9 +23,20 @@ describe("CodeBlock", () => {
 
   beforeEach(() => {
     vi.useFakeTimers();
+    class AutoIntersectingObserver {
+      constructor(callback) {
+        this.callback = callback;
+      }
+      observe() {
+        this.callback([{ isIntersecting: true }]);
+      }
+      disconnect() {}
+    }
+    vi.stubGlobal("IntersectionObserver", AutoIntersectingObserver);
   });
 
   afterEach(() => {
+    vi.unstubAllGlobals();
     vi.useRealTimers();
     vi.restoreAllMocks();
   });
@@ -194,7 +205,13 @@ describe("CodeBlock", () => {
       .mockReturnValueOnce(secondPromise);
 
     const wrapper = factory({ code: "first()", language: "javascript" });
+    await vi.waitFor(() => {
+      expect(spy).toHaveBeenCalledTimes(1);
+    });
     await wrapper.setProps({ code: "second()" });
+    await vi.waitFor(() => {
+      expect(spy).toHaveBeenCalledTimes(2);
+    });
 
     resolveSecond('<pre class="shiki"><code><span class="line">second()</span></code></pre>');
     await vi.waitFor(() => {
@@ -207,5 +224,45 @@ describe("CodeBlock", () => {
     expect(wrapper.find("pre.shiki").text()).toContain("second()");
     expect(wrapper.find("pre.shiki").text()).not.toContain("first()");
     expect(spy).toHaveBeenCalledTimes(2);
+  });
+
+  it("defers highlighting until the code block intersects the viewport", async () => {
+    let observerCallback;
+    const observe = vi.fn();
+    const disconnect = vi.fn();
+
+    class MockIntersectionObserver {
+      constructor(callback) {
+        observerCallback = callback;
+      }
+      observe = observe;
+      disconnect = disconnect;
+    }
+
+    vi.stubGlobal("IntersectionObserver", MockIntersectionObserver);
+    const spy = vi.spyOn(shikiService, "highlightCode");
+
+    const wrapper = factory({ code: "const deferred = true;", language: "javascript" });
+    await wrapper.vm.$nextTick();
+
+    expect(observe).toHaveBeenCalledTimes(1);
+    expect(spy).not.toHaveBeenCalled();
+    expect(wrapper.find("pre.shiki-placeholder").text()).toContain("const deferred = true;");
+
+    observerCallback([{ isIntersecting: false }]);
+    await wrapper.vm.$nextTick();
+    expect(spy).not.toHaveBeenCalled();
+    expect(disconnect).not.toHaveBeenCalled();
+
+    observerCallback([{ isIntersecting: true }]);
+    await vi.waitFor(() => {
+      expect(wrapper.find("pre.shiki").exists()).toBe(true);
+    });
+
+    expect(spy).toHaveBeenCalledTimes(1);
+    expect(disconnect).toHaveBeenCalledTimes(1);
+
+    wrapper.unmount();
+    expect(disconnect).toHaveBeenCalledTimes(1);
   });
 });
