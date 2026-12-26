@@ -39,6 +39,7 @@
           aria-label="Toggle navigation"
           :aria-expanded="isMenuOpen"
           class="nav-menu"
+          :class="{ active: isMenuOpen }"
           @click="toggleNavMenu"
         >
           <AppIcon v-if="!isMenuOpen" name="bars" class="fa-bars custom-icons" />
@@ -81,12 +82,7 @@
     </nav>
   </section>
 
-  <div
-    v-if="isTocOpen && hasTocSections"
-    class="navbar-toc-backdrop"
-    aria-hidden="true"
-    @click="isTocOpen = false"
-  ></div>
+  <div v-if="hasOpenPanel" class="navbar-backdrop" aria-hidden="true" @click="closePanels"></div>
 </template>
 
 <script>
@@ -126,6 +122,9 @@ export default {
     hasTocSections() {
       return this.tocSections.length > 0;
     },
+    hasOpenPanel() {
+      return this.isMenuOpen || (this.isTocOpen && this.hasTocSections);
+    },
   },
   watch: {
     hasTocSections(hasSections) {
@@ -133,7 +132,7 @@ export default {
         this.isTocOpen = false;
       }
     },
-    isTocOpen(isOpen) {
+    hasOpenPanel(isOpen) {
       this.setBodyScrollLock(isOpen);
     },
   },
@@ -163,10 +162,13 @@ export default {
         tocSelectHandler.value(sectionId);
       }
     },
+    closePanels() {
+      this.isMenuOpen = false;
+      this.isTocOpen = false;
+    },
     handleKeydown(event) {
       if (event.key === "Escape") {
-        this.isMenuOpen = false;
-        this.isTocOpen = false;
+        this.closePanels();
       }
     },
     setBodyScrollLock(locked) {
@@ -207,14 +209,6 @@ export default {
   display: flex;
   align-items: center;
   gap: var(--gap-lg);
-}
-
-.collapsed-nav-bar {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  border-top: 1px solid var(--color-border);
-  background-color: var(--color-surface);
 }
 
 .nav-bar-home {
@@ -285,8 +279,9 @@ export default {
 }
 
 .mobile-nav-actions,
+.collapsed-nav-bar,
 .navbar-toc-panel,
-.navbar-toc-backdrop {
+.navbar-backdrop {
   display: none;
 }
 
@@ -393,6 +388,7 @@ export default {
     transform: rotate(180deg);
   }
 
+  .nav-menu.active,
   .nav-toc-button.active {
     border-color: var(--color-primary);
   }
@@ -404,10 +400,8 @@ export default {
     }
   }
 
+  .collapsed-nav-bar,
   .navbar-toc-panel {
-    --toc-indent-unit: 1rem;
-
-    display: block;
     position: absolute;
     top: 100%;
     left: 0;
@@ -420,10 +414,22 @@ export default {
     border-top: 1px solid var(--color-border);
     border-bottom: 1px solid var(--color-border-hover);
     box-shadow: 0 16px 32px rgba(0, 0, 0, 0.55);
+  }
+
+  .collapsed-nav-bar {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .navbar-toc-panel {
+    --toc-indent-unit: 1rem;
+
+    display: block;
     padding: var(--gap-md) var(--gap-lg);
   }
 
-  .navbar-toc-backdrop {
+  .navbar-backdrop {
     display: block;
     position: fixed;
     inset: 0;
