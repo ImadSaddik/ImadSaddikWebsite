@@ -126,7 +126,7 @@ If you use `npm` or `yarn`, replace `pnpm add -D` with `npm install -D` or `yarn
 :::: tip
 You are not limited to Font Awesome. Iconify supports dozens of open-source packs, including Lucide, Material Design, and Tabler Icons. You can browse available collections in the [Iconify icon sets directory](https://icon-sets.iconify.design/).
 
-::: image ./2_iconify_sets.png "Iconify icon sets directory showing popular collections"
+::: image ./2_iconify_sets.webp "Iconify icon sets directory showing popular collections"
 The Iconify directory lets you search and preview thousands of open-source icon sets.
 :::
 ::::

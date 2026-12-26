@@ -504,11 +504,11 @@ If you haven't set up a domain name yet and are just using your server's bare IP
 
 Because you have a fresh Nginx installation with no headers configured, you will receive a failing grade like a D or an F.
 
-::: image ./5_1_security_headers_before.png "A screenshot of a security header report showing a failing grade due to missing headers."
+::: image ./5_1_security_headers_before.webp "A screenshot of a security header report showing a failing grade due to missing headers."
 Scan results from [HTTP Observatory](https://developer.mozilla.org/en-US/observatory) showing a low score due to missing security headers.
 :::
 
-::: image ./5_2_security_headers_before.png "A screenshot of a security header report showing a failing grade due to missing headers."
+::: image ./5_2_security_headers_before.webp "A screenshot of a security header report showing a failing grade due to missing headers."
 Scan results from [SecurityHeaders.com](https://securityheaders.com/) showing a low score due to missing security headers.
 :::
 
@@ -593,55 +593,55 @@ Let's apply this process to your website. Open [Google Chrome](https://www.googl
 This guide uses Google Chrome because you can update the CSP in real-time without having to change your Nginx configuration and refresh the page repeatedly.
 :::
 
-::: image ./7_network_tab_chrome.jpg "An image showing the Chrome developer tools with the Network tab open."
+::: image ./7_network_tab_chrome.webp "An image showing the Chrome developer tools with the Network tab open."
 On the left, you can see the Network tab. On the right, you can see the website.
 :::
 
 The network tab is empty. Refresh the page to see all the resources your website is trying to load.
 
-::: image ./8_network_tab_with_resources.jpg "An image showing the Chrome developer tools with the Network tab populated with resources."
+::: image ./8_network_tab_with_resources.webp "An image showing the Chrome developer tools with the Network tab populated with resources."
 The network tab is now populated with all the resources your website is trying to load.
 :::
 
 Now, right click on the first resource in the list and select "Show all overrides".
 
-::: image ./9_show_all_overrides.png "An image showing how to find the "Show all overrides" option in the Chrome developer tools."
+::: image ./9_show_all_overrides.webp "An image showing how to find the "Show all overrides" option in the Chrome developer tools."
 Select "Show all overrides" in the menu.
 :::
 
 This will open the "Overrides" tab, which allows you to edit the response headers in real-time. Click on "Select folder for overrides", create a new folder on your desktop, and select it.
 
-::: image ./10_select_folder_for_overrides.png "An image showing how to select a folder for overrides in the Chrome developer tools."
+::: image ./10_select_folder_for_overrides.webp "An image showing how to select a folder for overrides in the Chrome developer tools."
 Create a new folder on your desktop and select it for overrides.
 :::
 
 Now, go back to the Network tab. Right click on the first resource again and click on "Override headers". After you do that, Google Chrome will create a file called `.headers` in the folder you selected.
 
-::: image ./11_override_headers.png "An image showing how to select "Override headers" in the Chrome developer tools."
+::: image ./11_override_headers.webp "An image showing how to select "Override headers" in the Chrome developer tools."
 Select "Override headers" in the menu and verify that a .headers file is created in your overrides folder.
 :::
 
 Before opening the `.headers` file, click on "Add header" and type `Content-Security-Policy` as the header name and `default-src 'none';` as the value. This is your starting point: a policy that blocks everything.
 
-::: image ./12_add_csp_header.png "An image showing how to add a Content-Security-Policy header in the Chrome developer tools."
+::: image ./12_add_csp_header.webp "An image showing how to add a Content-Security-Policy header in the Chrome developer tools."
 Add a Content-Security-Policy header with the value `default-src 'none';`.
 :::
 
 Now, click on the `.headers` file and change `Apply to` from whatever resource it is on to `*`. This tells Chrome to apply this CSP to every single resource on the page.
 
-::: image ./13_apply_to_all_resources.png "An image showing how to change the "Apply to" setting for the overridden header in the Chrome developer tools."
+::: image ./13_apply_to_all_resources.webp "An image showing how to change the "Apply to" setting for the overridden header in the Chrome developer tools."
 Change the "Apply to" setting to `*` to apply the CSP to all resources on the page.
 :::
 
 Refresh the page. It will look completely broken because all resources are blocked.
 
-::: image ./14_website_broken_due_to_csp.png "An image showing the website completely broken due to the strict CSP."
+::: image ./14_website_broken_due_to_csp.webp "An image showing the website completely broken due to the strict CSP."
 The website looks completely broken because all resources are blocked by the strict CSP.
 :::
 
 Open the console tab. You will see a sea of red errors. Each error tells you exactly what resource was blocked and where it came from.
 
-::: image ./15_csp_errors_in_console.png "An image showing the console tab filled with CSP violation errors."
+::: image ./15_csp_errors_in_console.webp "An image showing the console tab filled with CSP violation errors."
 The console is filled with CSP violation errors, each showing what was blocked and where it came from.
 :::
 
@@ -663,7 +663,7 @@ Let's start relaxing the policy by allowing everything from your own domain. Thi
 
 Now, refresh the page. You will see that some resources are now loading, but many are still blocked.
 
-::: image ./16_website_partially_loading.png "An image showing the website partially loading after allowing 'self' in the CSP."
+::: image ./16_website_partially_loading.webp "An image showing the website partially loading after allowing 'self' in the CSP."
 The website is partially loading after allowing 'self' in the CSP, but many resources are still blocked.
 :::
 
@@ -733,7 +733,7 @@ You will see a new error for `font-src` after you apply this fix. You can get ah
 
 Reload the page again. The errors for stylesheets and fonts should be gone, and your icons and fonts should be loading correctly. We have one final error to fix: inline styles and `SVG` images.
 
-::: image ./17_remaining_csp_errors.png "An image showing the remaining CSP errors for inline styles and SVG images."
+::: image ./17_remaining_csp_errors.webp "An image showing the remaining CSP errors for inline styles and SVG images."
 The remaining CSP errors are for inline styles and SVG images.
 :::
 
@@ -788,13 +788,13 @@ sudo systemctl reload nginx
 
 Now, if you refresh your website at `http://<your_server_ip>`, you should see zero errors in the console related to the CSP.
 
-::: image ./18_csp_errors_resolved.png "An image showing a clean console with no CSP errors."
+::: image ./18_csp_errors_resolved.webp "An image showing a clean console with no CSP errors."
 The console is now clean with no CSP errors.
 :::
 
 Visit [SecurityHeaders.com](https://securityheaders.com/) and enter your IP address again. Your grade should now be an A, the highest possible score.
 
-::: image ./19_security_headers_after.png "A screenshot of a security header report showing an A grade after adding security headers."
+::: image ./19_security_headers_after.webp "A screenshot of a security header report showing an A grade after adding security headers."
 Your server now receives an A grade after adding security headers.
 :::
 

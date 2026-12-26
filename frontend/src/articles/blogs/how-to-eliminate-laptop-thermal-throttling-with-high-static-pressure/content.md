@@ -33,7 +33,7 @@ To track the performance across these setups, I used [HWiNFO](https://www.hwinfo
 
 After exporting and cleaning the CSV data, I generated the graph below to compare how all three configurations performed.
 
-::: image ./1_cpu_package_temperature_smoothed.png "Line graph showing CPU package temperature over a 10-minute test duration for flat surface, lifted, and Flydigi BS2 configurations."
+::: image ./1_cpu_package_temperature_smoothed.webp "Line graph showing CPU package temperature over a 10-minute test duration for flat surface, lifted, and Flydigi BS2 configurations."
 All three configurations quickly spike and flatten out near the 94°C thermal throttling limit.
 :::
 
@@ -49,7 +49,7 @@ While the standard model tops out at a weak 3000 RPM, a lack of raw power is onl
 
 This combination of a weak motor and a choked air supply completely prevents the cooler from building the high static pressure needed to push air into the laptop's internal heatsinks.
 
-::: image ./2_flydigi_bs2_intake_openings.png "Close-up photograph of the Flydigi BS2 cooling pad intake chamber, highlighting the restricted side openings."
+::: image ./2_flydigi_bs2_intake_openings.webp "Close-up photograph of the Flydigi BS2 cooling pad intake chamber, highlighting the restricted side openings."
 The restrictive intake design of the Flydigi BS2, showing the small side openings that limit total airflow.
 :::
 
@@ -89,7 +89,7 @@ This is the exact engineering approach taken by the IETS GT500.
 
 To test if static pressure solves the thermal throttling problem, I bought the IETS GT500. This device is built precisely around the two physical requirements we just looked at: a completely open intake and an industrial-grade motor.
 
-::: image ./3_iets_gt500_top_down.png "Top-down diagram of the IETS GT500 cooler with an arrow pointing to the wide, open blue air chamber surrounding the central intake."
+::: image ./3_iets_gt500_top_down.webp "Top-down diagram of the IETS GT500 cooler with an arrow pointing to the wide, open blue air chamber surrounding the central intake."
 The massive, completely open air chamber of the GT500, designed to eliminate intake restrictions and allow maximum airflow distribution.
 :::
 
@@ -114,7 +114,7 @@ After collecting the logs, I parsed the HWiNFO data into two graphs to show the 
 
 Let's start with the CPU package temperature:
 
-::: image ./4_cpu_package_temperature_gt500.png "Line graph showing CPU package temperature over a 41-minute gaming session, with a clear drop after the GT500 is turned on at the 12-minute mark."
+::: image ./4_cpu_package_temperature_gt500.webp "Line graph showing CPU package temperature over a 41-minute gaming session, with a clear drop after the GT500 is turned on at the 12-minute mark."
 The CPU package temperature during the gaming session, showing a significant drop after the GT500 is activated at 12 minutes.
 :::
 
@@ -124,7 +124,7 @@ The moment the turbine was set to 5000 RPM at the 12-minute mark, the thermal tr
 
 Moving over to the graphics card, the GPU temperature followed a very similar path. Here is how the RTX 4070 handled the same two-phase test:
 
-::: image ./5_gpu_temperature_gt500.png "Line graph showing GPU temperature over a 41-minute gaming session, demonstrating a steady peak around 87°C followed by a sharp drop to roughly 62°C after the GT500 is turned on."
+::: image ./5_gpu_temperature_gt500.webp "Line graph showing GPU temperature over a 41-minute gaming session, demonstrating a steady peak around 87°C followed by a sharp drop to roughly 62°C after the GT500 is turned on."
 The GPU temperature during the gaming session, highlighting the thermal drop from the 87.6°C peak down to a stable baseline once the cooler is active.
 :::
 
@@ -148,13 +148,13 @@ When looking at a massive 20+°C temperature drop, a skeptic might argue that th
 
 To prove that the IETS GT500 is actually responsible for the cooling, we must verify that the power draw remained high and the clock speeds remained stable.
 
-::: image ./6_cpu_power_draw.png "Line graph showing CPU package power draw naturally bouncing between 25W and 45W throughout the 41-minute test."
+::: image ./6_cpu_power_draw.webp "Line graph showing CPU package power draw naturally bouncing between 25W and 45W throughout the 41-minute test."
 The CPU package power draw naturally fluctuated between 25W and 45W, showing no change when the cooler turned on at the 12-minute mark.
 :::
 
 The data shows that the CPU did not throttle its consumption. It continued to draw the exact same wattage before and after the blower was activated. The graphics card tells an even more stable story:
 
-::: image ./7_gpu_power_draw.png "Line graph showing GPU power draw locked solidly between 110W and 120W across both phases of the test."
+::: image ./7_gpu_power_draw.webp "Line graph showing GPU power draw locked solidly between 110W and 120W across both phases of the test."
 The RTX 4070 maintained a heavy, stable draw between 110W and 120W for the entire 41-minute session.
 :::
 
@@ -170,7 +170,7 @@ This power data disproves the throttling theory. The hardware was generating the
 
 Because the power remained constant, we can look at the clock speeds to see if the cooler provided any actual performance benefits.
 
-::: image ./8_gpu_clock_speeds.png "Line graph showing GPU clock speeds fluctuating initially, then locking onto a flat 2460 MHz line after the cooler is activated."
+::: image ./8_gpu_clock_speeds.webp "Line graph showing GPU clock speeds fluctuating initially, then locking onto a flat 2460 MHz line after the cooler is activated."
 With the thermal ceiling removed, the GPU no longer had to limit its frequencies, resulting in a stable maximum clock speed.
 :::
 
@@ -190,7 +190,7 @@ Because of this rapid heat-soak, Phase 1 had to be cut short at the 4.5-minute m
 
 To see exactly how much faster the hardware saturated compared to the cooler spring months, let’s look at the overlaid CPU package temperatures:
 
-::: image ./9_cpu_package_temperature_spring_summer.png "Line graph comparing CPU package temperature during the spring and heatwave tests, highlighting the rapid spike caused by the extreme ambient heat."
+::: image ./9_cpu_package_temperature_spring_summer.webp "Line graph comparing CPU package temperature during the spring and heatwave tests, highlighting the rapid spike caused by the extreme ambient heat."
 The cooler performed effectively in both tests. However, the sudden May heatwave left no room for error; the CPU temperature spiked to 97°C in just 4.5 minutes without external cooling. Once active, the GT500 successfully stabilized temperatures in both scenarios.
 :::
 
@@ -202,7 +202,7 @@ Once the GT500 spun up to 5000 RPM, the thermal curve dropped sharply. The heatw
 
 Moving over to the graphics card, the GPU temperature followed a very similar path under the extreme ambient conditions. Here is how the RTX 4070 handled the heatwave test:
 
-::: image ./10_gpu_temperature_spring_summer.png "Line graph comparing GPU temperature during the spring and heatwave tests, showing a fast spike to 87.2°C followed by a sharp drop once the cooler is turned on."
+::: image ./10_gpu_temperature_spring_summer.webp "Line graph comparing GPU temperature during the spring and heatwave tests, showing a fast spike to 87.2°C followed by a sharp drop once the cooler is turned on."
 The RTX 4070 experienced a rapid thermal spike during the heatwave, but the GT500 quickly stabilized temperatures once active.
 :::
 

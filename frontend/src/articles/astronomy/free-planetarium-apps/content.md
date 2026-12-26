@@ -15,7 +15,7 @@ I use planetarium applications on both my phone and my computer. Some are free, 
 
 ### Stellarium
 
-::: image ./stellarium_milky_way.jpeg "Milky Way in Stellarium"
+::: image ./stellarium_milky_way.webp "Milky Way in Stellarium"
 A view of the Milky Way as seen from Stellarium.
 :::
 
@@ -41,7 +41,7 @@ Within the `WUT` tab, you can filter events by category (for example, planets or
 
 The results appear in the `Matching objects` table. You can double-click any row to center the view on that object.
 
-::: image ./whats_up_today_stellarium.jpeg "What's up today in Stellarium"
+::: image ./whats_up_today_stellarium.webp "What's up today in Stellarium"
 The **What's up today** feature in Stellarium helps you discover interesting celestial events.
 :::
 
@@ -53,7 +53,7 @@ Before starting the calculation, choose the start and end dates, the two objects
 
 Double-clicking any row in the results table will take you to that event in time and center the objects in the view.
 
-::: image ./phenomena_tab_stellarium.jpeg "Phenomena in Stellarium"
+::: image ./phenomena_tab_stellarium.webp "Phenomena in Stellarium"
 The **Phenomena** feature in Stellarium helps you find interesting celestial events between two objects.
 :::
 
@@ -63,7 +63,7 @@ The `Eclipses` feature allows you to calculate all types of eclipses, including 
 
 As with the previous features, double-clicking any row in the results table will take you to that event in time and center the relevant objects in the view.
 
-::: image ./eclipses_stellarium.jpeg "Eclipses in Stellarium"
+::: image ./eclipses_stellarium.webp "Eclipses in Stellarium"
 The **Eclipses** feature in Stellarium helps you find upcoming eclipses.
 :::
 
@@ -75,7 +75,7 @@ You can select your sensor type, and the tool will display details such as the s
 
 This makes it easy to plan your [astrophotography](https://en.wikipedia.org/wiki/Astrophotography) sessions and ensure your target fits perfectly within your camera's frame.
 
-::: image ./image_sensor_frame_stellarium.jpeg "Image sensor frame settings in Stellarium"
+::: image ./image_sensor_frame_stellarium.webp "Image sensor frame settings in Stellarium"
 The **Image sensor frame** feature in Stellarium helps you visualize your camera and telescope setup.
 :::
 
@@ -85,7 +85,7 @@ Stellarium supports a variety of [sky cultures](https://en.wikipedia.org/wiki/Cu
 
 To explore these options, click on the `Sky and viewing options window` icon on the left toolbar or press [[F4]], then go to the `Sky culture` tab.
 
-::: image ./sky_culture_stellarium.jpeg "Sky culture options in Stellarium"
+::: image ./sky_culture_stellarium.webp "Sky culture options in Stellarium"
 On the left is the modern sky culture, and on the right is the Arabic sky culture.
 :::
 
@@ -97,19 +97,19 @@ Stellarium allows you to simulate different sky conditions, such as light pollut
 
 To adjust these settings, click on the `Sky and viewing options window` on the left toolbar or press [[F4]], then go to the `Sky` tab.
 
-::: image ./sky_and_viewing_window.jpeg "Sky and viewing options window in Stellarium"
+::: image ./sky_and_viewing_window.webp "Sky and viewing options window in Stellarium"
 The **Sky and viewing options window** in Stellarium allows you to customize various sky settings.
 :::
 
 To control whether the atmosphere is rendered, check the `Atmosphere visualization` checkbox. For more options, click the ::fa{fa-solid fa-wrench}:: icon next to it to adjust temperature, pressure, and other parameters.
 
-::: image ./sky_with_and_without_atmosphere.jpeg "Sky with and without atmosphere"
+::: image ./sky_with_and_without_atmosphere.webp "Sky with and without atmosphere"
 Comparison between a sky with atmosphere (left) and without atmosphere (right).
 :::
 
 To simulate light pollution, use the slider in the `light pollution` section. This slider lets you change the [Bortle scale](https://en.wikipedia.org/wiki/Bortle_scale) from 1 (excellent dark sky) to 9 (inner city sky). Move the slider to see how the sky changes under different conditions.
 
-::: image ./bortle_1_vs_bortle_9_skies.jpeg "Bortle scale comparison"
+::: image ./bortle_1_vs_bortle_9_skies.webp "Bortle scale comparison"
 Comparison between a Bortle 1 sky (left) and a Bortle 9 sky (right).
 :::
 
@@ -121,7 +121,7 @@ Because Stellarium is open source, it offers a wide range of plugins that add ex
 
 To explore plugins, click on the `Configuration window` icon on the left toolbar or press [[F2]], then go to the `Plugins` tab. Select a plugin and check the `Load at startup` box to enable it. Some plugins have additional settings you can configure by clicking the `Configure` button.
 
-::: image ./plugins_tab_stellarium.jpeg "Plugins tab in Stellarium"
+::: image ./plugins_tab_stellarium.webp "Plugins tab in Stellarium"
 The **Plugins** tab in Stellarium allows you to manage and configure various plugins.
 :::
 
@@ -141,7 +141,7 @@ I have used many planetarium applications on my phone over the years. Currently,
 
 ### Sky Tonight
 
-::: image ./scorpius_sky_tonight.jpeg "Scorpius in Sky Tonight"
+::: image ./scorpius_sky_tonight.webp "Scorpius in Sky Tonight"
 A view of the Scorpius constellation as seen from Sky Tonight.
 :::
 
@@ -159,25 +159,25 @@ The **calendar** button in Sky Tonight opens the calendar view.
 
 The calendar displays a list of interesting celestial events happening today, and you can also select any future date to see upcoming events for that day. Unlike Stellarium, you can't filter events by category or magnitude, but you can view all events by selecting a date.
 
-::: image ./sky_tonight_calendar.jpeg "Calendar in Sky Tonight"
+::: image ./sky_tonight_calendar.webp "Calendar in Sky Tonight"
 The calendar in Sky Tonight shows celestial events for the selected date.
 :::
 
 The calendar also shows [moon phases](https://en.wikipedia.org/wiki/Lunar_phase). When you tap on a date, you'll see detailed information about the moon phase for that day, including age, illumination, angular size, magnitude, rise and set times, and more.
 
-::: image ./sky_tonight_moon_phases.jpeg "Moon phases in Sky Tonight"
+::: image ./sky_tonight_moon_phases.webp "Moon phases in Sky Tonight"
 Detailed information about the moon phase in Sky Tonight.
 :::
 
 There is a tab for meteor showers you can observe, and another tab that provides information about the sky, such as the length of the day, total darkness start and end times, and more.
 
-::: image ./sky_tonight_meteor_showers_and_sky_details.jpeg "Meteor showers and sky details in Sky Tonight"
+::: image ./sky_tonight_meteor_showers_and_sky_details.webp "Meteor showers and sky details in Sky Tonight"
 The **meteor showers** and **sky details** tabs in Sky Tonight.
 :::
 
 You can also use the `share` button to send calendar information to your friends.
 
-::: image ./sky_tonight_share_events.jpeg "Share events in Sky Tonight"
+::: image ./sky_tonight_share_events.webp "Share events in Sky Tonight"
 The **share** button in Sky Tonight allows you to share celestial event information.
 :::
 

@@ -73,13 +73,13 @@ Firefox includes a native request-blocking tool inside its Network monitor. You 
 
 Open your browser's developer tools by pressing [[F12]] (or right-click anywhere on the page and select **Inspect**). Then, switch to the **Network** tab.
 
-::: image ./network_tab_open.png "The Network tab inside Firefox Developer Tools."
+::: image ./network_tab_open.webp "The Network tab inside Firefox Developer Tools."
 The Network tab inside the browser developer tools.
 :::
 
 Refresh your web page or trigger an action in your app. The network table will populate with all incoming and outgoing assets, scripts, and API calls.
 
-::: image ./all_network_requests.png "A list of network requests recorded in the Network tab."
+::: image ./all_network_requests.webp "A list of network requests recorded in the Network tab."
 All network requests recorded after refreshing the page.
 :::
 
@@ -87,13 +87,13 @@ All network requests recorded after refreshing the page.
 
 Use the search filter at the top left corner of the Network panel to isolate the request you want to test. For this example, typing `search` and selecting the **Fetch/XHR** tab filters out static assets, leaving only the `POST` request to `/api/search`.
 
-::: image ./filtered_search_request.png "Filtering network requests to locate the search endpoint."
+::: image ./filtered_search_request.webp "Filtering network requests to locate the search endpoint."
 Filtering network requests to locate the target search endpoint.
 :::
 
 Right-click the request row and select **Block URL**.
 
-::: image ./block_url_option.png "Context menu showing the Block URL action and the Request Blocking panel."
+::: image ./block_url_option.webp "Context menu showing the Block URL action and the Request Blocking panel."
 Selecting Block URL from the context menu opens the Request Blocking sidebar.
 :::
 
@@ -114,7 +114,7 @@ As you can see, you verified your error handling without modifying any backend l
 :::: info What status code does the browser report?
 When a browser blocks a request via developer tools, it does not receive an HTTP 500 or 404 from the server. Instead, the browser terminates the request locally before it hits the network and reports a client-side network failure.
 
-::: image ./no_status_code.png "The Network tab shows a blocked request with no status code."
+::: image ./no_status_code.webp "The Network tab shows a blocked request with no status code."
 The blocked request does not receive a status code because the browser terminates it before it reaches the server.
 :::
 ::::
@@ -139,13 +139,13 @@ Once you finish testing, you do not want your endpoint to remain blocked. Firefo
 
 If you only want to pause the block temporarily, uncheck the box next to the URL in the **Request Blocking** sidebar. This restores normal network traffic immediately while keeping your configured URL saved in the list for later.
 
-::: image ./disable_blocked_url_checkbox.png "Unchecking the checkbox next to a blocked URL in the Request Blocking sidebar."
+::: image ./disable_blocked_url_checkbox.webp "Unchecking the checkbox next to a blocked URL in the Request Blocking sidebar."
 Uncheck the box next to the blocked URL to restore traffic without deleting the configured rule.
 :::
 
 If you are completely finished with your test and want to clean up your list, hover over the entry in the sidebar and click the ::fa{fa-solid fa-close}:: button. You can also right-click the row directly inside the main Network table and select **Unblock URL**.
 
-::: image ./delete_blocked_url.png "Hovering over a blocked URL in the sidebar to click the delete button."
+::: image ./delete_blocked_url.webp "Hovering over a blocked URL in the sidebar to click the delete button."
 Two ways to remove a blocked URL from the Request Blocking sidebar are demonstrated in this screenshot.
 :::
 

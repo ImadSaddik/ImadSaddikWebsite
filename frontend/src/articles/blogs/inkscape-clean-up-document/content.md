@@ -17,7 +17,7 @@ This issue often happens when working with **embedded** [raster images](https://
 
 You won't see the deleted image on your canvas or even in the `Layers and Objects` panel, but the data remains hidden in the file's code, keeping the size unnecessarily large.
 
-::: image ./layers_panel_hidden_images.png "The Layers and Objects panel in Inkscape not showing the hidden images."
+::: image ./layers_panel_hidden_images.webp "The Layers and Objects panel in Inkscape not showing the hidden images."
 The **Layers and Objects** panel is not showing the images.
 :::
 
@@ -29,13 +29,13 @@ If you open the SVG file in a text editor, you will find the image data still th
 
 First, drag a large raster image into your Inkscape document and select `Embed` and `Default import resolution`.
 
-::: image ./image_import_dialog.jpg "The Inkscape image import dialog with Embed selected."
+::: image ./image_import_dialog.webp "The Inkscape image import dialog with Embed selected."
 The Inkscape image import dialog with Embed selected.
 :::
 
 Add another rectangle and try clipping the image using the shape builder tool. Select both the rectangle and the image, then press `X` or click the tool directly. Choose the part of the image you want to keep, and click the `Accept` button to confirm.
 
-::: image ./shape_builder_clipping.jpg "Using the shape builder tool to clip an image in Inkscape."
+::: image ./shape_builder_clipping.webp "Using the shape builder tool to clip an image in Inkscape."
 Using the shape builder tool to clip an image in Inkscape.
 :::
 
@@ -47,7 +47,7 @@ Next, open the document again in Inkscape, delete the image, and save the file. 
 
 Luckily, there is an easy fix to this issue. Click on `File > Clean Up Document` and save the file. This option removes any unused elements from your document.
 
-::: image ./clean_up_document_menu.jpg "The File menu in Inkscape highlighting the Clean Up Document option."
+::: image ./clean_up_document_menu.webp "The File menu in Inkscape highlighting the Clean Up Document option."
 The File menu in Inkscape highlighting the Clean Up Document option.
 :::
 

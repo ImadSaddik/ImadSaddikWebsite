@@ -184,7 +184,7 @@ If you get locked out, DigitalOcean provides a Recovery Console. This feature gi
 3. Click on the **Access** button in the left sidebar.
 4. Click **Launch Recovery Console**.
 
-::: image ./2_click_droplet_digital_ocean.png "Accessing the Recovery Console from the DigitalOcean dashboard"
+::: image ./2_click_droplet_digital_ocean.webp "Accessing the Recovery Console from the DigitalOcean dashboard"
 Access the Recovery Console from the DigitalOcean dashboard.
 :::
 
@@ -196,7 +196,7 @@ The Recovery Console requires a password to log in. If you created your user wit
 
 The keyboard mapping in the Recovery Console can be tricky. It is a good idea to type your password in the username field first just to see if the characters match what you are pressing, then delete it and log in properly.
 
-::: image ./3_launch_recovery_console.png "The Recovery Console login screen"
+::: image ./3_launch_recovery_console.webp "The Recovery Console login screen"
 The Recovery Console login screen.
 :::
 

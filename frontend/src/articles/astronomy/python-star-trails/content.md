@@ -126,7 +126,7 @@ It then loops through the images one by one:
 
 Finally, the script saves the resulting star trail image to the `output` directory.
 
-::: image ./basic_blending_final_image.jpg "A star trail image showing circular paths of stars around a central point."
+::: image ./basic_blending_final_image.webp "A star trail image showing circular paths of stars around a central point."
 The star trail image that the Python script produced.
 :::
 
@@ -138,7 +138,7 @@ Comets are fascinating objects, they shine with a bright core followed by a long
 
 With this technique, each star will leave behind a fading trail instead of a continuous, fully bright line.
 
-::: image ./real_comet_image.jpg "A real photograph of a comet with a long tail during moonrise."
+::: image ./real_comet_image.webp "A real photograph of a comet with a long tail during moonrise."
 Comet at moonrise by [Gabriel Zaparolli](https://www.instagram.com/gabriel_zaparolli/).
 :::
 
@@ -146,7 +146,7 @@ To create this effect, we introduce a `decay factor` that gradually reduces the 
 
 The total number of frames also has a strong impact on trail length. Below is a comparison of two results created using the same sequence of images, but with different decay factors:
 
-::: image ./decay_factor_comparison.jpg "A side-by-side comparison of star trails with a 0.99 decay (long trails) vs 0.95 decay (short trails)."
+::: image ./decay_factor_comparison.webp "A side-by-side comparison of star trails with a 0.99 decay (long trails) vs 0.95 decay (short trails)."
 **Left:** decay factor = 0.99. **Right:** decay factor = 0.95.
 :::
 
@@ -226,7 +226,7 @@ print(f"The stacked image has been saved to {output_path}")
 
 Here is the resulting comet-style star trail image:
 
-::: image ./comet_style_final_image.jpg "A star trail image where the trails look like comet tails, fading out."
+::: image ./comet_style_final_image.webp "A star trail image where the trails look like comet tails, fading out."
 Star trails with comet effect applied (decay_factor = 0.99).
 :::
 
@@ -309,7 +309,7 @@ print(f"The stacked image has been saved to {output_path}")
 
 Here is the resulting star trail image with the fade-in and fade-out effect:
 
-::: image ./fade_in_fade_out_final_image.jpg "A star trail image where the trails fade in at the start and fade out at the end."
+::: image ./fade_in_fade_out_final_image.webp "A star trail image where the trails fade in at the start and fade out at the end."
 Star trails with a fade-in / fade-out brightness effect.
 :::
 

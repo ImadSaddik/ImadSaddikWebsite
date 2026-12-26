@@ -11,7 +11,7 @@ Physical distance creates unavoidable latency. If your server is located in [Mek
 
 To visualize this, I used the [Free Website Uptime Test](https://www.uptrends.com/tools/uptime) by [Uptrends](https://www.uptrends.com/) to check how fast different cities can connect to the server. The results clearly show the impact of physical distance.
 
-::: image ./1_latency_before_cloudflare.png "Latency test results before enabling Cloudflare"
+::: image ./1_latency_before_cloudflare.webp "Latency test results before enabling Cloudflare"
 Latency test results showing fast connections nearby (0.1s) but high delays in Beijing (3.9s) and other places.
 :::
 
@@ -21,7 +21,7 @@ While actual times will fluctuate depending on network conditions and exact loca
 
 To solve this, you need a [Content Delivery Network (CDN)](https://www.cloudflare.com/learning/cdn/what-is-a-cdn/). A CDN sits between your users and your server. It caches your static files (like your built HTML, CSS, and images) on thousands of [edge servers](https://www.akamai.com/glossary/what-is-an-edge-server) (servers placed on the outer edges of the network, physically close to the users) worldwide. When a user in Sydney visits your site, they download the frontend from a server in Australia or nearby, not all the way from Morocco.
 
-::: image ./2_before_and_after_cdn.png "A two-part diagram comparing network routing on a world map."
+::: image ./2_before_and_after_cdn.webp "A two-part diagram comparing network routing on a world map."
 Notice how the edge servers intercept the traffic. By serving files locally, the long trip across the globe is bypassed, dropping the user's wait time down to just a fraction of a second.
 :::
 
@@ -42,7 +42,7 @@ Cloudflare is one of the most popular CDNs in the world. It acts as both a CDN a
 
 Start by creating a free account on Cloudflare. After registration, you should land on a page prompting you to add your domain. If you do not see this page, click on the **Add** button in the dashboard and select **Connect a domain**.
 
-::: image ./3_access_connect_domain_cloudflare.png "An illustration showing how to access the Connect a domain page on Cloudflare"
+::: image ./3_access_connect_domain_cloudflare.webp "An illustration showing how to access the Connect a domain page on Cloudflare"
 After logging in, click on the "Add" button and select "Connect a domain" to start the setup process.
 :::
 
@@ -53,13 +53,13 @@ On this screen, follow these steps:
 3. **AI crawlers:** You have the option to block AI companies from scraping your site. This is a personal choice and does not impact your site's performance.
 4. **Click Continue:** This will take you to the plan selection screen.
 
-::: image ./4_initial_domain_setup_cloudflare.png "An illustration showing the initial domain setup page on Cloudflare"
+::: image ./4_initial_domain_setup_cloudflare.webp "An illustration showing the initial domain setup page on Cloudflare"
 Add your domain name, block AI training bots, and allow Cloudflare to scan common DNS records.
 :::
 
 In the plan selection page, choose the **Free** plan. It includes everything you need for a personal website.
 
-::: image ./5_select_free_plan_cloudflare.png "An illustration showing the plan selection page on Cloudflare"
+::: image ./5_select_free_plan_cloudflare.webp "An illustration showing the plan selection page on Cloudflare"
 Select the Free plan, which is sufficient for personal websites and side projects.
 :::
 
@@ -72,7 +72,7 @@ The next screen is very important. Cloudflare will list the DNS records it found
 
 Finally, look for the **NS (Nameserver)** records pointing to your domain registrar (e.g., `porkbun.com`). You must delete these from the list because you are about to replace them.
 
-::: image ./6_review_dns_records_cloudflare.png "An illustration showing the DNS records review page on Cloudflare"
+::: image ./6_review_dns_records_cloudflare.webp "An illustration showing the DNS records review page on Cloudflare"
 Review the DNS records. Make sure your A and CNAME records are proxied (orange cloud), and delete any NS records pointing to your old registrar.
 :::
 
@@ -84,19 +84,19 @@ To do this, head over to your domain registrar's dashboard and locate your domai
 
 Next, paste the two new Cloudflare nameservers you just received, making sure you put each one on a separate line. Finally, hit **Submit** to apply your changes.
 
-::: image ./7_change_nameservers_porkbun.png "An illustration showing how to change the nameservers on your registrar"
+::: image ./7_change_nameservers_porkbun.webp "An illustration showing how to change the nameservers on your registrar"
 Delete the old nameservers and replace them with the new ones provided by Cloudflare.
 :::
 
 Return to the Cloudflare dashboard and click **Continue**.
 
-::: image ./8_continue_after_nameservers_cloudflare.png "An illustration showing the continue button after changing nameservers on Cloudflare"
+::: image ./8_continue_after_nameservers_cloudflare.webp "An illustration showing the continue button after changing nameservers on Cloudflare"
 After updating the nameservers, click "Continue" to let Cloudflare verify the changes.
 :::
 
 You will arrive at the overview page. Click the **Check nameservers now** button. DNS changes take time to propagate across the internet. This process usually finishes in a few minutes, but it can occasionally take up to an hour.
 
-::: image ./9_check_nameservers_cloudflare.png "An illustration showing the nameservers check page on Cloudflare"
+::: image ./9_check_nameservers_cloudflare.webp "An illustration showing the nameservers check page on Cloudflare"
 Click "Check nameservers now" to verify that Cloudflare has taken control of your DNS. This may take a few minutes to complete.
 :::
 
@@ -116,7 +116,7 @@ Click on "SSL/TLS" in the left sidebar, then select "Overview" to access the enc
 
 On this page, you will see a few different encryption modes. Select the **Full (strict)** option.
 
-::: image ./11_select_full_strict_cloudflare.png "An illustration showing the SSL/TLS encryption mode options on Cloudflare"
+::: image ./11_select_full_strict_cloudflare.webp "An illustration showing the SSL/TLS encryption mode options on Cloudflare"
 Choose the "Full (strict)" encryption mode to ensure end-to-end encryption between users, Cloudflare, and your origin server.
 :::
 
@@ -157,7 +157,7 @@ Use whatsmydns.net to verify that your new Cloudflare nameservers are active glo
 
 Now for the best part. Once everything is set, run the global speed test again to see the difference.
 
-::: image ./14_latency_after_cloudflare.png "Latency test results after enabling Cloudflare"
+::: image ./14_latency_after_cloudflare.webp "Latency test results after enabling Cloudflare"
 The latency test results after enabling Cloudflare show a huge improvement, especially in distant locations like Beijing, which dropped from 3.9s to 1.5s.
 :::
 
