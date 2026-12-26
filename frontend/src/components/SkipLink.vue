@@ -28,8 +28,10 @@ export default {
   z-index: 1000;
 }
 
-.skip-link:hover {
-  background-color: var(--color-primary-hover);
+@media (hover: hover) {
+  .skip-link:hover {
+    background-color: var(--color-primary-hover);
+  }
 }
 
 .skip-link:focus {

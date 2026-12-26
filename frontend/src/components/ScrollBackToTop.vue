@@ -121,15 +121,17 @@ export default {
     0 1px 4px var(--color-shadow);
 }
 
-.scroll-back-to-top-button:hover {
-  background-color: var(--color-surface-hover);
-  box-shadow:
-    0 6px 16px var(--color-shadow-hover),
-    0 2px 6px var(--color-shadow-hover);
-}
+@media (hover: hover) {
+  .scroll-back-to-top-button:hover {
+    background-color: var(--color-surface-hover);
+    box-shadow:
+      0 6px 16px var(--color-shadow-hover),
+      0 2px 6px var(--color-shadow-hover);
+  }
 
-.scroll-back-to-top-button:hover .progress-border-track {
-  stroke: var(--color-primary);
+  .scroll-back-to-top-button:hover .progress-border-track {
+    stroke: var(--color-primary);
+  }
 }
 
 .progress-border-svg {

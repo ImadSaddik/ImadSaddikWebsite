@@ -372,26 +372,36 @@ p {
   line-height: 1.5;
 }
 
-a:hover,
-p:hover {
-  color: var(--color-text-secondary);
-  text-decoration: none;
-  cursor: default;
+@media (hover: hover) {
+  a:hover,
+  p:hover {
+    color: var(--color-text-secondary);
+    text-decoration: none;
+    cursor: default;
+  }
 }
 
-.disabled-text,
-.disabled-text:hover {
+.disabled-text {
   color: var(--color-text-disabled);
   cursor: not-allowed;
+}
+
+@media (hover: hover) {
+  .disabled-text:hover {
+    color: var(--color-text-disabled);
+    cursor: not-allowed;
+  }
 }
 
 .clickable {
   transition: color 0.2s ease;
 }
 
-.clickable:hover {
-  color: var(--color-primary);
-  cursor: pointer;
+@media (hover: hover) {
+  .clickable:hover {
+    color: var(--color-primary);
+    cursor: pointer;
+  }
 }
 
 .footer-container {
@@ -426,9 +436,11 @@ p:hover {
   transition: color 0.2s ease;
 }
 
-.footer-name:hover {
-  color: var(--color-primary);
-  cursor: pointer;
+@media (hover: hover) {
+  .footer-name:hover {
+    color: var(--color-primary);
+    cursor: pointer;
+  }
 }
 
 .footer-mission {
@@ -509,13 +521,15 @@ p:hover {
   white-space: nowrap;
 }
 
-.moon-wrapper:hover .moon-image {
-  filter: drop-shadow(0 0 16px rgba(237, 242, 247, 0.35));
-}
+@media (hover: hover) {
+  .moon-wrapper:hover .moon-image {
+    filter: drop-shadow(0 0 16px rgba(237, 242, 247, 0.35));
+  }
 
-.moon-wrapper:hover .moon-tooltip {
-  opacity: 1;
-  visibility: visible;
+  .moon-wrapper:hover .moon-tooltip {
+    opacity: 1;
+    visibility: visible;
+  }
 }
 
 .footer-effects-toggle-buttons {
