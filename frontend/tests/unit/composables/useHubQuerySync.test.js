@@ -169,5 +169,23 @@ describe("useHubQuerySync", () => {
         })
       ).not.toThrow();
     });
+
+    it("treats a missing route query as empty when syncing", () => {
+      const replace = vi.fn();
+      syncHubQueryWithRouter({
+        router: { replace },
+        route: undefined,
+        state: {
+          searchQuery: "linux",
+          selectedYears: [],
+          selectedTags: [],
+          sortOption: "date",
+          sortOrder: "desc",
+        },
+        defaults,
+      });
+
+      expect(replace).toHaveBeenCalledWith({ query: { q: "linux" } });
+    });
   });
 });

@@ -410,4 +410,112 @@ describe("ArticlesHub", () => {
     expect(groups[0].props("groupId")).toBe("year");
     expect(groups[1].props("groupId")).toBe("tags");
   });
+
+  it("updates state and triggers searches when filter controls emit update:modelValue", async () => {
+    vi.useFakeTimers();
+    const wrapper = factory();
+    await flushPromises();
+    axios.post.mockClear();
+
+    const searchBar = wrapper.findComponent({ name: "SearchBar" });
+    await searchBar.vm.$emit("update:modelValue", "vitest");
+    expect(wrapper.vm.searchQuery).toBe("vitest");
+    vi.advanceTimersByTime(SEARCH_DEBOUNCE_MILLISECONDS);
+    await flushPromises();
+    expect(axios.post).toHaveBeenCalledTimes(1);
+
+    axios.post.mockClear();
+    const dropDown = wrapper.findComponent({ name: "DropDownMenu" });
+    await dropDown.vm.$emit("update:modelValue", "popularity");
+    await flushPromises();
+    expect(wrapper.vm.sortOption).toBe("popularity");
+    expect(axios.post).toHaveBeenCalledWith(
+      "/api/search",
+      expect.objectContaining({ sort_by: { field: "popularity", order: "desc" } }),
+      expect.any(Object)
+    );
+
+    axios.post.mockClear();
+    const groups = wrapper.findAllComponents({ name: "CheckboxGroup" });
+    await groups[0].vm.$emit("update:modelValue", ["2025"]);
+    await flushPromises();
+    expect(wrapper.vm.selectedYears).toEqual(["2025"]);
+
+    await groups[1].vm.$emit("update:modelValue", ["vue"]);
+    await flushPromises();
+    expect(wrapper.vm.selectedTags).toEqual(["vue"]);
+    expect(axios.post).toHaveBeenCalledTimes(2);
+  });
+
+  it("does not re-search when clicking the active sort order or assigning identical filter arrays", async () => {
+    const wrapper = factory();
+    await flushPromises();
+
+    wrapper.vm.selectedYears = ["2025", "2024"];
+    await flushPromises();
+    axios.post.mockClear();
+
+    await wrapper.find("svg.fa-arrow-down").trigger("click");
+    expect(axios.post).not.toHaveBeenCalled();
+
+    expect(wrapper.vm.areArraysEqual(["2025", "2024"], ["2025", "2024"])).toBe(true);
+    expect(wrapper.vm.areArraysEqual(["2025", "2024"], ["2025", "2023"])).toBe(false);
+
+    wrapper.vm.selectedYears = ["2025", "2024"];
+    await flushPromises();
+    expect(axios.post).not.toHaveBeenCalled();
+  });
+
+  it("falls back to default sort field when sortOption is empty and handles missing route query", async () => {
+    const wrapper = mount(ArticlesHub, {
+      props,
+      global: {
+        stubs: {
+          SearchBar: true,
+          DropDownMenu: true,
+          CheckboxGroup: true,
+          BaseCard: true,
+          BaseCardSkeleton: true,
+        },
+        mocks: {
+          $route: {},
+          $router: { replace: replaceMock },
+        },
+      },
+    });
+    await flushPromises();
+
+    wrapper.vm.sortOption = "";
+    await wrapper.vm.performSearchRequest();
+
+    expect(axios.post).toHaveBeenLastCalledWith(
+      "/api/search",
+      expect.objectContaining({ sort_by: { field: "date", order: "desc" } }),
+      expect.any(Object)
+    );
+  });
+
+  it("clears pending debounce timer and aborts active request on unmount", async () => {
+    vi.useFakeTimers();
+    let capturedSignal;
+    axios.post.mockImplementationOnce((_, __, config) => {
+      capturedSignal = config.signal;
+      return new Promise(() => {});
+    });
+
+    const wrapper = factory();
+    await wrapper.vm.$nextTick();
+
+    wrapper.vm.searchQuery = "pending";
+    wrapper.vm.scheduleDebouncedSearch();
+    expect(wrapper.vm.debounceTimerId).not.toBeNull();
+
+    wrapper.unmount();
+
+    expect(capturedSignal.aborted).toBe(true);
+    axios.post.mockClear();
+    vi.advanceTimersByTime(SEARCH_DEBOUNCE_MILLISECONDS);
+    await flushPromises();
+    expect(axios.post).not.toHaveBeenCalled();
+  });
 });
