@@ -26,7 +26,7 @@
           :class="{ active: isTocOpen }"
           :aria-expanded="isTocOpen"
           aria-controls="navbar-toc-panel"
-          aria-label="Toggle table of contents"
+          aria-label="Sections (toggle table of contents)"
           @click="toggleTocMenu"
         >
           <AppIcon name="book-open" class="nav-toc-icon custom-icons" />

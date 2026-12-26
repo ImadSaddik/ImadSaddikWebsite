@@ -1,7 +1,7 @@
 <template>
   <SkipLink />
   <NavBar :visited-page="visitedPage" />
-  <main class="app-main">
+  <main id="main-content" class="app-main" tabindex="-1">
     <RouterView @page-visited="handlePageVisitedEvent" @show-toast="handleShowToastEvent" />
   </main>
   <StarBackground v-if="starEffectEnabled" />

@@ -45,6 +45,15 @@ a {
   transition: color 0.2s ease;
 }
 
+p > a,
+figcaption > a,
+.unordered-item a,
+.ordered-item a {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  text-decoration-thickness: 1px;
+}
+
 @media (hover: hover) {
   a:hover {
     color: var(--color-primary-hover);
