@@ -385,8 +385,10 @@ p {
   transition: color 0.2s ease;
 }
 
-.collapsible-header:hover {
-  color: var(--color-primary);
+@media (hover: hover) {
+  .collapsible-header:hover {
+    color: var(--color-primary);
+  }
 }
 
 .collapsible-header :deep(.app-icon) {
@@ -394,8 +396,10 @@ p {
   transition: color 0.2s ease;
 }
 
-.collapsible-header:hover :deep(.app-icon) {
-  color: var(--color-primary);
+@media (hover: hover) {
+  .collapsible-header:hover :deep(.app-icon) {
+    color: var(--color-primary);
+  }
 }
 
 .collapsible-content {
@@ -457,9 +461,11 @@ p {
     color 0.2s ease;
 }
 
-.order-options .order-option-icon:hover {
-  background-color: var(--color-primary-hover);
-  color: var(--color-background);
+@media (hover: hover) {
+  .order-options .order-option-icon:hover {
+    background-color: var(--color-primary-hover);
+    color: var(--color-background);
+  }
 }
 
 .order-options .order-option-icon.selected {
@@ -479,10 +485,12 @@ p {
   transition: all 0.2s ease;
 }
 
-.unselect-all-selected-checkboxes-button:hover {
-  color: black;
-  border-color: var(--color-primary);
-  background-color: var(--color-primary);
+@media (hover: hover) {
+  .unselect-all-selected-checkboxes-button:hover {
+    color: black;
+    border-color: var(--color-primary);
+    background-color: var(--color-primary);
+  }
 }
 
 @media screen and (max-width: 1100px) {

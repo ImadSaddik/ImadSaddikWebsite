@@ -94,8 +94,10 @@ p {
     background-color 0.2s ease;
 }
 
-.checkbox-item:hover input[type="checkbox"] {
-  border-color: var(--color-primary);
+@media (hover: hover) {
+  .checkbox-item:hover input[type="checkbox"] {
+    border-color: var(--color-primary);
+  }
 }
 
 .checkbox-item input[type="checkbox"]:checked {
@@ -103,9 +105,11 @@ p {
   background-color: var(--color-primary);
 }
 
-.checkbox-item input[type="checkbox"]:checked:hover {
-  border-color: var(--color-primary-hover);
-  background-color: var(--color-primary-hover);
+@media (hover: hover) {
+  .checkbox-item input[type="checkbox"]:checked:hover {
+    border-color: var(--color-primary-hover);
+    background-color: var(--color-primary-hover);
+  }
 }
 
 .checkbox-item input[type="checkbox"]:checked::after {

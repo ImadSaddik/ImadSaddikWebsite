@@ -78,8 +78,10 @@ p {
   transition: border-color 0.3s ease;
 }
 
-.search-bar:hover {
-  border-color: var(--color-primary);
+@media (hover: hover) {
+  .search-bar:hover {
+    border-color: var(--color-primary);
+  }
 }
 
 .search-bar:focus-within {
@@ -133,8 +135,10 @@ p {
   transition: color 0.3s ease;
 }
 
-.search-send:hover {
-  color: var(--color-primary);
+@media (hover: hover) {
+  .search-send:hover {
+    color: var(--color-primary);
+  }
 }
 
 .search-clear {
@@ -149,7 +153,9 @@ p {
   transition: color 0.3s ease;
 }
 
-.search-clear:hover {
-  color: var(--color-primary);
+@media (hover: hover) {
+  .search-clear:hover {
+    color: var(--color-primary);
+  }
 }
 </style>

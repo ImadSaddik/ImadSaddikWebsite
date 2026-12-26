@@ -134,8 +134,10 @@ export default {
   transition: border-color 0.3s ease;
 }
 
-.dropdown-toggle:hover {
-  border-color: var(--color-primary);
+@media (hover: hover) {
+  .dropdown-toggle:hover {
+    border-color: var(--color-primary);
+  }
 }
 
 .dropdown-toggle:focus {
@@ -148,9 +150,14 @@ export default {
   transition: color 0.3s ease;
 }
 
-.dropdown-toggle:hover .dropdown-arrow,
 .dropdown-toggle:focus .dropdown-arrow {
   color: var(--color-primary);
+}
+
+@media (hover: hover) {
+  .dropdown-toggle:hover .dropdown-arrow {
+    color: var(--color-primary);
+  }
 }
 
 .dropdown-clear {
@@ -160,8 +167,10 @@ export default {
   transition: color 0.3s ease;
 }
 
-.dropdown-clear:hover {
-  color: var(--color-primary);
+@media (hover: hover) {
+  .dropdown-clear:hover {
+    color: var(--color-primary);
+  }
 }
 
 .dropdown-menu {
@@ -186,10 +195,15 @@ export default {
   transition: background-color 0.2s ease;
 }
 
-.dropdown-menu li:hover,
 .dropdown-menu li:focus {
   background-color: var(--color-primary-hover);
   outline: none;
+}
+
+@media (hover: hover) {
+  .dropdown-menu li:hover {
+    background-color: var(--color-primary-hover);
+  }
 }
 
 .dropdown-menu li.is-selected {
