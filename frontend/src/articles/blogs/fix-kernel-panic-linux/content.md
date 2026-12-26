@@ -121,7 +121,7 @@ sudo update-grub
 
 Now, reboot your laptop to make sure that everything is set correctly. It should boot directly into your 6.11 kernel when clicking on `Ubuntu` in the GRUB menu.
 
-::: image ./ubuntu_desktop_success.jpg "A screenshot of the Ubuntu desktop verifying the system is working."
+::: image ./ubuntu_desktop_success.webp "A screenshot of the Ubuntu desktop verifying the system is working."
 Success! The system is working again.
 :::
 

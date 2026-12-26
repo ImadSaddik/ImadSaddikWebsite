@@ -43,7 +43,7 @@ To fix this, you need to find the upper and lower voltage limits of your batteri
 
 Look for the **float use** or **standby use** charge voltage. For the GP09122 batteries, the datasheet lists a float charge of 13.5V to 13.8V. Since the UPS has two batteries in series, we multiply this by two, giving us a range of 27.0V to 27.6V. A value of `27.4V` is a safe upper limit.
 
-::: image ./01_float_voltage.png "GP09122 battery datasheet showing float charge voltage"
+::: image ./01_float_voltage.webp "GP09122 battery datasheet showing float charge voltage"
 Find the 'float use' voltage in the datasheet to determine the maximum voltage limit for your NUT configuration.
 :::
 
@@ -69,7 +69,7 @@ For my current setup, the theoretical maximum load is `348W`. This total comes f
 
 Since this is a 24V system, we calculate the current draw in Amps: `348W / 24V = 14.5A`. Looking at the 1.75V row in the discharge table, a 14.5A draw falls between the 15-minute (16.3A) and 30-minute (9.7A) columns.
 
-::: image ./03_discharge_table_highlight.png "Highlighted discharge table showing the 14.5A window"
+::: image ./03_discharge_table_highlight.webp "Highlighted discharge table showing the 14.5A window"
 By focusing on the 1.75V safety row, you can see exactly where the 14.5A load sits relative to the runtime columns.
 :::
 
@@ -93,7 +93,7 @@ My main internet router is located too far away to be plugged into the UPS. Beca
 
 This maintains a stable local link. When the battery reaches a critical level, the mini PC can successfully broadcast an emergency shutdown command through the switch to the gaming laptop. Only after the secondary devices are safe does the mini PC trigger its own power-down sequence.
 
-::: image ./04_ups_topology.png "Wiring diagram showing the power, data, and communication links"
+::: image ./04_ups_topology.webp "Wiring diagram showing the power, data, and communication links"
 This topology highlights the strategic wiring needed for a reliable NUT setup. The **black lines** represent raw wall power, while **blue lines** indicate devices protected by the UPS battery backup. Local data flows through **green Ethernet cables**, and the **orange USB link** allows the mini PC (primary) to monitor the hardware state directly.
 :::
 
@@ -101,7 +101,7 @@ This topology highlights the strategic wiring needed for a reliable NUT setup. T
 
 Configuring Network UPS Tools (NUT) can feel overwhelming because the settings are split across several different files. To make sense of them, it helps to visualize the system as a three-layer software stack sitting on top of your physical hardware.
 
-::: image ./05_nut_architecture.png "The three layers of the NUT software architecture"
+::: image ./05_nut_architecture.webp "The three layers of the NUT software architecture"
 By splitting the driver, server, and monitor into separate layers, NUT can manage multiple UPS units and coordinate shutdowns across an entire network of machines.
 :::
 
@@ -372,7 +372,7 @@ If you use [Netdata](https://www.netdata.cloud/) for your home lab, it likely al
 
 Without any manual configuration, a new UPS section will appear in your Netdata sidebar, giving you detailed charts for input voltage, battery load, and more.
 
-::: image ./06_netdata_ups.png "Historical UPS metrics automatically discovered by Netdata"
+::: image ./06_netdata_ups.webp "Historical UPS metrics automatically discovered by Netdata"
 Find the UPS section in the Netdata sidebar to view the live metrics.
 :::
 
@@ -415,13 +415,13 @@ Once the container is running, access the web interface at `http://your-server-i
 - **Username:** admin
 - **Password:** your_strong_password_here
 
-::: image ./07_peanut_setup.png "Connecting PeaNUT to the NUT data server"
+::: image ./07_peanut_setup.webp "Connecting PeaNUT to the NUT data server"
 Enter the connection details using the admin credentials you created in the authentication step.
 :::
 
 Once connected, PeaNUT will automatically begin polling your UPS and displaying the data in its clean, modern interface.
 
-::: image ./08_peanut_dashboard.png "The PeaNUT web dashboard displaying live metrics"
+::: image ./08_peanut_dashboard.webp "The PeaNUT web dashboard displaying live metrics"
 PeaNUT displays the status of your UPS, battery charge, and load. Click on the "Details" button to see every single metric your UPS reports.
 :::
 
@@ -463,7 +463,7 @@ Notice the `njoy` at the very end of the API URL. This must match the exact name
 
 Save the file. Homepage updates automatically without needing a restart. If you now go to your Homepage dashboard, you will see your new UPS widget displaying the live battery capacity, current load, and connection status.
 
-::: image ./09_homepage_widget.png "A custom UPS widget in Homepage showing battery percentage, load, and status"
+::: image ./09_homepage_widget.webp "A custom UPS widget in Homepage showing battery percentage, load, and status"
 This widget uses the PeaNUT API to display real-time UPS metrics directly on your Homepage dashboard.
 :::
 

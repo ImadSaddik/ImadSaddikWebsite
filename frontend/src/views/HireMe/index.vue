@@ -56,7 +56,7 @@ import TableOfContents from "@/components/TableOfContents.vue";
 import HireMeContent from "./content.md";
 
 // Images
-import heartShapedAntennaGalaxies from "@/assets/heart_shaped_antenna_galaxies.jpeg";
+import heartShapedAntennaGalaxies from "@/assets/heart_shaped_antenna_galaxies.webp";
 
 export default {
   name: "HireMe",

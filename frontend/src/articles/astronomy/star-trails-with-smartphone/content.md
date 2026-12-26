@@ -16,7 +16,7 @@ The Bortle scale is a nine-level scale used by astronomers to describe the brigh
 
 The image below shows how much `light pollution` affects what you can see in the night sky, from a dark `Bortle 1` location (left) to a bright `Bortle 9` city sky (right).
 
-::: image ./bortle_1_vs_bortle_9_skies.jpeg "A comparison between a dark Bortle 1 sky and a light-polluted Bortle 9 sky."
+::: image ./bortle_1_vs_bortle_9_skies.webp "A comparison between a dark Bortle 1 sky and a light-polluted Bortle 9 sky."
 A comparison between a dark Bortle 1 sky (left) and a light-polluted Bortle 9 sky (right).
 :::
 
@@ -226,7 +226,7 @@ If your camera app doesn't have this, no problem, we'll use the auto clicker ins
 
 Take a photo. Open it and check if the stars show up. Here's what I got:
 
-::: image ./test_shot.jpg "This image shows a test shot of the night sky taken with a smartphone."
+::: image ./test_shot.webp "This image shows a test shot of the night sky taken with a smartphone."
 A test shot of the night sky taken with my smartphone.
 :::
 
@@ -278,7 +278,7 @@ You are now ready to process the data you collected. For Windows & macOS users, 
 
 Create a folder named `StarTrails` to stay organized. Inside it, create another folder called `images`, and move only your `jpg` files there.
 
-::: image ./jpg_folder_star_trails.jpg "File folder structure showing StarTrails folder with images subfolder containing JPG files."
+::: image ./jpg_folder_star_trails.webp "File folder structure showing StarTrails folder with images subfolder containing JPG files."
 The images are located at **Pictures/StarTrails/JPG**.
 :::
 
@@ -291,7 +291,7 @@ Drop the images in the left panel.
 Once the images are loaded, click on a file name to preview it. Every checked image will be used when
 stacking. If you notice any with artifacts, simply uncheck them before continuing.
 
-::: image ./star_trail_processing_windows_macos_step_2.jpg "StarStax showing loaded images with preview and checkbox options."
+::: image ./star_trail_processing_windows_macos_step_2.webp "StarStax showing loaded images with preview and checkbox options."
 Images loaded in StarStax.
 :::
 
@@ -321,7 +321,7 @@ Before saving, make sure to add the correct file extension. If you just want the
 `.png` or `.jpg`. If you plan to edit it further, for example, to
 remove satellites or add effects, save it as `.tiff`.
 
-::: image ./star_stax_save_stacked_image.jpg "StarStax save dialog showing file name input with extension options."
+::: image ./star_stax_save_stacked_image.webp "StarStax save dialog showing file name input with extension options."
 Add the file extension to the file name before saving.
 :::
 
@@ -356,7 +356,7 @@ processing.
 
 At the end of the installation, you should see this window:
 
-::: image ./star_trails_program_home_page.jpg "Startrails application window running on Ubuntu 25.10."
+::: image ./star_trails_program_home_page.webp "Startrails application window running on Ubuntu 25.10."
 The startrails program running on Ubuntu 25.10.
 :::
 
@@ -368,7 +368,7 @@ Import the images by clicking the Add star frames button.
 
 After loading the images, you will be able to preview the images in the app.
 
-::: image ./star_trails_github_loaded_images.jpg "Startrails showing a preview of loaded star trail images."
+::: image ./star_trails_github_loaded_images.webp "Startrails showing a preview of loaded star trail images."
 Previewing the loaded images.
 :::
 
@@ -447,7 +447,7 @@ Adding a new video mode in Shotcut.
 Set the resolution and aspect ratio based on your phone camera's resolution. Set the frame rate to
 **30 or 60 FPS**, then click **OK**.
 
-::: image ./add_custom_video_mode.jpg "Shotcut video mode settings showing resolution, aspect ratio, and frame rate options."
+::: image ./add_custom_video_mode.webp "Shotcut video mode settings showing resolution, aspect ratio, and frame rate options."
 The add custom video mode dialog.
 :::
 

@@ -30,13 +30,13 @@ Analyze the results. Pay close attention to the **renewal price**. Registrars of
 
 Once you find a domain that fits your budget, add it to your cart and proceed to checkout.
 
-::: image ./1_find_domain_on_porkbun_inkscape.jpg "An illustration showing how to find a domain on Porkbun"
+::: image ./1_find_domain_on_porkbun_inkscape.webp "An illustration showing how to find a domain on Porkbun"
 Type your desired domain into the search bar to see if it's available. Add it to your cart if it is.
 :::
 
 After adding the domain, click the cart icon in the top navigation bar to open the checkout page and review your order.
 
-::: image ./2_purchasing_domain_porkbun.png "An illustration showing the checkout page on Porkbun"
+::: image ./2_purchasing_domain_porkbun.webp "An illustration showing the checkout page on Porkbun"
 This screen displays your shopping cart and the final order summary. Before continuing, verify that the total price is correct and that you have selected only the domain you intended to purchase.
 :::
 
@@ -46,19 +46,19 @@ During checkout, companies will try to upsell you on extra features like email h
 
 You should see this success message after completing the purchase.
 
-::: image ./3_success_page.png "An illustration showing the success message after purchasing a domain on Porkbun"
+::: image ./3_success_page.webp "An illustration showing the success message after purchasing a domain on Porkbun"
 This screen confirms that your purchase was successful and that your new domain is now linked to your account.
 :::
 
 Now, navigate to your registrar's **Domain Management** dashboard.
 
-::: image ./4_domain_management_button.jpg "An illustration showing how to access the domain management dashboard on Porkbun"
+::: image ./4_domain_management_button.webp "An illustration showing how to access the domain management dashboard on Porkbun"
 Click on "Account" and then "Domain Management" to access the dashboard where you can manage your domains.
 :::
 
 Once the page loads, verify that your new domain is active in your account.
 
-::: image ./5_domain_management_dashboard.png "An illustration showing the domain management dashboard on Porkbun"
+::: image ./5_domain_management_dashboard.webp "An illustration showing the domain management dashboard on Porkbun"
 The Domain Management dashboard showing the newly registered domain ready for configuration.
 :::
 
@@ -74,13 +74,13 @@ A visual representation of how a browser queries a DNS server to resolve a domai
 
 Go to your domain provider’s dashboard and locate the **DNS records** section for your domain. If you are using **Porkbun**, locate your domain in the list. You need to hover over the domain row to reveal the options. Click on the **DNS** link to open the configuration panel.
 
-::: image ./7_click_on_dns_porkbun.jpg "Locating the DNS link on the Porkbun dashboard"
+::: image ./7_click_on_dns_porkbun.webp "Locating the DNS link on the Porkbun dashboard"
 The quick-access DNS menu appears when you hover over the domain name in your dashboard.
 :::
 
 Scroll down to the “Current Records” section. You will see some default records created by the registrar, such as `ALIAS`, `CNAME`, or `_acme-challenge` records. **Delete these default records** to ensure they do not conflict with your real server.
 
-::: image ./8_remove_unwanted_records.jpg "Deleting default records on Porkbun"
+::: image ./8_remove_unwanted_records.webp "Deleting default records on Porkbun"
 Click the trash can icon next to the default registrar records so you can start with a clean slate.
 :::
 
@@ -99,7 +99,7 @@ Fill in the form with the following values:
 
 Click **Add** to save the record.
 
-::: image ./9_add_a_record_to_dns.jpg "Adding an A record on Porkbun"
+::: image ./9_add_a_record_to_dns.webp "Adding an A record on Porkbun"
 Follow these steps to create an A record that points your domain to your server's IP address.
 :::
 
@@ -115,13 +115,13 @@ Fill in the form with the following values:
 
 Click **Add** to save the record.
 
-::: image ./10_add_cname_record_to_dns.jpg "Adding a CNAME record on Porkbun"
+::: image ./10_add_cname_record_to_dns.webp "Adding a CNAME record on Porkbun"
 Follow these steps to create a CNAME record that points the `www` subdomain to your main domain, ensuring both versions of your site are accessible.
 :::
 
 By the end, your DNS configuration should look like this:
 
-::: image ./11_final_dns_records_look.png "The final DNS configuration on Porkbun"
+::: image ./11_final_dns_records_look.webp "The final DNS configuration on Porkbun"
 The completed DNS table showing the two newly added records.
 :::
 

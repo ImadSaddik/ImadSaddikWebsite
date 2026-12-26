@@ -111,7 +111,7 @@ Because the Rewrite phase happens earlier, Nginx hits the `return 404;`, drops t
 
 But if a user visits a broken link like `https://<your_domain>.com/broken-article`, Nginx will gracefully pass it to your frontend router, providing a good user experience.
 
-::: image ./3_vue_router_404.png "An illustration showing the frontend router 404 page when visiting a non-existent route"
+::: image ./3_vue_router_404.webp "An illustration showing the frontend router 404 page when visiting a non-existent route"
 The fallback frontend 404 page. Because the file is not explicitly blocked by the new Nginx rules, the frontend application loads and handles the missing route gracefully.
 :::
 

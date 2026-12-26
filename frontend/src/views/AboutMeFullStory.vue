@@ -608,18 +608,18 @@ import InlineCode from "@/components/InlineCode.vue";
 import TableOfContents from "@/components/TableOfContents.vue";
 
 // Images
-import myYouTubeChannel from "@/assets/my_youtube_channel.png";
+import myYouTubeChannel from "@/assets/my_youtube_channel.webp";
 import freeCodeCampContributions from "@/assets/free_code_camp_contributions.svg";
 import venusDuringSunset from "@/assets/venus_shining_during_sunset.svg";
-import telescopeAndJupiterSaturnMoon from "@/assets/telescope_and_jupiter_saturn_moon.jpeg";
-import milkyWayWideFieldShot from "@/assets/milky_way_wide_field_shot.jpeg";
+import telescopeAndJupiterSaturnMoon from "@/assets/telescope_and_jupiter_saturn_moon.webp";
+import milkyWayWideFieldShot from "@/assets/milky_way_wide_field_shot.webp";
 import randomAyahGeneratorScreenshots from "@/assets/random_ayah_generator_screenshots.svg";
-import meLookingAtSunset from "@/assets/me_looking_at_sunset_ai.jpeg";
-import moulayIsmailUpClose from "@/assets/moulay_ismail_up_close.jpeg";
-import estmUpClose from "@/assets/estm_up_close.jpeg";
-import ensamUpClose from "@/assets/ensam_up_close.jpeg";
-import bestPaperAward from "@/assets/best_paper_award.jpeg";
-import sombreroGalaxy from "@/assets/sombrero_galaxy.jpeg";
+import meLookingAtSunset from "@/assets/me_looking_at_sunset_ai.webp";
+import moulayIsmailUpClose from "@/assets/moulay_ismail_up_close.webp";
+import estmUpClose from "@/assets/estm_up_close.webp";
+import ensamUpClose from "@/assets/ensam_up_close.webp";
+import bestPaperAward from "@/assets/best_paper_award.webp";
+import sombreroGalaxy from "@/assets/sombrero_galaxy.webp";
 import windowsBadLinuxGood from "@/assets/windows_bad_linux_good.svg";
 import reactBadVueGood from "@/assets/react_bad_vue_good.svg";
 

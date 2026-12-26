@@ -37,7 +37,7 @@ The experiments that I conducted in this article were performed on an **Asus ROG
 
 The main reason that made me want to try `llama.cpp` is running the new [Qwen3-30B-A3B-Instruct-2507](https://huggingface.co/Qwen/Qwen3-30B-A3B-Instruct-2507) model released by the [Qwen team](https://qwen.ai/home).
 
-::: image ./2_qwen_benchmark_graph.jpg "Comparing Qwen3-30B-A3B-Instruct-2507 to other models on selected benchmarks"
+::: image ./2_qwen_benchmark_graph.webp "Comparing Qwen3-30B-A3B-Instruct-2507 to other models on selected benchmarks"
 Comparing Qwen3-30B-A3B-Instruct-2507 to other models on selected benchmarks. Graph shared by the Qwen team.
 :::
 
@@ -62,7 +62,7 @@ sudo apt install build-essential cmake git
 
 You need to install the **NVIDIA CUDA Toolkit** if you don’t have it. This is very important if you want to use your GPU for inference. You can [install the toolkit from NVIDIA’s website](https://developer.nvidia.com/cuda-downloads).
 
-::: image ./3_cuda_toolkit_download.png "Selecting the target platform before downloading the CUDA toolkit"
+::: image ./3_cuda_toolkit_download.webp "Selecting the target platform before downloading the CUDA toolkit"
 Selecting the target platform before downloading the CUDA toolkit.
 :::
 
@@ -70,7 +70,7 @@ When visiting the website, you will be prompted to select your operating system,
 
 For the installation type, you can choose **deb (network)** because it automatically handles downloading and installing all the necessary dependencies.
 
-::: image ./4_cuda_toolkit_commands.png "The commands to install the CUDA toolkit"
+::: image ./4_cuda_toolkit_commands.webp "The commands to install the CUDA toolkit"
 The commands to install the CUDA toolkit will be shown after completing the first step.
 :::
 
@@ -208,7 +208,7 @@ Companies and research teams upload their models to [Hugging Face](https://huggi
 
 Search for the [Qwen3-30B-A3B-Instruct-2507](https://huggingface.co/Qwen/Qwen3-30B-A3B-Instruct-2507) model in the hub. Click on the [Files and versions](https://huggingface.co/Qwen/Qwen3-30B-A3B-Instruct-2507/tree/main) tab, notice how many `safetensors` files are there. These files contain the weights in their original high-precision format (16 or 32-bits).
 
-::: image ./5_hugging_face_model_page.png "The Qwen3-30B-A3B-Instruct-2507 model uploaded to Hugging Face"
+::: image ./5_hugging_face_model_page.webp "The Qwen3-30B-A3B-Instruct-2507 model uploaded to Hugging Face"
 The Qwen3-30B-A3B-Instruct-2507 model uploaded to Hugging Face by the Qwen team.
 :::
 
@@ -218,13 +218,13 @@ The good news is that we can convert models to the GGUF format. There is a [Hugg
 
 If you don’t want to convert the model by yourself, you can search for GGUF versions of the model that you want to download. There are a lot of people that do this for the community. You have [Unsloth](https://huggingface.co/unsloth/models), [bartowski](https://huggingface.co/bartowski), [TheBloke](https://huggingface.co/TheBloke), and others. Sometimes, the teams behind the models release GGUF versions too.
 
-::: image ./6_hugging_face_gguf_page.jpg "A GGUF version of the Qwen3-30B-A3B-Instruct-2507 model from Unsloth"
+::: image ./6_hugging_face_gguf_page.webp "A GGUF version of the Qwen3-30B-A3B-Instruct-2507 model from Unsloth"
 A GGUF version of the Qwen3-30B-A3B-Instruct-2507 model from Unsloth.
 :::
 
 Hugging Face displays useful information for GGUF models. On the right side, you will find how much memory is needed to run the model at different [quantization levels](https://huggingface.co/docs/hub/gguf#quantization-types).
 
-::: image ./7_hardware_compatibility_panel.jpg "The hardware compatibility panel"
+::: image ./7_hardware_compatibility_panel.webp "The hardware compatibility panel"
 The hardware compatibility panel.
 :::
 
@@ -240,7 +240,7 @@ Adding Hardware to your Hugging Face profile.
 
 But, Imad! I see a lot of quantization options, which one should I choose? That is a great question, before I answer it I would like you to [read this page](https://huggingface.co/docs/hub/gguf#quantization-types) from Hugging Face. There is a table that explains all those quantization types in detail.
 
-::: image ./9_quantization_types_table.jpg "The quantization types explained in the Hugging Face docs"
+::: image ./9_quantization_types_table.webp "The quantization types explained in the Hugging Face docs"
 The quantization types explained in the Hugging Face docs.
 :::
 
@@ -574,7 +574,7 @@ You can now build and run the LibreChat application using Docker compose. Run th
 docker compose up -d
 ```
 
-::: image ./10_libre_chat_startup.jpg "Starting the LibreChat application"
+::: image ./10_libre_chat_startup.webp "Starting the LibreChat application"
 Starting the LibreChat application.
 :::
 
@@ -615,7 +615,7 @@ Luckily, we have [llama-swap](https://github.com/mostlygeek/llama-swap). This to
 
 Let’s set up the `llama-swap` tool. Go to the [llama-swap releases page](https://github.com/mostlygeek/llama-swap/releases) and download the archive that matches your operating system and CPU architecture. For example, I chose `llama-swap_162_linux_amd64.tar.gz` because I am on Ubuntu with a 64-bit Intel CPU.
 
-::: image ./12_llama_swap_releases.jpg "The releases page of the llama-swap project"
+::: image ./12_llama_swap_releases.webp "The releases page of the llama-swap project"
 The releases page of the llama-swap project.
 :::
 
@@ -697,7 +697,7 @@ docker compose restart
 
 Navigate back to LibreChat at [http://localhost:3080](http://localhost:3080). When you click the model selector, you should now see a dropdown list with all the models you configured.
 
-::: image ./13_libre_chat_new_models.jpg "The new models appear in LibreChat"
+::: image ./13_libre_chat_new_models.webp "The new models appear in LibreChat"
 The new models appear in LibreChat.
 :::
 
@@ -705,19 +705,19 @@ In LibreChat, select one of your models, send a message, and wait for the reply.
 
 This is a web application that ships with `llama-swap`. it shows you logs, available models, the state of each server, and more.
 
-::: image ./14_llama_swap_web_ui.jpg "The llama-swap web interface"
+::: image ./14_llama_swap_web_ui.webp "The llama-swap web interface"
 The llama-swap web interface.
 :::
 
 Click on the [models tab](http://localhost:8080/ui/models) and make sure that the model that you are chatting with in LibreChat is in the ready state.
 
-::: image ./15_llama_swap_ready_state.jpg "The model you are chatting with in LibreChat is in the ready state"
+::: image ./15_llama_swap_ready_state.webp "The model you are chatting with in LibreChat is in the ready state"
 The model you are chatting with in LibreChat is in the ready state.
 :::
 
 Then, select your second model and send another message. Switch back to the `llama-swap` web interface and notice how the state has changed. The previous model is in the stopped state, while the new one is in the ready state.
 
-::: image ./16_llama_swap_stopped_state.jpg "The previous model is in the stopped state after switching to the other model"
+::: image ./16_llama_swap_stopped_state.webp "The previous model is in the stopped state after switching to the other model"
 The previous model is in the stopped state after switching to the other model.
 :::
 
@@ -729,7 +729,7 @@ srv    operator(): operator(): cleaning up before exit...
 
 If you stop interacting with a model, its status will remain `ready` for the duration you set in the `ttl` field. After that, `llama-swap` will automatically unload it to free up VRAM, and its status will change to `stopped`.
 
-::: image ./17_llama_swap_unload_state.jpg "The model’s state changed to stopped because it was not used"
+::: image ./17_llama_swap_unload_state.webp "The model’s state changed to stopped because it was not used"
 The model’s state changed to **stopped** because it was not used.
 :::
 
@@ -794,7 +794,7 @@ So far, we’ve focused on chat models. Now, let’s explore how to use an **emb
 
 We’ll use the [Qwen3-Embedding-8B-Q5_K_M](https://huggingface.co/Qwen/Qwen3-Embedding-8B-GGUF) model, which is currently the top-performing embedding model on the [MTEB leaderboard](https://huggingface.co/spaces/mteb/leaderboard).
 
-::: image ./18_mteb_leaderboard.jpg "The MTEB leaderboard"
+::: image ./18_mteb_leaderboard.webp "The MTEB leaderboard"
 The MTEB leaderboard.
 :::
 
@@ -1019,7 +1019,7 @@ Uploading an image in LibreChat.
 
 Send the image together with a text message. You should get a response confirming that the model understood the image.
 
-::: image ./22_image_input_libre_chat.jpg "Successfully used an image as input in LibreChat"
+::: image ./22_image_input_libre_chat.webp "Successfully used an image as input in LibreChat"
 Successfully used an image as input in LibreChat.
 :::
 
@@ -1355,13 +1355,13 @@ Go back and click on the microphone and start talking, when you are done click t
 
 Go to the `llama-swap` dashboard, you should see that whisper is starting to load.
 
-::: image ./25_llama_swap_whisper_loading.jpg "llama-swap received the request and is starting to load whisper"
+::: image ./25_llama_swap_whisper_loading.webp "llama-swap received the request and is starting to load whisper"
 llama-swap received the request and is starting to load whisper.
 :::
 
 After waiting for a few seconds, I got this error.
 
-::: image ./26_libre_chat_whisper_error.jpg "Error in LibreChat"
+::: image ./26_libre_chat_whisper_error.webp "Error in LibreChat"
 Error in LibreChat.
 :::
 
@@ -1814,7 +1814,7 @@ update-desktop-database ~/.local/share/applications
 
 Search for **Llama Swap UI**. You should see it appear in the search result. Click it and verify that it opens the browser with the correct link.
 
-::: image ./28_llama_swap_desktop_shortcut.jpg "The Llama Swap UI desktop shortcut"
+::: image ./28_llama_swap_desktop_shortcut.webp "The Llama Swap UI desktop shortcut"
 The Llama Swap UI desktop shortcut.
 :::
 
@@ -1865,7 +1865,7 @@ firefox http://localhost:3080
 
 Search for **LibreChat** in your application menu and click it. It should start the Docker containers (if they aren’t already running) and open the UI in your browser.
 
-::: image ./29_libre_chat_desktop_shortcut.jpg "The LibreChat desktop shortcut"
+::: image ./29_libre_chat_desktop_shortcut.webp "The LibreChat desktop shortcut"
 The LibreChat desktop shortcut.
 :::
 
@@ -2085,7 +2085,7 @@ Oct 01 21:20:47 saddik sudo[23945]: imad-saddik : PWD=/ ; USER=root ; COMMAND=/u
 
 To verify that it worked, open the `llama-swap` interface and confirm that the removed model no longer appears. In this example, `Qwen3-30B-A3B-Thinking - 16K` is gone.
 
-::: image ./30_llama_swap_model_removed.jpg "Qwen3-30B-A3B-Thinking — 16K is no longer visible"
+::: image ./30_llama_swap_model_removed.webp "Qwen3-30B-A3B-Thinking — 16K is no longer visible"
 Qwen3-30B-A3B-Thinking — 16K is no longer visible.
 :::
 
@@ -2115,7 +2115,7 @@ Oct 01 21:21:39 saddik config_watcher.sh[23025]: Wed Oct 1 09:21:39 PM +01 2025:
 
 Open LibreChat and check the model list, `Qwen3-30B-A3B-Thinking - 16K` is no longer available.
 
-::: image ./31_libre_chat_model_removed.jpg "The Qwen3-30B-A3B-Thinking — 16K can no longer be selected in LibreChat"
+::: image ./31_libre_chat_model_removed.webp "The Qwen3-30B-A3B-Thinking — 16K can no longer be selected in LibreChat"
 The Qwen3-30B-A3B-Thinking — 16K can no longer be selected in LibreChat.
 :::
 
@@ -2420,7 +2420,7 @@ pip install --upgrade faster-whisper
 
 ## Conclusion
 
-::: image ./32_conclusion_image.jpg "Photo by Vlad Bagacian on Unsplash"
+::: image ./32_conclusion_image.webp "Photo by Vlad Bagacian on Unsplash"
 Photo by [Vlad Bagacian](https://unsplash.com/@vladbagacian?utm_content=creditCopyText&utm_medium=referral&utm_source=unsplash) on [Unsplash](https://unsplash.com/photos/woman-sitting-on-grey-cliff-d1eaoAabeXs?utm_content=creditCopyText&utm_medium=referral&utm_source=unsplash).
 :::
 
