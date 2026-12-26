@@ -72,5 +72,9 @@ describe("BaseCard", () => {
     const typedWrapper = factory({ showArticleType: true, articleType: ARTICLE_TYPES.COURSE });
     expect(typedWrapper.find(".card-type-label").text()).toBe("Course");
     expect(typedWrapper.find(".card-date").text()).toContain("Course•2024-10-20");
+
+    const unknownTypeWrapper = factory({ showArticleType: true, articleType: "unknown" });
+    expect(unknownTypeWrapper.find(".card-type-label").exists()).toBe(false);
+    expect(unknownTypeWrapper.find(".card-date").text()).toBe("2024-10-20");
   });
 });

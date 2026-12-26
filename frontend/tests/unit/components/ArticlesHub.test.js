@@ -1,4 +1,5 @@
 import axios from "axios";
+import { reactive } from "vue";
 import ArticlesHub from "@/components/ArticlesHub.vue";
 import BaseCard from "@/components/BaseCard.vue";
 import BaseCardSkeleton from "@/components/BaseCardSkeleton.vue";
@@ -701,16 +702,20 @@ describe("ArticlesHub", () => {
     expect(document.body.style.overflowY).toBe("auto");
   });
 
-  it("clears years and tags using the section clear buttons", async () => {
+  it("clears types, years, and tags using the section clear buttons", async () => {
     const wrapper = factory({
-      routeQuery: { year: "2025,2024", tags: "vue,vitest" },
+      routeQuery: { type: ARTICLE_TYPES.BLOG, year: "2025,2024", tags: "vue,vitest" },
     });
     await flushPromises();
 
     const clearButtons = wrapper.findAll(".unselect-all-selected-checkboxes-button");
-    expect(clearButtons).toHaveLength(2);
+    expect(clearButtons).toHaveLength(3);
 
-    await clearButtons[0].trigger("click");
+    await wrapper.find(".articles-hub-filters-type .unselect-all-selected-checkboxes-button").trigger("click");
+    await flushPromises();
+    expect(wrapper.vm.selectedTypes).toEqual([]);
+
+    await wrapper.find(".articles-hub-filters-year .unselect-all-selected-checkboxes-button").trigger("click");
     await flushPromises();
     expect(wrapper.vm.selectedYears).toEqual([]);
 
@@ -865,5 +870,80 @@ describe("ArticlesHub", () => {
     });
     await flushPromises();
     expect(multiTypeWrapper.findComponent(BaseCard).props("showArticleType")).toBe(true);
+  });
+
+  it("updates type option counts from the facet distribution response", async () => {
+    axios.post.mockResolvedValueOnce({
+      data: {
+        hits: [],
+        total_hits: 5,
+        facet_distribution: {
+          type: { [ARTICLE_TYPES.BLOG]: 3, [ARTICLE_TYPES.COURSE]: 2 },
+          tags: {},
+          year: {},
+        },
+      },
+    });
+
+    const wrapper = factory();
+    await flushPromises();
+
+    const typeGroup = wrapper.findAllComponents({ name: "CheckboxGroup" })[0];
+    const countsByType = Object.fromEntries(typeGroup.props("options").map((option) => [option.value, option.count]));
+    expect(countsByType[ARTICLE_TYPES.BLOG]).toBe(3);
+    expect(countsByType[ARTICLE_TYPES.COURSE]).toBe(2);
+    expect(countsByType[ARTICLE_TYPES.ASTRONOMY]).toBe(0);
+  });
+
+  it("reacts to external route query changes and ignores matching or hydrating updates", async () => {
+    const route = reactive({ query: {} });
+    replaceMock.mockImplementation(({ query }) => {
+      route.query = { ...query };
+    });
+
+    const wrapper = mount(ArticlesHub, {
+      props,
+      global: {
+        stubs: {
+          SearchBar: true,
+          DropDownMenu: true,
+          CheckboxGroup: true,
+          BaseCard: true,
+          BaseCardSkeleton: true,
+        },
+        mocks: {
+          $route: route,
+          $router: { replace: replaceMock },
+        },
+      },
+    });
+    await flushPromises();
+    axios.post.mockClear();
+
+    route.query = { type: ARTICLE_TYPES.COURSE, year: "2025" };
+    await flushPromises();
+    expect(wrapper.vm.selectedTypes).toEqual([ARTICLE_TYPES.COURSE]);
+    expect(wrapper.vm.selectedYears).toEqual(["2025"]);
+    expect(axios.post).toHaveBeenCalledTimes(1);
+    expect(axios.post).toHaveBeenCalledWith(
+      "/api/search",
+      expect.objectContaining({
+        article_types: [ARTICLE_TYPES.COURSE],
+        filters: { years: ["2025"], tags: [] },
+      }),
+      expect.any(Object)
+    );
+
+    axios.post.mockClear();
+    route.query = { year: "2025", type: ARTICLE_TYPES.COURSE };
+    await flushPromises();
+    expect(axios.post).not.toHaveBeenCalled();
+
+    wrapper.vm.isHydratingFromRoute = true;
+    route.query = { type: ARTICLE_TYPES.BLOG };
+    await wrapper.vm.$nextTick();
+    expect(wrapper.vm.selectedTypes).toEqual([ARTICLE_TYPES.COURSE]);
+    expect(axios.post).not.toHaveBeenCalled();
+    wrapper.vm.isHydratingFromRoute = false;
   });
 });
