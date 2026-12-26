@@ -30,7 +30,7 @@ test.describe("Accessibility", () => {
       const focusableElements = [
         { selector: 'a:has-text("Skip to main content"), .skip-link', description: "skip link" },
         { selector: 'a.nav-bar-home:has-text("Imad Saddik")', description: "home link" },
-        { selector: 'a.expanded-nav-bar-item:has-text("Blogs")', description: "blogs nav" },
+        { selector: 'a.expanded-nav-bar-item:has-text("Articles")', description: "articles nav" },
         { selector: 'button:has-text("Explore articles")', description: "explore articles button" },
       ];
 
@@ -52,7 +52,7 @@ test.describe("Accessibility", () => {
     });
 
     test("should have focusable search bar", async ({ page }) => {
-      const pages = [ROUTES.BLOGS_HUB.path, ROUTES.COURSES_HUB.path, ROUTES.ASTRONOMY_HUB.path];
+      const pages = [ROUTES.ARTICLES_HUB.path];
 
       for (const url of pages) {
         await page.goto(url);

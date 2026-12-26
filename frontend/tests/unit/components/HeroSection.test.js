@@ -37,18 +37,18 @@ describe("HeroSection", () => {
     expect(wrapper.find(".hero-subtitle").text()).not.toBe("");
   });
 
-  it("navigates to blogs when 'Explore articles' button is clicked", async () => {
+  it("navigates to articles when 'Explore articles' button is clicked", async () => {
     const push = vi.fn();
     const wrapper = factory({ global: { mocks: { $router: { push } } } });
     await wrapper.find(".primary-button").trigger("click");
-    expect(push).toHaveBeenCalledWith({ path: "blogs" });
+    expect(push).toHaveBeenCalledWith(ROUTES.ARTICLES_HUB.path);
   });
 
-  it("navigates to courses when 'View courses' button is clicked", async () => {
+  it("navigates to filtered courses when 'View courses' button is clicked", async () => {
     const push = vi.fn();
     const wrapper = factory({ global: { mocks: { $router: { push } } } });
     await wrapper.find(".secondary-button").trigger("click");
-    expect(push).toHaveBeenCalledWith({ path: "courses" });
+    expect(push).toHaveBeenCalledWith(`${ROUTES.ARTICLES_HUB.path}?type=${ARTICLE_TYPES.COURSE}`);
   });
 
   it("renders the static featured article card with eager loading when provided", () => {
@@ -65,9 +65,9 @@ describe("HeroSection", () => {
     expect(wrapper.find(".hero-index-panel").exists()).toBe(true);
     const links = wrapper.findAllComponents(RouterLinkStub);
     expect(links.map((link) => link.props("to"))).toEqual([
-      ROUTES.BLOGS_HUB.path,
-      ROUTES.COURSES_HUB.path,
-      ROUTES.ASTRONOMY_HUB.path,
+      `${ROUTES.ARTICLES_HUB.path}?type=${ARTICLE_TYPES.BLOG}`,
+      `${ROUTES.ARTICLES_HUB.path}?type=${ARTICLE_TYPES.COURSE}`,
+      `${ROUTES.ARTICLES_HUB.path}?type=${ARTICLE_TYPES.ASTRONOMY}`,
     ]);
   });
 

@@ -63,4 +63,14 @@ describe("BaseCard", () => {
     expect(validator("eager")).toBe(true);
     expect(validator("invalid")).toBe(false);
   });
+
+  it("hides the article type prefix by default and shows it when showArticleType is true", () => {
+    const defaultWrapper = factory();
+    expect(defaultWrapper.find(".card-type-label").exists()).toBe(false);
+    expect(defaultWrapper.find(".card-date").text()).toBe("2024-10-20");
+
+    const typedWrapper = factory({ showArticleType: true, articleType: ARTICLE_TYPES.COURSE });
+    expect(typedWrapper.find(".card-type-label").text()).toBe("Course");
+    expect(typedWrapper.find(".card-date").text()).toContain("Course•2024-10-20");
+  });
 });

@@ -1,25 +1,15 @@
 import { test, expect } from "@playwright/test";
-import { ROUTES } from "@/constants";
+import { ARTICLE_TYPES, ROUTES } from "@/constants";
 
 test.describe("Navigation", () => {
   test.describe("Happy path", () => {
     test("should navigate to all main pages from navbar", async ({ page }) => {
       await page.goto(ROUTES.HOME.path);
 
-      await page.click('a.expanded-nav-bar-item:has-text("Blogs")');
-      await expect(page).toHaveURL(ROUTES.BLOGS_HUB.path);
-      await expect(page.locator("h1")).toContainText("Blogs hub");
-      await expect(page).toHaveTitle("Blogs by Imad Saddik");
-
-      await page.click('a.expanded-nav-bar-item:has-text("Courses")');
-      await expect(page).toHaveURL(ROUTES.COURSES_HUB.path);
-      await expect(page.locator("h1")).toContainText("Courses hub");
-      await expect(page).toHaveTitle("Courses by Imad Saddik");
-
-      await page.click('a.expanded-nav-bar-item:has-text("Astronomy")');
-      await expect(page).toHaveURL(ROUTES.ASTRONOMY_HUB.path);
-      await expect(page.locator("h1")).toContainText("Astronomy hub");
-      await expect(page).toHaveTitle("Astronomy with Imad Saddik");
+      await page.click('a.expanded-nav-bar-item:has-text("Articles")');
+      await expect(page).toHaveURL(ROUTES.ARTICLES_HUB.path);
+      await expect(page.locator("h1")).toContainText("Articles");
+      await expect(page).toHaveTitle("Articles by Imad Saddik");
 
       await page.click('a.expanded-nav-bar-item:has-text("About me")');
       await expect(page).toHaveURL(ROUTES.ABOUT_ME.path);
@@ -34,6 +24,18 @@ test.describe("Navigation", () => {
       await expect(page).toHaveTitle("Imad Saddik");
     });
 
+    test("should redirect legacy hub routes to filtered articles archive", async ({ page }) => {
+      await page.goto(ROUTES.BLOGS_HUB.path);
+      await expect(page).toHaveURL(`${ROUTES.ARTICLES_HUB.path}?type=${ARTICLE_TYPES.BLOG}`);
+
+      await page.goto(`${ROUTES.COURSES_HUB.path}?tags=python`);
+      await expect(page).toHaveURL(/\/articles\?.*type=course-post/);
+      await expect(page).toHaveURL(/tags=python/);
+
+      await page.goto(ROUTES.ASTRONOMY_HUB.path);
+      await expect(page).toHaveURL(`${ROUTES.ARTICLES_HUB.path}?type=${ARTICLE_TYPES.ASTRONOMY}`);
+    });
+
     test("should navigate using footer links", async ({ page }) => {
       await page.goto(ROUTES.HOME.path);
       await page.locator(".footer-container").scrollIntoViewIfNeeded();
@@ -42,18 +44,23 @@ test.describe("Navigation", () => {
 
       await page.goto(ROUTES.HOME.path);
       await page.locator(".footer-container").scrollIntoViewIfNeeded();
+      await page.locator('.footer-column a:has-text("Articles")').click();
+      await expect(page).toHaveURL(ROUTES.ARTICLES_HUB.path);
+
+      await page.goto(ROUTES.HOME.path);
+      await page.locator(".footer-container").scrollIntoViewIfNeeded();
       await page.locator('.footer-column a:has-text("Blogs")').click();
-      await expect(page).toHaveURL(ROUTES.BLOGS_HUB.path);
+      await expect(page).toHaveURL(`${ROUTES.ARTICLES_HUB.path}?type=${ARTICLE_TYPES.BLOG}`);
 
       await page.goto(ROUTES.HOME.path);
       await page.locator(".footer-container").scrollIntoViewIfNeeded();
       await page.locator('.footer-column a:has-text("Courses")').click();
-      await expect(page).toHaveURL(ROUTES.COURSES_HUB.path);
+      await expect(page).toHaveURL(`${ROUTES.ARTICLES_HUB.path}?type=${ARTICLE_TYPES.COURSE}`);
 
       await page.goto(ROUTES.HOME.path);
       await page.locator(".footer-container").scrollIntoViewIfNeeded();
       await page.locator('.footer-column a:has-text("Astronomy")').click();
-      await expect(page).toHaveURL(ROUTES.ASTRONOMY_HUB.path);
+      await expect(page).toHaveURL(`${ROUTES.ARTICLES_HUB.path}?type=${ARTICLE_TYPES.ASTRONOMY}`);
 
       await page.goto(ROUTES.HOME.path);
       await page.locator(".footer-container").scrollIntoViewIfNeeded();
@@ -68,9 +75,7 @@ test.describe("Navigation", () => {
 
     test("should highlight current page in navbar for all main pages", async ({ page }) => {
       const navItems = [
-        { label: "Blogs", url: ROUTES.BLOGS_HUB.path },
-        { label: "Courses", url: ROUTES.COURSES_HUB.path },
-        { label: "Astronomy", url: ROUTES.ASTRONOMY_HUB.path },
+        { label: "Articles", url: ROUTES.ARTICLES_HUB.path },
         { label: "About me", url: ROUTES.ABOUT_ME.path },
         { label: "Hire me", url: ROUTES.HIRE_ME.path },
       ];

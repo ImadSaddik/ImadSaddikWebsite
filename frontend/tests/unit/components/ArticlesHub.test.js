@@ -18,8 +18,7 @@ vi.mock("@/utils", async () => {
 
 describe("ArticlesHub", () => {
   const props = {
-    articleTitle: "Blog",
-    articleType: ARTICLE_TYPES.BLOG,
+    articleTitle: "Articles",
   };
 
   let replaceMock;
@@ -89,7 +88,7 @@ describe("ArticlesHub", () => {
     expect(axios.post).toHaveBeenCalledWith(
       "/api/search",
       expect.objectContaining({
-        article_types: [ARTICLE_TYPES.BLOG],
+        article_types: [],
         sort_by: { field: "date", order: "desc" },
       }),
       expect.objectContaining({ signal: expect.any(AbortSignal) })
@@ -199,6 +198,7 @@ describe("ArticlesHub", () => {
     const wrapper = factory({
       routeQuery: {
         q: "linux",
+        type: `${ARTICLE_TYPES.BLOG},invalid,${ARTICLE_TYPES.COURSE}`,
         year: "2025,invalid,2024",
         selectedTag: "docker",
         sort: "popularity",
@@ -212,7 +212,7 @@ describe("ArticlesHub", () => {
       "/api/search",
       expect.objectContaining({
         query: "linux",
-        article_types: [ARTICLE_TYPES.BLOG],
+        article_types: [ARTICLE_TYPES.BLOG, ARTICLE_TYPES.COURSE],
         sort_by: { field: "popularity", order: "asc" },
         filters: {
           years: ["2025", "2024"],
@@ -222,6 +222,7 @@ describe("ArticlesHub", () => {
       expect.any(Object)
     );
     expect(wrapper.vm.searchQuery).toBe("linux");
+    expect(wrapper.vm.selectedTypes).toEqual([ARTICLE_TYPES.BLOG, ARTICLE_TYPES.COURSE]);
     expect(wrapper.vm.selectedYears).toEqual(["2025", "2024"]);
     expect(wrapper.vm.selectedTags).toEqual(["docker"]);
   });
@@ -377,22 +378,14 @@ describe("ArticlesHub", () => {
     await flushPromises();
 
     const headers = wrapper.findAll(".collapsible-header");
-    expect(headers).toHaveLength(3);
+    expect(headers).toHaveLength(4);
 
-    await headers[0].trigger("click");
-    expect(headers[0].find("svg.fa-chevron-down").exists()).toBe(true);
-    await headers[0].trigger("click");
-    expect(headers[0].find("svg.fa-chevron-up").exists()).toBe(true);
-
-    await headers[1].trigger("click");
-    expect(headers[1].find("svg.fa-chevron-down").exists()).toBe(true);
-    await headers[1].trigger("click");
-    expect(headers[1].find("svg.fa-chevron-up").exists()).toBe(true);
-
-    await headers[2].trigger("click");
-    expect(headers[2].find("svg.fa-chevron-down").exists()).toBe(true);
-    await headers[2].trigger("click");
-    expect(headers[2].find("svg.fa-chevron-up").exists()).toBe(true);
+    for (const header of headers) {
+      await header.trigger("click");
+      expect(header.find("svg.fa-chevron-down").exists()).toBe(true);
+      await header.trigger("click");
+      expect(header.find("svg.fa-chevron-up").exists()).toBe(true);
+    }
 
     await wrapper.find("svg.fa-arrow-up").trigger("click");
     expect(wrapper.vm.sortOrder).toBe("asc");
@@ -401,14 +394,15 @@ describe("ArticlesHub", () => {
     expect(wrapper.vm.sortOrder).toBe("desc");
   });
 
-  it("assigns distinct groupId props to year and tags checkbox groups", async () => {
+  it("assigns distinct groupId props to type, year, and tags checkbox groups", async () => {
     const wrapper = factory();
     await flushPromises();
 
     const groups = wrapper.findAllComponents({ name: "CheckboxGroup" });
-    expect(groups).toHaveLength(2);
-    expect(groups[0].props("groupId")).toBe("year");
-    expect(groups[1].props("groupId")).toBe("tags");
+    expect(groups).toHaveLength(3);
+    expect(groups[0].props("groupId")).toBe("type");
+    expect(groups[1].props("groupId")).toBe("year");
+    expect(groups[2].props("groupId")).toBe("tags");
   });
 
   it("updates state and triggers searches when filter controls emit update:modelValue", async () => {
@@ -437,14 +431,18 @@ describe("ArticlesHub", () => {
 
     axios.post.mockClear();
     const groups = wrapper.findAllComponents({ name: "CheckboxGroup" });
-    await groups[0].vm.$emit("update:modelValue", ["2025"]);
+    await groups[0].vm.$emit("update:modelValue", [ARTICLE_TYPES.BLOG]);
+    await flushPromises();
+    expect(wrapper.vm.selectedTypes).toEqual([ARTICLE_TYPES.BLOG]);
+
+    await groups[1].vm.$emit("update:modelValue", ["2025"]);
     await flushPromises();
     expect(wrapper.vm.selectedYears).toEqual(["2025"]);
 
-    await groups[1].vm.$emit("update:modelValue", ["vue"]);
+    await groups[2].vm.$emit("update:modelValue", ["vue"]);
     await flushPromises();
     expect(wrapper.vm.selectedTags).toEqual(["vue"]);
-    expect(axios.post).toHaveBeenCalledTimes(2);
+    expect(axios.post).toHaveBeenCalledTimes(3);
   });
 
   it("does not re-search when clicking the active sort order or assigning identical filter arrays", async () => {
@@ -532,7 +530,7 @@ describe("ArticlesHub", () => {
     const wrapper = factory({ routeQuery: { tags: "tag-12" } });
     await flushPromises();
 
-    const tagsGroup = wrapper.findAllComponents({ name: "CheckboxGroup" })[1];
+    const tagsGroup = wrapper.findAllComponents({ name: "CheckboxGroup" })[2];
     expect(tagsGroup.props("options")).toHaveLength(12);
     expect(wrapper.find(".filter-options-scroll--tags").exists()).toBe(true);
     expect(wrapper.find(".filter-options-scroll--year").exists()).toBe(true);
@@ -587,20 +585,29 @@ describe("ArticlesHub", () => {
     });
 
     const wrapper = factory({
-      routeQuery: { q: "vue", year: "2025", tags: "frontend" },
+      routeQuery: { q: "vue", type: ARTICLE_TYPES.COURSE, year: "2025", tags: "frontend" },
     });
     await flushPromises();
 
     expect(wrapper.find(".results-count").text()).toBe("Showing 2 of 5 articles");
     const groups = wrapper.findAll(".active-filter-group");
-    expect(groups).toHaveLength(3);
-    expect(groups.map((group) => group.find(".active-filter-group-label").text())).toEqual(["Search", "Year", "Tags"]);
-    expect(wrapper.findAll(".active-filter-token")).toHaveLength(3);
+    expect(groups).toHaveLength(4);
+    expect(groups.map((group) => group.find(".active-filter-group-label").text())).toEqual([
+      "Search",
+      "Type",
+      "Year",
+      "Tags",
+    ]);
+    expect(wrapper.findAll(".active-filter-token")).toHaveLength(4);
 
     await wrapper.find('.active-filter-token[aria-label="Remove year filter 2025"]').trigger("click");
     await flushPromises();
     expect(wrapper.vm.selectedYears).toEqual([]);
-    expect(wrapper.findAll(".active-filter-group")).toHaveLength(2);
+    expect(wrapper.findAll(".active-filter-group")).toHaveLength(3);
+
+    await wrapper.find('.active-filter-token[aria-label="Remove type filter Courses"]').trigger("click");
+    await flushPromises();
+    expect(wrapper.vm.selectedTypes).toEqual([]);
 
     await wrapper.find(".clear-all-filters-button").trigger("click");
     await flushPromises();
@@ -769,7 +776,7 @@ describe("ArticlesHub", () => {
     expect(wrapper.find(".results-count").text()).toBe("1 article");
     expect(wrapper.find(".mobile-apply-button").text()).toBe("Show 1 result");
 
-    const yearGroup = wrapper.findAllComponents({ name: "CheckboxGroup" })[0];
+    const yearGroup = wrapper.findAllComponents({ name: "CheckboxGroup" })[1];
     expect(yearGroup.props("options")).toEqual([
       { value: "2025", label: "2025", count: 5 },
       { value: "2024", label: "2024", count: 2 },
@@ -839,5 +846,24 @@ describe("ArticlesHub", () => {
     } finally {
       window.matchMedia = originalMatchMedia;
     }
+  });
+
+  it("shows card article type labels only when viewing mixed types", async () => {
+    const hits = [formatHit("Mixed Article")];
+    utils.getCardsDataFromDocumentHits.mockReturnValue(hits);
+
+    const allTypesWrapper = factory();
+    await flushPromises();
+    expect(allTypesWrapper.findComponent(BaseCard).props("showArticleType")).toBe(true);
+
+    const singleTypeWrapper = factory({ routeQuery: { type: ARTICLE_TYPES.COURSE } });
+    await flushPromises();
+    expect(singleTypeWrapper.findComponent(BaseCard).props("showArticleType")).toBe(false);
+
+    const multiTypeWrapper = factory({
+      routeQuery: { type: `${ARTICLE_TYPES.BLOG},${ARTICLE_TYPES.ASTRONOMY}` },
+    });
+    await flushPromises();
+    expect(multiTypeWrapper.findComponent(BaseCard).props("showArticleType")).toBe(true);
   });
 });

@@ -5,40 +5,43 @@ const NON_EXISTENT_QUERY = "zxqv9988nonexistentquery";
 
 test.describe("Search functionality", () => {
   test.describe("Happy path", () => {
-    test("should display search bar on blogs hub", async ({ page }) => {
+    test("should display search bar on articles hub", async ({ page }) => {
+      await page.goto(ROUTES.ARTICLES_HUB.path);
+      await page.waitForLoadState("networkidle");
+
+      const searchBar = page.locator(".search-bar");
+      await expect(searchBar).toBeVisible();
+
+      const searchInput = page.locator(".search-input");
+      await expect(searchInput).toBeVisible();
+      await expect(searchInput).toHaveAttribute("placeholder", "Search articles");
+    });
+
+    test("should redirect legacy blogs hub to articles filtered by blog type", async ({ page }) => {
       await page.goto(ROUTES.BLOGS_HUB.path);
-      await page.waitForLoadState("networkidle");
-
-      const searchBar = page.locator(".search-bar");
-      await expect(searchBar).toBeVisible();
+      await expect(page).toHaveURL(/\/articles\?type=blog-post/);
 
       const searchInput = page.locator(".search-input");
       await expect(searchInput).toBeVisible();
-      await expect(searchInput).toHaveAttribute("placeholder", "Search blogs");
+      await expect(searchInput).toHaveAttribute("placeholder", "Search articles");
     });
 
-    test("should display search bar on courses hub", async ({ page }) => {
+    test("should redirect legacy courses hub to articles filtered by course type", async ({ page }) => {
       await page.goto(ROUTES.COURSES_HUB.path);
-      await page.waitForLoadState("networkidle");
-
-      const searchBar = page.locator(".search-bar");
-      await expect(searchBar).toBeVisible();
+      await expect(page).toHaveURL(/\/articles\?type=course-post/);
 
       const searchInput = page.locator(".search-input");
       await expect(searchInput).toBeVisible();
-      await expect(searchInput).toHaveAttribute("placeholder", "Search courses");
+      await expect(searchInput).toHaveAttribute("placeholder", "Search articles");
     });
 
-    test("should display search bar on astronomy hub", async ({ page }) => {
+    test("should redirect legacy astronomy hub to articles filtered by astronomy type", async ({ page }) => {
       await page.goto(ROUTES.ASTRONOMY_HUB.path);
-      await page.waitForLoadState("networkidle");
-
-      const searchBar = page.locator(".search-bar");
-      await expect(searchBar).toBeVisible();
+      await expect(page).toHaveURL(/\/articles\?type=astronomy-post/);
 
       const searchInput = page.locator(".search-input");
       await expect(searchInput).toBeVisible();
-      await expect(searchInput).toHaveAttribute("placeholder", "Search astronomy");
+      await expect(searchInput).toHaveAttribute("placeholder", "Search articles");
     });
 
     test("should allow typing in search bar", async ({ page }) => {
