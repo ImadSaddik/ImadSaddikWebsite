@@ -5,6 +5,52 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v3.0.0] - 2026-12-26
+
+### Added
+
+- **Unified articles hub:** Added `ArticlesHubView.vue` at `/articles` with multi-type filtering, disjunctive facets (`type`, `year`, `tags`), URL query synchronization, debounced search with request cancellation, loading skeletons, a redesigned sidebar with grouped filters, a mobile bottom sheet, and article type labels on mixed results.
+- **Backend search and latest APIs:** Added `article_types` multi-type filtering, `type` facet distribution, `VisitorPageType.ARTICLES`, and an optional `limit` parameter (`default=3`, `ge=1`, `le=10`) on `LatestArticleRequest`.
+- **Homepage loading states:** Added the reusable `BaseCardSkeleton` component and parallelized latest article fetches on the homepage while fetching 4 blogs to avoid duplicating the hero card.
+- **Reading and navigation UI:** Added a square reading progress border on the scroll-to-top button, a backdrop overlay with ref-counted body scroll lock for the mobile menu, and mobile table of contents navigation inside `NavBar`.
+- **Inline SVG icon system:** Configured `unplugin-icons` with Iconify Font Awesome sets and added `AppIcon` to replace the Font Awesome CDN.
+- **Retina custom cursor:** Added `1x` and `2x` PNG custom cursor assets alongside the resized SVG cursor.
+- **Content:** Added a new blog post, "How to run Qwen4-35B-A3B at 256K context on an 8 GB GPU laptop".
+- **Agent tooling and documentation:** Added hierarchical `AGENTS.md` guides, `frontend/notes/component-design-cycle.md`, and repository skills for `clean-code`, `lighthouse-audit` (small, medium, and large article audits), and `search-console-audit` (first-party Search Console and CrUX CLI).
+- **Test coverage:** Expanded unit and E2E test coverage across `AppIcon`, `InlineButton`, the Font Awesome transformer, hub filtering and URL sync, mobile menu overlay, `TableOfContents`, `StarBackground`, `MeteorShowers`, `CodeBlock` lazy highlighting, `HomeView`, `BaseCardSkeleton`, and image dimension resolution.
+
+### Changed
+
+- **Homepage and global shell redesign:** Redesigned the homepage (`HeroSection`, `AboutMeSection`, `HomeView`), `NavBar`, `FooterSection`, `BaseCard`, and `CardGroup` with an updated dark obsidian palette, refreshed design tokens, and a full-bleed layout shell.
+- **Article layout and typography:** Migrated article and table of contents pages to a CSS Grid layout with a fixed sidebar rail and added the `--font-size-reading` typography token for long-form prose.
+- **Unified hub routing:** Redirected `/blogs`, `/courses`, and `/astronomy` to `/articles` with matching `type` query parameters so that existing links continue to work.
+- **Content directory structure:** Moved `blogs`, `courses`, and `astronomy` under `frontend/src/articles/` and updated registries, build scripts, and tests.
+- **Styles architecture:** Extracted global styles out of `App.vue` into `frontend/src/styles/` and scoped KaTeX CSS to article pages.
+- **Self-hosted fonts:** Replaced external Google Fonts loading with self-hosted Inter and JetBrains Mono variable fonts via Fontsource.
+- **Code highlighting and LCP loading:** Lazy-loaded Shiki with deferred off-screen `CodeBlock` highlighting, added `fetchpriority` and `decoding` hints on LCP images, reserved card aspect ratios, and reserved viewport height during article loading to reduce CLS.
+- **Image optimization:** Converted raster images to WebP, resized oversized assets, and added explicit `width` and `height` attributes across images.
+- **Sky animations:** Reworked `StarBackground` (HiDPI scaling, tiered stars, idle pause) and `MeteorShowers` (varied spawns, stopped idle `rAF` loop, canvas behind content) to cut idle CPU usage.
+- **Markdown rendering:** Updated `DataTable` to render content through a default slot (with bold value highlighting) so that inline components work inside table cells, and preserved first-line indentation in fenced code blocks.
+- **Descriptive links:** Replaced raw localhost link text with descriptive text in article content.
+- **Generated files and Dependabot:** Stopped tracking generated `sitemap.xml`, `llms.txt`, and `llms-full.txt` files in git, and disabled Dependabot version updates.
+
+### Removed
+
+- **Legacy search request field (breaking):** Replaced `SearchRequest.article_type` with `SearchRequest.article_types` in the backend search API.
+- **Legacy hub views:** Removed `CoursesHub.vue` and `AstronomyHub.vue` in favor of `ArticlesHubView.vue`.
+- **Unused preferences:** Removed the `wideArticlesEnabled` footer toggle and the unused reading-view star dimming option.
+
+### Fixed
+
+- **Accessibility:** Resolved Lighthouse accessibility findings across pages, including pointing `SkipLink` to `<main id="main-content">`, adjusting card headings to `h2` on hero and hub pages, adding descriptive `aria-label` attributes on mobile controls, and underlining inline prose links.
+- **Layout and mobile polish:** Prevented mobile horizontal overflow, kept `NavBar` sticky, anchored the footer to the bottom on short pages, aligned inner page widths with the content max-width, added horizontal padding on the 404 page, allowed the copy markdown prompt in `ArticleHeader` to wrap naturally, and guarded CSS hover rules with `@media (hover: hover)` against sticky mobile states.
+- **SEO metadata and sitemap:** Added build-time static HTML shells with page-specific titles, descriptions, Open Graph and Twitter tags, and self-referencing canonical URLs (`og:type: "website"`) for `/articles`, `/about-me`, and `/hire-me` in `generate-og-metadata.js`, and updated `generate-sitemap.js` to add `/articles` and remove the redirecting `/resume` entry.
+- **Visual consistency:** Updated the `theme-color` meta tag to match the obsidian background.
+
+### Security
+
+- **Dependency audit fixes:** Updated `vite` (`^7.3.8`) and `axios` (`^1.22.0`), and added pnpm overrides for `semver` (`^7.8.6`), `parse5` (`^8.1.1`), and `postcss-selector-parser` (`^7.1.8`) to resolve frontend audit vulnerabilities.
+
 ## [v2.10.0] - 2026-12-05
 
 ### Added
@@ -270,6 +316,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **Monitoring:** Real-time resource tracking with Btop and traffic analysis with GoAccess.
   - **Performance:** Global delivery optimization via Cloudflare CDN.
 
+[v3.0.0]: https://github.com/ImadSaddik/ImadSaddikWebsite/compare/v2.10.0...v3.0.0
 [v2.10.0]: https://github.com/ImadSaddik/ImadSaddikWebsite/compare/v2.9.0...v2.10.0
 [v2.9.0]: https://github.com/ImadSaddik/ImadSaddikWebsite/compare/v2.8.0...v2.9.0
 [v2.8.0]: https://github.com/ImadSaddik/ImadSaddikWebsite/compare/v2.7.0...v2.8.0
