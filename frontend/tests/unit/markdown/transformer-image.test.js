@@ -1,6 +1,60 @@
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import MarkdownIt from "markdown-it";
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import { getMarkdownTransformers } from "../../../vite/markdown/index.js";
+import { readImageDimensions } from "../../../vite/markdown/transformers/image.js";
+
+function createPngBuffer(width, height) {
+  const buffer = Buffer.alloc(24);
+  buffer.write("\x89PNG\r\n\x1a\n", 0, "binary");
+  buffer.writeUInt32BE(width, 16);
+  buffer.writeUInt32BE(height, 20);
+  return buffer;
+}
+
+function createWebpVp8xBuffer(width, height) {
+  const buffer = Buffer.alloc(30);
+  buffer.write("RIFF", 0, "ascii");
+  buffer.write("WEBP", 8, "ascii");
+  buffer.write("VP8X", 12, "ascii");
+  buffer.writeUIntLE(width - 1, 24, 3);
+  buffer.writeUIntLE(height - 1, 27, 3);
+  return buffer;
+}
+
+function createWebpVp8lBuffer(width, height) {
+  const buffer = Buffer.alloc(30);
+  buffer.write("RIFF", 0, "ascii");
+  buffer.write("WEBP", 8, "ascii");
+  buffer.write("VP8L", 12, "ascii");
+  const packedDimensions = ((width - 1) & 0x3fff) | (((height - 1) & 0x3fff) << 14);
+  buffer.writeUInt32LE(packedDimensions, 21);
+  return buffer;
+}
+
+function createWebpVp8Buffer(width, height) {
+  const buffer = Buffer.alloc(30);
+  buffer.write("RIFF", 0, "ascii");
+  buffer.write("WEBP", 8, "ascii");
+  buffer.write("VP8 ", 12, "ascii");
+  buffer.writeUInt16LE(width & 0x3fff, 26);
+  buffer.writeUInt16LE(height & 0x3fff, 28);
+  return buffer;
+}
+
+function createJpegBuffer(width, height, { marker = 0xc0, prependApp0 = false } = {}) {
+  const soi = Buffer.from([0xff, 0xd8]);
+  const app0 = prependApp0 ? Buffer.from([0xff, 0xe0, 0x00, 0x04, 0x00, 0x00]) : Buffer.alloc(0);
+  const sof = Buffer.alloc(11);
+  sof[0] = 0xff;
+  sof[1] = marker;
+  sof.writeUInt16BE(9, 2);
+  sof.writeUInt16BE(height, 5);
+  sof.writeUInt16BE(width, 7);
+  return Buffer.concat([soi, app0, sof]);
+}
 
 describe("imageTransformer", () => {
   let markdownItInstance;
@@ -201,6 +255,16 @@ describe("imageTransformer", () => {
   });
 
   describe("intrinsic image dimensions", () => {
+    let tempDirectory;
+
+    beforeEach(() => {
+      tempDirectory = fs.mkdtempSync(path.join(os.tmpdir(), "image-transformer-test-"));
+    });
+
+    afterEach(() => {
+      fs.rmSync(tempDirectory, { recursive: true, force: true });
+    });
+
     it("should append width and height when env.id resolves a real article image", () => {
       const env = {
         id: `${process.cwd()}/src/articles/blogs/local-ai-stack-on-linux/content.md`,
@@ -209,5 +273,143 @@ describe("imageTransformer", () => {
       const output = markdownItInstance.render(input, env);
       expect(output).toMatch(/width="\d+" height="\d+"/);
     });
+
+    it("should strip query parameters from env.id when resolving local images", () => {
+      fs.writeFileSync(path.join(tempDirectory, "sample.png"), createPngBuffer(640, 480));
+      const env = {
+        id: `${path.join(tempDirectory, "content.md")}?raw`,
+      };
+      const input = '::: image ./sample.png "Sample"\nCaption.\n:::';
+      const output = markdownItInstance.render(input, env);
+      expect(output).toContain('width="640" height="480"');
+    });
+
+    it("should omit dimensions for non-relative image sources", () => {
+      const env = {
+        id: path.join(tempDirectory, "content.md"),
+      };
+      const input = '::: image https://example.com/image.png "External"\nCaption.\n:::';
+      const output = markdownItInstance.render(input, env);
+      expect(output).not.toContain("width=");
+      expect(output).not.toContain("height=");
+    });
+
+    it("should omit dimensions when the resolved file is missing or has zero dimensions", () => {
+      fs.writeFileSync(path.join(tempDirectory, "zero.png"), createPngBuffer(0, 100));
+      const env = {
+        id: path.join(tempDirectory, "content.md"),
+      };
+
+      const missingOutput = markdownItInstance.render('::: image ./missing.png "Missing"\n:::', env);
+      expect(missingOutput).not.toContain("width=");
+
+      const zeroOutput = markdownItInstance.render('::: image ./zero.png "Zero"\n:::', env);
+      expect(zeroOutput).not.toContain("width=");
+    });
+  });
+});
+
+describe("readImageDimensions", () => {
+  let tempDirectory;
+
+  beforeEach(() => {
+    tempDirectory = fs.mkdtempSync(path.join(os.tmpdir(), "image-dimensions-test-"));
+  });
+
+  afterEach(() => {
+    fs.rmSync(tempDirectory, { recursive: true, force: true });
+  });
+
+  function writeFixture(fileName, content) {
+    const filePath = path.join(tempDirectory, fileName);
+    fs.writeFileSync(filePath, content);
+    return filePath;
+  }
+
+  it("should return null when the file does not exist", () => {
+    expect(readImageDimensions(path.join(tempDirectory, "missing.png"))).toBeNull();
+  });
+
+  it("should return null for unsupported file extensions", () => {
+    const filePath = writeFixture("animation.gif", Buffer.from("GIF89a"));
+    expect(readImageDimensions(filePath)).toBeNull();
+  });
+
+  it("should parse SVG dimensions from explicit width and height attributes", () => {
+    const filePath = writeFixture(
+      "sized.svg",
+      '<svg width="320.4px" height="240.6px" xmlns="http://www.w3.org/2000/svg"></svg>'
+    );
+    expect(readImageDimensions(filePath)).toEqual({ width: 320, height: 241 });
+  });
+
+  it("should parse SVG dimensions from viewBox when width and height are absent", () => {
+    const filePath = writeFixture(
+      "viewbox.svg",
+      '<svg viewBox="0 0 800 450.2" xmlns="http://www.w3.org/2000/svg"></svg>'
+    );
+    expect(readImageDimensions(filePath)).toEqual({ width: 800, height: 450 });
+  });
+
+  it("should return null for SVG files without dimensions or viewBox", () => {
+    const filePath = writeFixture("empty.svg", '<svg xmlns="http://www.w3.org/2000/svg"></svg>');
+    expect(readImageDimensions(filePath)).toBeNull();
+  });
+
+  it("should parse valid PNG dimensions and reject invalid PNG buffers", () => {
+    const validPath = writeFixture("valid.png", createPngBuffer(1280, 720));
+    expect(readImageDimensions(validPath)).toEqual({ width: 1280, height: 720 });
+
+    const invalidPath = writeFixture("invalid.png", Buffer.from("not a png"));
+    expect(readImageDimensions(invalidPath)).toBeNull();
+  });
+
+  it("should parse WebP VP8X, VP8L, and VP8 chunk dimensions", () => {
+    expect(readImageDimensions(writeFixture("vp8x.webp", createWebpVp8xBuffer(1920, 1080)))).toEqual({
+      width: 1920,
+      height: 1080,
+    });
+    expect(readImageDimensions(writeFixture("vp8l.webp", createWebpVp8lBuffer(1024, 512)))).toEqual({
+      width: 1024,
+      height: 512,
+    });
+    expect(readImageDimensions(writeFixture("vp8.webp", createWebpVp8Buffer(800, 600)))).toEqual({
+      width: 800,
+      height: 600,
+    });
+  });
+
+  it("should return null for invalid or unknown WebP chunks", () => {
+    const shortPath = writeFixture("short.webp", Buffer.from("RIFF"));
+    expect(readImageDimensions(shortPath)).toBeNull();
+
+    const unknownChunkBuffer = Buffer.alloc(30);
+    unknownChunkBuffer.write("RIFF", 0, "ascii");
+    unknownChunkBuffer.write("WEBP", 8, "ascii");
+    unknownChunkBuffer.write("ANIM", 12, "ascii");
+    expect(readImageDimensions(writeFixture("unknown.webp", unknownChunkBuffer))).toBeNull();
+  });
+
+  it("should parse JPEG dimensions across .jpg and .jpeg files and skip non-SOF segments", () => {
+    expect(readImageDimensions(writeFixture("photo.jpg", createJpegBuffer(1600, 900)))).toEqual({
+      width: 1600,
+      height: 900,
+    });
+    expect(
+      readImageDimensions(
+        writeFixture("progressive.jpeg", createJpegBuffer(1200, 800, { marker: 0xc2, prependApp0: true }))
+      )
+    ).toEqual({
+      width: 1200,
+      height: 800,
+    });
+  });
+
+  it("should return null for invalid or truncated JPEG buffers", () => {
+    const invalidMarker = Buffer.from([0xff, 0xd8, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00]);
+    expect(readImageDimensions(writeFixture("bad-marker.jpg", invalidMarker))).toBeNull();
+
+    const withoutSof = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x04, 0x00, 0x00, 0xff, 0xd9]);
+    expect(readImageDimensions(writeFixture("no-sof.jpg", withoutSof))).toBeNull();
   });
 });
