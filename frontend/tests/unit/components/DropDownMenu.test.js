@@ -19,6 +19,19 @@ describe("DropDownMenu", () => {
     expect(wrapper.find(".dropdown-label").text()).toBe("Pick a language");
   });
 
+  it("renders placeholder text when modelValue is an empty string", () => {
+    const wrapper = mount(DropDownMenu, {
+      props: {
+        options: buildOptions(),
+        modelValue: "",
+        placeholder: "Pick a language",
+      },
+    });
+
+    expect(wrapper.find(".dropdown-label").text()).toBe("Pick a language");
+    expect(wrapper.find(".dropdown-label").classes()).toContain("is-placeholder");
+  });
+
   it("emits selection and closes menu", async () => {
     const wrapper = mount(DropDownMenu, {
       props: {

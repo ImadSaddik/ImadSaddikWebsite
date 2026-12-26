@@ -56,4 +56,16 @@ describe("getCardsDataFromDocumentHits", () => {
 
     expect(cards[0].imageSrc).toBe("fallback-cover.svg");
   });
+
+  it("prefers hit.type over the fallback articleType for mixed-type results", () => {
+    const hit = buildHit({ type: ARTICLE_TYPES.ASTRONOMY });
+    const cards = getCardsDataFromDocumentHits({
+      hits: [hit],
+      articleType: ARTICLE_TYPES.BLOG,
+    });
+
+    expect(cards[0].articleType).toBe(ARTICLE_TYPES.ASTRONOMY);
+    expect(cards[0].imageSrc).toBe("astronomy-cover.svg");
+    expect(cards[0].altText).toBe(`Cover image for the astronomy-post titled ${hit.title}`);
+  });
 });
