@@ -6,7 +6,7 @@ import { ARTICLE_TYPES } from "@/constants";
 vi.mock("@/registries/images.js", () => ({
   ARTICLE_COVER_IMAGE_REGISTRY: {
     astronomy: {
-      "/src/astronomy/existing-slug/coverImage.svg": "astronomy-cover.svg",
+      "/src/articles/astronomy/existing-slug/coverImage.svg": "astronomy-cover.svg",
     },
   },
 }));
