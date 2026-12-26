@@ -194,7 +194,8 @@ export default {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  min-height: 50vh;
+  min-height: 100vh;
+  min-height: 100dvh;
   color: var(--color-text-secondary);
   font-size: var(--font-size-small);
   gap: var(--gap-md);
