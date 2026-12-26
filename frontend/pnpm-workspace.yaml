@@ -12,6 +12,8 @@ overrides:
   postcss: "^8.5.26"
   semver: "^7.8.6"
   nanoid: "^3.3.18"
+  parse5: "^8.1.1"
+  postcss-selector-parser: "^7.1.8"
   linkify-it: "^5.0.2"
   ws: "^8.23.1"
   yaml: "^2.8.3"
