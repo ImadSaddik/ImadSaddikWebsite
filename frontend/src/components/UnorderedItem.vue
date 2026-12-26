@@ -1,6 +1,6 @@
 <template>
   <div class="unordered-item">
-    <img :src="starsIcon" alt="A galaxy icon" />
+    <img :src="starsIcon" alt="A galaxy icon" width="24" height="22" />
     <span><slot></slot></span>
   </div>
 </template>

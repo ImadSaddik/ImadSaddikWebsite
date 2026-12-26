@@ -23,6 +23,8 @@
           <ImageWithCaption
             :image-src="meLookingAtSunset"
             image-alt="Me looking at the sunset"
+            width="1176"
+            height="736"
             loading="eager"
             fetchpriority="high"
             @open-image-modal="handleOpenImageModal"
@@ -49,6 +51,8 @@
           <ImageWithCaption
             :image-src="moulayIsmailUpClose"
             image-alt="Lycee Moulay Ismail Up Close"
+            width="1304"
+            height="681"
             @open-image-modal="handleOpenImageModal"
             >A photo of Lycee Moulay Ismail, the high school I attended in Meknes, Morocco.</ImageWithCaption
           >
@@ -89,7 +93,12 @@
             <a href="https://en.wikipedia.org/wiki/Control_engineering" target="_blank">control engineering</a>, and
             much more.
           </p>
-          <ImageWithCaption :image-src="estmUpClose" image-alt="ESTM Up Close" @open-image-modal="handleOpenImageModal"
+          <ImageWithCaption
+            :image-src="estmUpClose"
+            image-alt="ESTM Up Close"
+            width="1502"
+            height="848"
+            @open-image-modal="handleOpenImageModal"
             >A photo of ESTM, the school I attended for my higher education.</ImageWithCaption
           >
           <p>
@@ -127,6 +136,8 @@
           <ImageWithCaption
             :image-src="ensamUpClose"
             image-alt="ENSAM Up Close"
+            width="1130"
+            height="706"
             @open-image-modal="handleOpenImageModal"
             >A photo of ENSAM, the engineering school I attended.</ImageWithCaption
           >
@@ -159,6 +170,8 @@
           <ImageWithCaption
             :image-src="bestPaperAward"
             image-alt="Best Paper Award"
+            width="1600"
+            height="1132"
             @open-image-modal="handleOpenImageModal"
             >The first best paper award that I received at the ICRERA 2024 conference.</ImageWithCaption
           >
@@ -242,6 +255,8 @@
           <ImageWithCaption
             :image-src="randomAyahGeneratorScreenshots"
             image-alt="Random Ayah Generator Screenshots"
+            width="1964"
+            height="1080"
             @open-image-modal="handleOpenImageModal"
             >Screenshots of the Random Ayah Generator app I built.</ImageWithCaption
           >
@@ -303,6 +318,8 @@
           <ImageWithCaption
             :image-src="reactBadVueGood"
             image-alt="React Bad Vue Good"
+            width="1920"
+            height="1080"
             @open-image-modal="handleOpenImageModal"
             >React the headache vs Vue the delight.</ImageWithCaption
           >
@@ -364,6 +381,8 @@
         <ImageWithCaption
           :image-src="windowsBadLinuxGood"
           image-alt="Windows Bad Linux Good"
+          width="1920"
+          height="1080"
           @open-image-modal="handleOpenImageModal"
           >Windows the demon vs Linux the angel.</ImageWithCaption
         >
@@ -426,6 +445,8 @@
           <ImageWithCaption
             :image-src="myYouTubeChannel"
             image-alt="My YouTube Channel (3CodeCamp)"
+            width="1311"
+            height="579"
             @open-image-modal="handleOpenImageModal"
             >A screenshot of my YouTube channel, 3CodeCamp.</ImageWithCaption
           >
@@ -452,6 +473,8 @@
           <ImageWithCaption
             :image-src="freeCodeCampContributions"
             image-alt="freeCodeCamp Contributions"
+            width="1920"
+            height="1080"
             @open-image-modal="handleOpenImageModal"
             >Few courses I created for freeCodeCamp.</ImageWithCaption
           >
@@ -479,6 +502,8 @@
           <ImageWithCaption
             :image-src="venusDuringSunset"
             image-alt="Venus During Sunset"
+            width="1920"
+            height="1440"
             @open-image-modal="handleOpenImageModal"
             >Venus shining during sunset at Meknes, Morocco <i>(dot added manually)</i>.</ImageWithCaption
           >
@@ -530,6 +555,8 @@
           <ImageWithCaption
             :image-src="telescopeAndJupiterSaturnMoon"
             image-alt="Telescope and Jupiter, Saturn, and Moon"
+            width="1600"
+            height="900"
             @open-image-modal="handleOpenImageModal"
             >My telescope alongside a photo I took of Jupiter, Saturn, and the Moon. The camera doesn't capture their
             true beauty, they look much more stunning to the naked eye.</ImageWithCaption
@@ -549,6 +576,8 @@
           <ImageWithCaption
             :image-src="milkyWayWideFieldShot"
             image-alt="Milky Way Wide Field Shot"
+            width="1322"
+            height="1080"
             @open-image-modal="handleOpenImageModal"
             >A wide field shot of the Milky Way I took in Oued Amlil, Morocco.</ImageWithCaption
           >
@@ -579,6 +608,8 @@
         <ImageWithCaption
           :image-src="sombreroGalaxy"
           image-alt="Sombrero Galaxy"
+          width="1600"
+          height="535"
           @open-image-modal="handleOpenImageModal"
           >My favorite galaxy, the
           <a href="https://en.wikipedia.org/wiki/Sombrero_Galaxy" target="_blank">Sombrero galaxy</a>.</ImageWithCaption

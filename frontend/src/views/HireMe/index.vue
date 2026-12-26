@@ -8,6 +8,8 @@
       <ImageWithCaption
         :image-src="heartShapedAntennaGalaxies"
         image-alt="Heart shaped antenna galaxies"
+        width="1600"
+        height="1036"
         @open-image-modal="handleOpenImageModal"
       >
         A photo of the heart shaped Antennae Galaxies.
