@@ -139,7 +139,7 @@ test.describe("Article width", () => {
       await expect(page.locator(".nav-toc-label")).toHaveText("Sections");
 
       await page.locator(".nav-toc-button").click();
-      await expect(page.locator(".navbar-toc-backdrop")).toBeVisible();
+      await expect(page.locator(".navbar-backdrop")).toBeVisible();
 
       const lockState = await page.evaluate(() => ({
         bodyOverflowY: getComputedStyle(document.body).overflowY,
