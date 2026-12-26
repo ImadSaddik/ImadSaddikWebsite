@@ -1,7 +1,15 @@
 <template>
   <RouterLink :to="articleRoute" class="card-container">
     <div class="image-wrapper">
-      <img :src="imageSrc" :alt="altText" :loading="loading" :fetchpriority="fetchpriority" :decoding="decoding" />
+      <img
+        :src="imageSrc"
+        :alt="altText"
+        :loading="loading"
+        :fetchpriority="fetchpriority"
+        :decoding="decoding"
+        width="1200"
+        height="675"
+      />
     </div>
     <div class="card-body">
       <component :is="headingTag" class="card-title">{{ title }}</component>

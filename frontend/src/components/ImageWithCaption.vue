@@ -4,6 +4,8 @@
       <img
         :src="imageSrc"
         :alt="imageAlt"
+        :width="width"
+        :height="height"
         :loading="loading"
         :fetchpriority="fetchpriority"
         :decoding="decoding"
@@ -28,6 +30,14 @@ export default {
     imageAlt: {
       type: String,
       required: true,
+    },
+    width: {
+      type: [Number, String],
+      default: undefined,
+    },
+    height: {
+      type: [Number, String],
+      default: undefined,
     },
     loading: {
       type: String,

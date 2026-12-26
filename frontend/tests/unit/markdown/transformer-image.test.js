@@ -199,4 +199,15 @@ describe("imageTransformer", () => {
       expect(output).not.toContain("<ImageWithCaption");
     });
   });
+
+  describe("intrinsic image dimensions", () => {
+    it("should append width and height when env.id resolves a real article image", () => {
+      const env = {
+        id: `${process.cwd()}/src/articles/blogs/local-ai-stack-on-linux/content.md`,
+      };
+      const input = '::: image ./2_qwen_benchmark_graph.webp "Benchmark"\nCaption.\n:::';
+      const output = markdownItInstance.render(input, env);
+      expect(output).toMatch(/width="\d+" height="\d+"/);
+    });
+  });
 });

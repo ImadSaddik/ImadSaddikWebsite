@@ -213,7 +213,14 @@
       <div class="footer-images">
         <img class="landscape-image" :src="footerLandscape" alt="A beautiful landscape." loading="lazy" />
         <div class="moon-wrapper">
-          <img class="moon-image" :src="moonPhaseImage" alt="An image of today's moon phase." loading="lazy" />
+          <img
+            class="moon-image"
+            :src="moonPhaseImage"
+            alt="An image of today's moon phase."
+            width="68"
+            height="68"
+            loading="lazy"
+          />
           <span class="moon-tooltip">Illumination: {{ lunarData.percentage }}%</span>
         </div>
       </div>
