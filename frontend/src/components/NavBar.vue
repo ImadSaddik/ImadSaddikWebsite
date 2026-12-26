@@ -227,8 +227,10 @@ export default {
   transition: color 0.2s ease;
 }
 
-.nav-bar-home:hover {
-  color: var(--color-primary);
+@media (hover: hover) {
+  .nav-bar-home:hover {
+    color: var(--color-primary);
+  }
 }
 
 .expanded-nav-bar-item {
@@ -244,8 +246,10 @@ export default {
     background-color 0.2s ease;
 }
 
-.expanded-nav-bar-item:hover {
-  color: var(--color-text-primary);
+@media (hover: hover) {
+  .expanded-nav-bar-item:hover {
+    color: var(--color-text-primary);
+  }
 }
 
 .expanded-nav-bar-item.selected {
@@ -259,9 +263,11 @@ export default {
   padding: 0.45rem 1rem;
 }
 
-.expanded-nav-bar-item.nav-cta:hover {
-  color: var(--color-background);
-  background-color: var(--color-primary);
+@media (hover: hover) {
+  .expanded-nav-bar-item.nav-cta:hover {
+    color: var(--color-background);
+    background-color: var(--color-primary);
+  }
 }
 
 .expanded-nav-bar-item.nav-cta.selected {
@@ -319,9 +325,11 @@ export default {
     padding: var(--gap-sm) var(--gap-lg);
   }
 
-  .collapsed-nav-bar-item:hover {
-    background-color: var(--color-surface-hover);
-    color: var(--color-text-primary);
+  @media (hover: hover) {
+    .collapsed-nav-bar-item:hover {
+      background-color: var(--color-surface-hover);
+      color: var(--color-text-primary);
+    }
   }
 
   .collapsed-nav-bar-item p.selected {
@@ -385,10 +393,15 @@ export default {
     transform: rotate(180deg);
   }
 
-  .nav-menu:hover,
-  .nav-toc-button:hover,
   .nav-toc-button.active {
     border-color: var(--color-primary);
+  }
+
+  @media (hover: hover) {
+    .nav-menu:hover,
+    .nav-toc-button:hover {
+      border-color: var(--color-primary);
+    }
   }
 
   .navbar-toc-panel {
@@ -452,8 +465,10 @@ export default {
     transition: color 0.2s ease;
   }
 
-  .navbar-toc-link:hover {
-    color: var(--color-text-primary);
+  @media (hover: hover) {
+    .navbar-toc-link:hover {
+      color: var(--color-text-primary);
+    }
   }
 
   .navbar-toc-link.level-2 {

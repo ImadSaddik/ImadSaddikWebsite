@@ -126,15 +126,17 @@ a.card-container {
     box-shadow 0.22s ease;
 }
 
-.card-container:hover {
-  transform: translateY(-3px);
-  border-color: var(--color-secondary);
-  background-color: var(--color-surface-hover);
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
-}
+@media (hover: hover) {
+  .card-container:hover {
+    transform: translateY(-3px);
+    border-color: var(--color-secondary);
+    background-color: var(--color-surface-hover);
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+  }
 
-.card-container:hover img {
-  transform: scale(1.025);
+  .card-container:hover img {
+    transform: scale(1.025);
+  }
 }
 
 .image-wrapper {
@@ -164,8 +166,10 @@ a.card-container {
   transition: color 0.2s ease;
 }
 
-.card-container:hover .card-title {
-  color: var(--color-secondary);
+@media (hover: hover) {
+  .card-container:hover .card-title {
+    color: var(--color-secondary);
+  }
 }
 
 .card-subtitle {

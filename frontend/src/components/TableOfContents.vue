@@ -212,9 +212,14 @@ export default {
   transition: background-color 0.2s ease;
 }
 
-.toc-item:hover::before,
 .toc-item.active::before {
   background-color: var(--color-primary);
+}
+
+@media (hover: hover) {
+  .toc-item:hover::before {
+    background-color: var(--color-primary);
+  }
 }
 
 .toc-link {
@@ -229,8 +234,10 @@ export default {
   transition: color 0.2s ease;
 }
 
-.toc-link:hover {
-  color: var(--color-text-primary);
+@media (hover: hover) {
+  .toc-link:hover {
+    color: var(--color-text-primary);
+  }
 }
 
 .toc-link.active {
@@ -244,8 +251,10 @@ export default {
   padding-left: calc(1 * var(--toc-indent-unit));
 }
 
-.toc-link.level-2:hover {
-  color: var(--color-text-primary);
+@media (hover: hover) {
+  .toc-link.level-2:hover {
+    color: var(--color-text-primary);
+  }
 }
 
 .toc-link.level-2.active {

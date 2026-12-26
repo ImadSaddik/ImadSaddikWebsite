@@ -25,9 +25,11 @@
     transform 0.2s ease;
 }
 
-.primary-button:hover {
-  background-color: var(--color-primary-hover);
-  border-color: var(--color-primary-hover);
+@media (hover: hover) {
+  .primary-button:hover {
+    background-color: var(--color-primary-hover);
+    border-color: var(--color-primary-hover);
+  }
 }
 
 .secondary-button {
@@ -43,10 +45,12 @@
     border-color 0.2s ease;
 }
 
-.secondary-button:hover {
-  color: var(--color-secondary);
-  border-color: var(--color-secondary);
-  background-color: var(--color-secondary-subtle);
+@media (hover: hover) {
+  .secondary-button:hover {
+    color: var(--color-secondary);
+    border-color: var(--color-secondary);
+    background-color: var(--color-secondary-subtle);
+  }
 }
 
 .clickable-header-link {

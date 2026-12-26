@@ -229,9 +229,11 @@ export default {
   width: 16px;
 }
 
-.article-header-share-button:hover {
-  border-color: var(--color-secondary);
-  color: var(--color-secondary);
+@media (hover: hover) {
+  .article-header-share-button:hover {
+    border-color: var(--color-secondary);
+    color: var(--color-secondary);
+  }
 }
 
 @media screen and (max-width: 1100px) {
