@@ -4,6 +4,7 @@ import { fileURLToPath } from "url";
 import { Resvg } from "@resvg/resvg-js";
 import matter from "gray-matter";
 import { ARTICLES_CONTENT_DIR, DIRECTORY_MAPPING } from "./src/constants/content.js";
+import { ROUTES } from "./src/constants/routes.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -19,6 +20,26 @@ const COVER_SVG_FILE = "coverImage.svg";
 const OUTPUT_PNG_FILE = "og-image.png";
 const INDEX_HTML_FILE = "index.html";
 
+const STATIC_PAGES = [
+  {
+    routePath: ROUTES.ARTICLES_HUB.path,
+    title: "Articles by Imad Saddik",
+    description: "Browse blog posts, courses, and astronomy tutorials by Imad Saddik.",
+  },
+  {
+    routePath: ROUTES.ABOUT_ME.path,
+    title: "About Imad Saddik",
+    description:
+      "Learn about Imad Saddik's journey, engineering background, and path through software development, AI, and astronomy.",
+  },
+  {
+    routePath: ROUTES.HIRE_ME.path,
+    title: "Hire Imad Saddik",
+    description:
+      "Work with Imad Saddik on backend systems, scaling challenges, web applications, and intelligent automation.",
+  },
+];
+
 function main() {
   const distDir = join(__dirname, "dist");
   const distIndexHtml = join(distDir, INDEX_HTML_FILE);
@@ -31,13 +52,40 @@ function main() {
   const startTime = performance.now();
   const templateHtml = readFileSync(distIndexHtml, "utf-8");
 
+  const totalStaticPages = processStaticPages(templateHtml, distDir);
+
   let totalArticles = 0;
   for (const section of Object.values(DIRECTORY_MAPPING)) {
     totalArticles += processArticleSection(section, templateHtml, distDir);
   }
 
   const elapsed = (performance.now() - startTime).toFixed(1);
-  console.log(`✓ Generated ${totalArticles} article OG images and HTML shells in ${elapsed}ms`);
+  console.log(
+    `✓ Generated ${totalStaticPages} static page HTML shells and ${totalArticles} article OG images and HTML shells in ${elapsed}ms`
+  );
+}
+
+function processStaticPages(templateHtml, distDir) {
+  for (const page of STATIC_PAGES) {
+    const relativePath = page.routePath.replace(/^\/+/, "");
+    const targetDir = join(distDir, relativePath);
+    mkdirSync(targetDir, { recursive: true });
+
+    const htmlContent = generateHtmlWithMeta({
+      templateHtml,
+      title: page.title,
+      description: page.description,
+      pageUrl: `${HOSTNAME}${page.routePath}`,
+      ogType: "website",
+      imageUrl: DEFAULT_OG_IMAGE,
+      imageWidth: OG_IMAGE_WIDTH,
+      imageHeight: OG_IMAGE_HEIGHT,
+    });
+
+    writeFileSync(join(targetDir, INDEX_HTML_FILE), htmlContent, "utf-8");
+  }
+
+  return STATIC_PAGES.length;
 }
 
 function processArticleSection(sectionName, templateHtml, distDir) {
@@ -75,7 +123,8 @@ function processSingleArticle({ sectionName, slug, templateHtml, distDir }) {
     templateHtml,
     title,
     description,
-    articleUrl,
+    pageUrl: articleUrl,
+    ogType: "article",
     imageUrl: imageInfo.url,
     imageWidth: imageInfo.width,
     imageHeight: imageInfo.height,
@@ -125,10 +174,19 @@ function renderCoverSvgToPng(sourceSvgPath, destinationPngPath, targetImageUrl) 
   }
 }
 
-function generateHtmlWithMeta({ templateHtml, title, description, articleUrl, imageUrl, imageWidth, imageHeight }) {
+function generateHtmlWithMeta({
+  templateHtml,
+  title,
+  description,
+  pageUrl,
+  ogType = "article",
+  imageUrl,
+  imageWidth,
+  imageHeight,
+}) {
   const safeTitle = escapeHtml(title);
   const safeDescription = escapeHtml(description);
-  const safeUrl = escapeHtml(articleUrl);
+  const safeUrl = escapeHtml(pageUrl);
   const safeImageUrl = escapeHtml(imageUrl);
 
   const metaTagDefinitions = [
@@ -136,7 +194,7 @@ function generateHtmlWithMeta({ templateHtml, title, description, articleUrl, im
     { attribute: "name", key: "twitter:title", content: safeTitle },
     { attribute: "name", key: "twitter:description", content: safeDescription },
     { attribute: "name", key: "twitter:image", content: safeImageUrl },
-    { attribute: "property", key: "og:type", content: "article" },
+    { attribute: "property", key: "og:type", content: ogType },
     { attribute: "property", key: "og:url", content: safeUrl },
     { attribute: "property", key: "og:title", content: safeTitle },
     { attribute: "property", key: "og:description", content: safeDescription },
