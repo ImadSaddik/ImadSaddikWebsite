@@ -31,7 +31,12 @@ body {
 }
 
 body.custom-cursor {
-  cursor: url("@/assets/customCursor.svg"), auto;
+  cursor:
+    url("@/assets/customCursor.svg") 3 3,
+    auto;
+  cursor:
+    image-set(url("@/assets/customCursor-1x.png") 1x, url("@/assets/customCursor-2x.png") 2x) 3 3,
+    auto;
 }
 
 a {
