@@ -22,6 +22,31 @@ test.describe("Responsive Design", () => {
       await expect(collapsedNav).toBeVisible();
     });
 
+    test("should show overlay backdrop, lock background scroll, and close mobile menu on backdrop tap", async ({
+      page,
+    }) => {
+      await page.goto(ROUTES.HOME.path);
+
+      await page.locator(".nav-menu").click();
+      await expect(page.locator(".navbar-backdrop")).toBeVisible();
+
+      const menuState = await page.evaluate(() => ({
+        bodyOverflowY: getComputedStyle(document.body).overflowY,
+        panelPosition: getComputedStyle(document.querySelector(".collapsed-nav-bar")).position,
+        panelOverscroll: getComputedStyle(document.querySelector(".collapsed-nav-bar")).overscrollBehavior,
+      }));
+      expect(menuState.bodyOverflowY).toBe("hidden");
+      expect(menuState.panelPosition).toBe("absolute");
+      expect(menuState.panelOverscroll).toBe("contain");
+
+      await page.mouse.click(180, 620);
+      await expect(page.locator(".collapsed-nav-bar")).toBeHidden();
+      await expect(page.locator(".navbar-backdrop")).toBeHidden();
+
+      const bodyOverflowAfter = await page.evaluate(() => getComputedStyle(document.body).overflowY);
+      expect(bodyOverflowAfter).toBe("visible");
+    });
+
     test("should close mobile menu when navigation item is clicked", async ({ page }) => {
       await page.goto(ROUTES.HOME.path);
 

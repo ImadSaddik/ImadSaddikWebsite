@@ -180,13 +180,56 @@ describe("NavBar", () => {
     await wrapper.find(".nav-toc-button").trigger("click");
     expect(document.body.style.overflowY).toBe("hidden");
 
-    await wrapper.find(".navbar-toc-backdrop").trigger("click");
+    await wrapper.find(".navbar-backdrop").trigger("click");
     expect(wrapper.find("#navbar-toc-panel").exists()).toBe(false);
     expect(document.body.style.overflowY).toBe("");
 
     await wrapper.find(".nav-toc-button").trigger("click");
     expect(document.body.style.overflowY).toBe("hidden");
 
+    wrapper.unmount();
+    expect(document.body.style.overflowY).toBe("");
+  });
+
+  it("shows backdrop overlay, locks scroll, and restores scroll for the mobile navigation menu", async () => {
+    registerTableOfContents({ sections: sampleSections, selectHandler: vi.fn() });
+
+    const wrapper = factory();
+    await wrapper.vm.$nextTick();
+
+    const menuButton = wrapper.find(".nav-menu");
+    await menuButton.trigger("click");
+    expect(menuButton.classes()).toContain("active");
+    expect(wrapper.find(".navbar-backdrop").exists()).toBe(true);
+    expect(document.body.style.overflowY).toBe("hidden");
+
+    // Switching directly to ToC panel keeps scroll locked and preserves original overflowY
+    await wrapper.find(".nav-toc-button").trigger("click");
+    expect(wrapper.find(".collapsed-nav-bar").exists()).toBe(false);
+    expect(wrapper.find("#navbar-toc-panel").exists()).toBe(true);
+    expect(document.body.style.overflowY).toBe("hidden");
+
+    // Switching back to nav menu and closing via backdrop restores scroll
+    await menuButton.trigger("click");
+    expect(wrapper.find(".collapsed-nav-bar").exists()).toBe(true);
+    expect(document.body.style.overflowY).toBe("hidden");
+
+    await wrapper.find(".navbar-backdrop").trigger("click");
+    expect(wrapper.find(".collapsed-nav-bar").exists()).toBe(false);
+    expect(wrapper.find(".navbar-backdrop").exists()).toBe(false);
+    expect(document.body.style.overflowY).toBe("");
+
+    // Escape closes the nav menu and restores scroll
+    await menuButton.trigger("click");
+    expect(document.body.style.overflowY).toBe("hidden");
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+    await wrapper.vm.$nextTick();
+    expect(wrapper.find(".collapsed-nav-bar").exists()).toBe(false);
+    expect(document.body.style.overflowY).toBe("");
+
+    // Unmounting while menu is open restores scroll
+    await menuButton.trigger("click");
+    expect(document.body.style.overflowY).toBe("hidden");
     wrapper.unmount();
     expect(document.body.style.overflowY).toBe("");
   });
