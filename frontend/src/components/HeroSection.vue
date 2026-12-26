@@ -217,13 +217,15 @@ export default {
     transform 0.2s ease;
 }
 
-.index-row:hover .index-row-title,
-.index-row:hover .index-row-arrow {
-  color: var(--color-secondary);
-}
+@media (hover: hover) {
+  .index-row:hover .index-row-title,
+  .index-row:hover .index-row-arrow {
+    color: var(--color-secondary);
+  }
 
-.index-row:hover .index-row-arrow {
-  transform: translateX(4px);
+  .index-row:hover .index-row-arrow {
+    transform: translateX(4px);
+  }
 }
 
 @media screen and (max-width: 1100px) {

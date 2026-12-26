@@ -58,9 +58,11 @@ button {
   cursor: pointer;
 }
 
-button:hover {
-  background-color: var(--color-tag-background-hover);
-  border-color: var(--color-tag-border-hover);
+@media (hover: hover) {
+  button:hover {
+    background-color: var(--color-tag-background-hover);
+    border-color: var(--color-tag-border-hover);
+  }
 }
 
 .inline-button {

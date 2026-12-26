@@ -44,9 +44,11 @@ export default {
   cursor: pointer;
 }
 
-.base-tag:hover {
-  background-color: var(--color-tag-background-hover);
-  border-color: var(--color-tag-border-hover);
+@media (hover: hover) {
+  .base-tag:hover {
+    background-color: var(--color-tag-background-hover);
+    border-color: var(--color-tag-border-hover);
+  }
 }
 
 @media screen and (max-width: 576px) {

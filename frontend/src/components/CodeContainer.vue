@@ -123,8 +123,10 @@ const {
   pointer-events: auto;
 }
 
-:deep(.code-action-button:hover) {
-  opacity: 0.8;
+@media (hover: hover) {
+  :deep(.code-action-button:hover) {
+    opacity: 0.8;
+  }
 }
 
 @media screen and (max-width: 576px) {
