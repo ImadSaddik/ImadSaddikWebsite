@@ -32,6 +32,7 @@ class TestSearch:
         assert response.facet_distribution is not None
         assert hasattr(response.facet_distribution, "tags")
         assert hasattr(response.facet_distribution, "year")
+        assert hasattr(response.facet_distribution, "type")
 
 
 class TestDocumentOperations:
