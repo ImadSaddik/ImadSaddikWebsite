@@ -1,6 +1,9 @@
+import asyncio
+
 from meilisearch_python_sdk import AsyncClient
 
 from core.config import settings
+from enums.article import ArticleType
 from enums.search import SortableField, SortOrder
 from logger import logger
 from models.article import (
@@ -21,16 +24,32 @@ class MeilisearchService:
     async def search(self, request: SearchRequest) -> SearchResponse:
         filter_conditions = self.get_filter_conditions(request)
         sorting_criteria = self.get_sorting_criteria(request)
+        has_type_filter = bool(self._get_selected_types(request))
 
-        results = await self.index.search(
+        search_coro = self.index.search(
             query=request.query,
             filter=filter_conditions or None,
             show_ranking_score=True,
             sort=sorting_criteria,
-            facets=["tags", "year"],
+            facets=["tags", "year", "type"],
             limit=request.size,
             offset=request.offset,
         )
+
+        if has_type_filter:
+            # Compute type facet counts without the type filter so unselected types remain visible.
+            non_type_filter = self.get_filter_conditions(request, include_type_filter=False)
+            type_facet_coro = self.index.search(
+                query=request.query,
+                filter=non_type_filter or None,
+                facets=["type"],
+                limit=0,
+            )
+            results, type_facet_results = await asyncio.gather(search_coro, type_facet_coro)
+            type_facets = (type_facet_results.facet_distribution or {}).get("type", {})
+        else:
+            results = await search_coro
+            type_facets = (results.facet_distribution or {}).get("type", {})
 
         hits = []
         for hit in results.hits:
@@ -42,6 +61,7 @@ class MeilisearchService:
         facet_distribution = FacetDistribution(
             tags=facet_distribution_data.get("tags", {}),
             year=facet_distribution_data.get("year", {}),
+            type=type_facets,
         )
 
         return SearchResponse(
@@ -51,10 +71,15 @@ class MeilisearchService:
             processing_time_ms=results.processing_time_ms,
         )
 
-    def get_filter_conditions(self, data: SearchRequest) -> str:
+    def get_filter_conditions(self, data: SearchRequest, include_type_filter: bool = True) -> str:
         conditions = []
-        if data.article_type:
-            conditions.append(f"type = '{data.article_type.value}'")
+        if include_type_filter:
+            selected_types = self._get_selected_types(data)
+            if len(selected_types) == 1:
+                conditions.append(f"type = '{selected_types[0].value}'")
+            elif len(selected_types) > 1:
+                types_list = [f"'{article_type.value}'" for article_type in selected_types]
+                conditions.append(f"type IN [{', '.join(types_list)}]")
 
         if data.filters.years:
             years_list = [f"'{self._sanitize(year)}'" for year in data.filters.years]
@@ -65,6 +90,13 @@ class MeilisearchService:
             conditions.append(f"tags IN [{', '.join(tags_list)}]")
 
         return " AND ".join(conditions) if conditions else ""
+
+    def _get_selected_types(self, data: SearchRequest) -> list[ArticleType]:
+        if data.article_types is not None:
+            return list(dict.fromkeys(data.article_types))
+        if data.article_type is not None:
+            return [data.article_type]
+        return []
 
     def get_sorting_criteria(self, data: SearchRequest) -> list[str]:
         sort_by = SortableField.DATE
