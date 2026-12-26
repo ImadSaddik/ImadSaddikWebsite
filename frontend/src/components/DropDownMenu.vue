@@ -68,6 +68,9 @@ export default {
   computed: {
     selectedOption() {
       const defaultOption = { label: this.placeholder, value: null };
+      if (this.modelValue === null || this.modelValue === "") {
+        return defaultOption;
+      }
       const selectedOption = this.options.find((option) => option.value === this.modelValue);
       return selectedOption || defaultOption;
     },

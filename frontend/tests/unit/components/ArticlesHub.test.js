@@ -1,9 +1,10 @@
 import axios from "axios";
 import ArticlesHub from "@/components/ArticlesHub.vue";
 import BaseCard from "@/components/BaseCard.vue";
-import { mount } from "@vue/test-utils";
-import { describe, it, expect, vi, beforeEach } from "vitest";
-import { DEFAULT_BATCH_SIZE, ARTICLE_TYPES } from "@/constants";
+import BaseCardSkeleton from "@/components/BaseCardSkeleton.vue";
+import { mount, flushPromises } from "@vue/test-utils";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { DEFAULT_BATCH_SIZE, ARTICLE_TYPES, SEARCH_DEBOUNCE_MILLISECONDS } from "@/constants";
 import * as utils from "@/utils";
 
 vi.mock("axios");
@@ -21,8 +22,12 @@ describe("ArticlesHub", () => {
     articleType: ARTICLE_TYPES.BLOG,
   };
 
+  let replaceMock;
+
   beforeEach(() => {
     vi.clearAllMocks();
+    replaceMock = vi.fn();
+    axios.isCancel.mockImplementation((error) => error?.code === "ERR_CANCELED" || error?.name === "CanceledError");
     axios.post.mockResolvedValue({
       data: {
         hits: [],
@@ -34,8 +39,17 @@ describe("ArticlesHub", () => {
     utils.getCardsDataFromDocumentHits.mockReturnValue([]);
   });
 
-  const factory = (options = {}) =>
-    mount(ArticlesHub, {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  const factory = ({ routeQuery = {}, ...options } = {}) => {
+    const route = { query: { ...routeQuery } };
+    replaceMock.mockImplementation(({ query }) => {
+      route.query = { ...query };
+    });
+
+    return mount(ArticlesHub, {
       props,
       global: {
         stubs: {
@@ -43,41 +57,54 @@ describe("ArticlesHub", () => {
           DropDownMenu: true,
           CheckboxGroup: true,
           BaseCard: true,
+          BaseCardSkeleton: true,
         },
         mocks: {
-          $route: {
-            query: {},
+          $route: route,
+          $router: {
+            replace: replaceMock,
           },
         },
       },
       ...options,
     });
+  };
 
-  const formatHit = (title) => ({
+  const formatHit = (title, id = title.toLowerCase().replace(/\s+/g, "-")) => ({
     imageSrc: "image.jpg",
     altText: "alt",
     title,
     creationDate: "2024-01-01",
     articleType: ARTICLE_TYPES.BLOG,
-    articleId: "some-id",
+    articleId: id,
   });
 
-  it("initializes with default pagination values", async () => {
+  it("initializes with default pagination and sort values", async () => {
     const wrapper = factory();
-    await wrapper.vm.$nextTick();
+    await flushPromises();
     expect(wrapper.vm.limit).toBe(DEFAULT_BATCH_SIZE);
     expect(wrapper.vm.offset).toBe(0);
+    expect(wrapper.vm.sortOption).toBe("date");
+    expect(wrapper.vm.sortOrder).toBe("desc");
+    expect(axios.post).toHaveBeenCalledWith(
+      "/api/search",
+      expect.objectContaining({
+        article_types: [ARTICLE_TYPES.BLOG],
+        sort_by: { field: "date", order: "desc" },
+      }),
+      expect.objectContaining({ signal: expect.any(AbortSignal) })
+    );
   });
 
   it("resets offset to 0 when performSearchRequest is called without isLoadMore", async () => {
     const wrapper = factory();
-    await wrapper.vm.$nextTick();
+    await flushPromises();
     wrapper.vm.offset = 20;
 
     await wrapper.vm.performSearchRequest();
 
     expect(wrapper.vm.offset).toBe(0);
-    expect(axios.post).toHaveBeenCalledWith(
+    expect(axios.post).toHaveBeenLastCalledWith(
       expect.any(String),
       expect.objectContaining({ offset: 0 }),
       expect.any(Object)
@@ -85,10 +112,8 @@ describe("ArticlesHub", () => {
   });
 
   it("increments offset and appends data when loadMoreArticles is called", async () => {
-    utils.getCardsDataFromDocumentHits.mockReturnValueOnce([]);
-
     const wrapper = factory();
-    await wrapper.vm.$nextTick();
+    await flushPromises();
 
     const initialHits = [formatHit("Article 1")];
     utils.getCardsDataFromDocumentHits.mockReturnValueOnce(initialHits);
@@ -113,7 +138,7 @@ describe("ArticlesHub", () => {
 
   it("sets isSearchResponseEmpty correctly based on cardData length", async () => {
     const wrapper = factory();
-    await wrapper.vm.$nextTick();
+    await flushPromises();
 
     utils.getCardsDataFromDocumentHits.mockReturnValueOnce([]);
     await wrapper.vm.performSearchRequest();
@@ -125,12 +150,11 @@ describe("ArticlesHub", () => {
   });
 
   it("clears cardData on error when isLoadMore is false", async () => {
-    axios.post.mockRejectedValueOnce({ response: { status: 500 } });
-
     const wrapper = factory();
-    await wrapper.vm.$nextTick();
+    await flushPromises();
 
     wrapper.vm.cardData = [formatHit("Existing Article")];
+    axios.post.mockRejectedValueOnce({ response: { status: 500 } });
     await wrapper.vm.performSearchRequest();
 
     expect(wrapper.vm.cardData).toEqual([]);
@@ -138,7 +162,7 @@ describe("ArticlesHub", () => {
 
   it("preserves cardData on error when isLoadMore is true", async () => {
     const wrapper = factory();
-    await wrapper.vm.$nextTick();
+    await flushPromises();
 
     const existingCard = formatHit("Existing Article");
     wrapper.vm.cardData = [existingCard];
@@ -150,11 +174,10 @@ describe("ArticlesHub", () => {
   });
 
   it("emits show-toast with warning type on 429 error", async () => {
-    axios.post.mockRejectedValueOnce({ response: { status: 429 } });
-
     const wrapper = factory();
-    await wrapper.vm.$nextTick();
+    await flushPromises();
 
+    axios.post.mockRejectedValueOnce({ response: { status: 429 } });
     await wrapper.vm.performSearchRequest();
 
     expect(wrapper.emitted("show-toast")).toBeTruthy();
@@ -162,15 +185,177 @@ describe("ArticlesHub", () => {
   });
 
   it("emits show-toast with error type on non-429 error", async () => {
-    axios.post.mockRejectedValueOnce({ response: { status: 500 } });
-
     const wrapper = factory();
-    await wrapper.vm.$nextTick();
+    await flushPromises();
 
+    axios.post.mockRejectedValueOnce({ response: { status: 500 } });
     await wrapper.vm.performSearchRequest();
 
     expect(wrapper.emitted("show-toast")).toBeTruthy();
     expect(wrapper.emitted("show-toast")[0][0].type).toBe("error");
+  });
+
+  it("hydrates valid state from route query and falls back to legacy selectedTag", async () => {
+    const wrapper = factory({
+      routeQuery: {
+        q: "linux",
+        year: "2025,invalid,2024",
+        selectedTag: "docker",
+        sort: "popularity",
+        order: "asc",
+      },
+    });
+    await flushPromises();
+
+    expect(axios.post).toHaveBeenCalledTimes(1);
+    expect(axios.post).toHaveBeenCalledWith(
+      "/api/search",
+      expect.objectContaining({
+        query: "linux",
+        article_types: [ARTICLE_TYPES.BLOG],
+        sort_by: { field: "popularity", order: "asc" },
+        filters: {
+          years: ["2025", "2024"],
+          tags: ["docker"],
+        },
+      }),
+      expect.any(Object)
+    );
+    expect(wrapper.vm.searchQuery).toBe("linux");
+    expect(wrapper.vm.selectedYears).toEqual(["2025", "2024"]);
+    expect(wrapper.vm.selectedTags).toEqual(["docker"]);
+  });
+
+  it("ignores invalid sort and order query parameters", async () => {
+    const wrapper = factory({
+      routeQuery: {
+        sort: "unknown",
+        order: "sideways",
+      },
+    });
+    await flushPromises();
+
+    expect(wrapper.vm.sortOption).toBe("date");
+    expect(wrapper.vm.sortOrder).toBe("desc");
+  });
+
+  it("syncs non-default filters to the URL via router.replace and omits defaults", async () => {
+    const wrapper = factory();
+    await flushPromises();
+
+    wrapper.vm.searchQuery = "  meilisearch  ";
+    wrapper.vm.selectedYears = ["2025"];
+    wrapper.vm.selectedTags = ["search", "python"];
+    await flushPromises();
+
+    expect(replaceMock).toHaveBeenLastCalledWith({
+      query: {
+        q: "meilisearch",
+        year: "2025",
+        tags: "search,python",
+      },
+    });
+
+    wrapper.vm.searchQuery = "";
+    wrapper.vm.selectedYears = [];
+    wrapper.vm.selectedTags = [];
+    wrapper.vm.sortOption = "date";
+    wrapper.vm.sortOrder = "desc";
+    await flushPromises();
+
+    expect(replaceMock).toHaveBeenLastCalledWith({ query: {} });
+  });
+
+  it("debounces auto-search while typing and cancels pending timer on immediate search", async () => {
+    vi.useFakeTimers();
+    const wrapper = factory();
+    await flushPromises();
+    axios.post.mockClear();
+
+    wrapper.vm.searchQuery = "py";
+    wrapper.vm.scheduleDebouncedSearch();
+    wrapper.vm.searchQuery = "python";
+    wrapper.vm.scheduleDebouncedSearch();
+
+    expect(axios.post).not.toHaveBeenCalled();
+
+    vi.advanceTimersByTime(SEARCH_DEBOUNCE_MILLISECONDS);
+    await flushPromises();
+
+    expect(axios.post).toHaveBeenCalledTimes(1);
+    expect(axios.post).toHaveBeenCalledWith(
+      "/api/search",
+      expect.objectContaining({ query: "python" }),
+      expect.any(Object)
+    );
+
+    axios.post.mockClear();
+    wrapper.vm.searchQuery = "fastapi";
+    wrapper.vm.scheduleDebouncedSearch();
+    wrapper.vm.handleImmediateSearch();
+    await flushPromises();
+
+    expect(axios.post).toHaveBeenCalledTimes(1);
+    vi.advanceTimersByTime(SEARCH_DEBOUNCE_MILLISECONDS);
+    await flushPromises();
+    expect(axios.post).toHaveBeenCalledTimes(1);
+  });
+
+  it("renders skeletons while loading and hides them once resolved", async () => {
+    let resolveSearch;
+    const pendingSearch = new Promise((resolve) => {
+      resolveSearch = resolve;
+    });
+    axios.post.mockReturnValueOnce(pendingSearch);
+
+    const wrapper = factory();
+    await wrapper.vm.$nextTick();
+
+    expect(wrapper.findAllComponents(BaseCardSkeleton)).toHaveLength(4);
+
+    resolveSearch({
+      data: {
+        hits: [],
+        total_hits: 0,
+        facet_distribution: { tags: {}, year: {} },
+      },
+    });
+    await flushPromises();
+
+    expect(wrapper.findAllComponents(BaseCardSkeleton)).toHaveLength(0);
+  });
+
+  it("aborts an in-flight request when a new search starts and ignores canceled errors", async () => {
+    let firstSignal;
+    let rejectFirst;
+    const firstPromise = new Promise((_, reject) => {
+      rejectFirst = reject;
+    });
+
+    axios.post
+      .mockImplementationOnce((_, __, config) => {
+        firstSignal = config.signal;
+        return firstPromise;
+      })
+      .mockResolvedValueOnce({
+        data: {
+          hits: [],
+          total_hits: 0,
+          facet_distribution: { tags: {}, year: {} },
+        },
+      });
+
+    const wrapper = factory();
+    await wrapper.vm.$nextTick();
+
+    const secondCall = wrapper.vm.performSearchRequest();
+    expect(firstSignal.aborted).toBe(true);
+
+    rejectFirst({ code: "ERR_CANCELED", name: "CanceledError" });
+    await secondCall;
+    await flushPromises();
+
+    expect(wrapper.emitted("show-toast")).toBeFalsy();
   });
 
   it("loads the first 4 hub cards eagerly and defers the rest", async () => {
@@ -178,7 +363,7 @@ describe("ArticlesHub", () => {
     utils.getCardsDataFromDocumentHits.mockReturnValue(hits);
 
     const wrapper = factory();
-    await wrapper.vm.$nextTick();
+    await flushPromises();
     await wrapper.vm.performSearchRequest();
 
     const cards = wrapper.findAllComponents(BaseCard);
@@ -189,7 +374,7 @@ describe("ArticlesHub", () => {
 
   it("toggles filter section icons and sort order arrow icons", async () => {
     const wrapper = factory();
-    await wrapper.vm.$nextTick();
+    await flushPromises();
 
     const headers = wrapper.findAll(".collapsible-header");
     expect(headers).toHaveLength(3);
@@ -209,13 +394,128 @@ describe("ArticlesHub", () => {
     await headers[2].trigger("click");
     expect(headers[2].find("svg.fa-chevron-up").exists()).toBe(true);
 
-    wrapper.vm.sortOption = "creation_date";
-    await wrapper.vm.$nextTick();
-
     await wrapper.find("svg.fa-arrow-up").trigger("click");
     expect(wrapper.vm.sortOrder).toBe("asc");
 
     await wrapper.find("svg.fa-arrow-down").trigger("click");
     expect(wrapper.vm.sortOrder).toBe("desc");
+  });
+
+  it("assigns distinct groupId props to year and tags checkbox groups", async () => {
+    const wrapper = factory();
+    await flushPromises();
+
+    const groups = wrapper.findAllComponents({ name: "CheckboxGroup" });
+    expect(groups).toHaveLength(2);
+    expect(groups[0].props("groupId")).toBe("year");
+    expect(groups[1].props("groupId")).toBe("tags");
+  });
+
+  it("updates state and triggers searches when filter controls emit update:modelValue", async () => {
+    vi.useFakeTimers();
+    const wrapper = factory();
+    await flushPromises();
+    axios.post.mockClear();
+
+    const searchBar = wrapper.findComponent({ name: "SearchBar" });
+    await searchBar.vm.$emit("update:modelValue", "vitest");
+    expect(wrapper.vm.searchQuery).toBe("vitest");
+    vi.advanceTimersByTime(SEARCH_DEBOUNCE_MILLISECONDS);
+    await flushPromises();
+    expect(axios.post).toHaveBeenCalledTimes(1);
+
+    axios.post.mockClear();
+    const dropDown = wrapper.findComponent({ name: "DropDownMenu" });
+    await dropDown.vm.$emit("update:modelValue", "popularity");
+    await flushPromises();
+    expect(wrapper.vm.sortOption).toBe("popularity");
+    expect(axios.post).toHaveBeenCalledWith(
+      "/api/search",
+      expect.objectContaining({ sort_by: { field: "popularity", order: "desc" } }),
+      expect.any(Object)
+    );
+
+    axios.post.mockClear();
+    const groups = wrapper.findAllComponents({ name: "CheckboxGroup" });
+    await groups[0].vm.$emit("update:modelValue", ["2025"]);
+    await flushPromises();
+    expect(wrapper.vm.selectedYears).toEqual(["2025"]);
+
+    await groups[1].vm.$emit("update:modelValue", ["vue"]);
+    await flushPromises();
+    expect(wrapper.vm.selectedTags).toEqual(["vue"]);
+    expect(axios.post).toHaveBeenCalledTimes(2);
+  });
+
+  it("does not re-search when clicking the active sort order or assigning identical filter arrays", async () => {
+    const wrapper = factory();
+    await flushPromises();
+
+    wrapper.vm.selectedYears = ["2025", "2024"];
+    await flushPromises();
+    axios.post.mockClear();
+
+    await wrapper.find("svg.fa-arrow-down").trigger("click");
+    expect(axios.post).not.toHaveBeenCalled();
+
+    expect(wrapper.vm.areArraysEqual(["2025", "2024"], ["2025", "2024"])).toBe(true);
+    expect(wrapper.vm.areArraysEqual(["2025", "2024"], ["2025", "2023"])).toBe(false);
+
+    wrapper.vm.selectedYears = ["2025", "2024"];
+    await flushPromises();
+    expect(axios.post).not.toHaveBeenCalled();
+  });
+
+  it("falls back to default sort field when sortOption is empty and handles missing route query", async () => {
+    const wrapper = mount(ArticlesHub, {
+      props,
+      global: {
+        stubs: {
+          SearchBar: true,
+          DropDownMenu: true,
+          CheckboxGroup: true,
+          BaseCard: true,
+          BaseCardSkeleton: true,
+        },
+        mocks: {
+          $route: {},
+          $router: { replace: replaceMock },
+        },
+      },
+    });
+    await flushPromises();
+
+    wrapper.vm.sortOption = "";
+    await wrapper.vm.performSearchRequest();
+
+    expect(axios.post).toHaveBeenLastCalledWith(
+      "/api/search",
+      expect.objectContaining({ sort_by: { field: "date", order: "desc" } }),
+      expect.any(Object)
+    );
+  });
+
+  it("clears pending debounce timer and aborts active request on unmount", async () => {
+    vi.useFakeTimers();
+    let capturedSignal;
+    axios.post.mockImplementationOnce((_, __, config) => {
+      capturedSignal = config.signal;
+      return new Promise(() => {});
+    });
+
+    const wrapper = factory();
+    await wrapper.vm.$nextTick();
+
+    wrapper.vm.searchQuery = "pending";
+    wrapper.vm.scheduleDebouncedSearch();
+    expect(wrapper.vm.debounceTimerId).not.toBeNull();
+
+    wrapper.unmount();
+
+    expect(capturedSignal.aborted).toBe(true);
+    axios.post.mockClear();
+    vi.advanceTimersByTime(SEARCH_DEBOUNCE_MILLISECONDS);
+    await flushPromises();
+    expect(axios.post).not.toHaveBeenCalled();
   });
 });

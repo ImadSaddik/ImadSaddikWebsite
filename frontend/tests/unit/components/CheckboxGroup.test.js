@@ -57,4 +57,34 @@ describe("CheckboxGroup", () => {
       }
     });
   });
+
+  it("namespaces input ids with groupId to avoid collisions", () => {
+    const firstWrapper = mount(CheckboxGroup, {
+      props: { options: [{ label: "2025", value: "2025", count: 3 }], groupId: "year" },
+    });
+    const secondWrapper = mount(CheckboxGroup, {
+      props: { options: [{ label: "2025", value: "2025", count: 1 }], groupId: "tags" },
+    });
+
+    const firstId = firstWrapper.find('input[type="checkbox"]').attributes("id");
+    const secondId = secondWrapper.find('input[type="checkbox"]').attributes("id");
+
+    expect(firstId).toBe("checkbox-year-2025");
+    expect(secondId).toBe("checkbox-tags-2025");
+    expect(firstWrapper.find("label").attributes("for")).toBe(firstId);
+    expect(secondWrapper.find("label").attributes("for")).toBe(secondId);
+  });
+
+  it("generates unique ids when groupId is omitted", () => {
+    const firstWrapper = mount(CheckboxGroup, {
+      props: { options: [{ label: "Linux", value: "linux", count: 2 }] },
+    });
+    const secondWrapper = mount(CheckboxGroup, {
+      props: { options: [{ label: "Linux", value: "linux", count: 2 }] },
+    });
+
+    expect(firstWrapper.find('input[type="checkbox"]').attributes("id")).not.toBe(
+      secondWrapper.find('input[type="checkbox"]').attributes("id")
+    );
+  });
 });
