@@ -8,13 +8,14 @@
           :value="option.value"
           :checked="isSelected(option.value)"
         />
-        <label :for="getCheckboxId(option.value)" @click.prevent
-          >{{ option.label }} <span class="checkbox-count">({{ option.count }})</span></label
-        >
+        <label :for="getCheckboxId(option.value)" @click.prevent>
+          <span class="checkbox-label-text">{{ option.label }}</span>
+          <span class="checkbox-count">({{ option.count }})</span>
+        </label>
       </li>
     </ul>
     <div v-else>
-      <p>No options available</p>
+      <p class="empty-message">No options available</p>
     </div>
   </section>
 </template>
@@ -77,9 +78,10 @@ export default {
 </script>
 
 <style scoped>
-p {
-  font-size: var(--font-size-small);
-  color: var(--color-text-secondary);
+.empty-message {
+  font-size: var(--font-size-extra-small);
+  color: var(--color-text-muted);
+  margin: 0;
 }
 
 .checkbox-group {
@@ -88,38 +90,47 @@ p {
   margin: 0;
   padding: 0;
   list-style: none;
+  gap: 0.125rem;
 }
 
 .checkbox-item {
   display: flex;
   align-items: center;
-  gap: var(--gap-sm);
-  padding: var(--gap-xs) 0;
+  gap: 0.6rem;
+  padding: 0.3rem 0;
   cursor: pointer;
-  transition: background-color 0.2s ease;
 }
 
 .checkbox-item input[type="checkbox"] {
-  /* Remove default checkbox styling */
   appearance: none;
   -webkit-appearance: none;
   -moz-appearance: none;
 
   position: relative;
+  flex-shrink: 0;
   margin: 0;
-  width: 26px;
-  height: 26px;
+  width: 16px;
+  height: 16px;
   background-color: transparent;
-  border: 4px solid var(--color-disabled);
+  border: 1.5px solid var(--color-border-hover);
   cursor: pointer;
   transition:
-    border-color 0.2s ease,
-    background-color 0.2s ease;
+    border-color 0.15s ease,
+    background-color 0.15s ease;
+}
+
+.checkbox-item input[type="checkbox"]:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
 }
 
 @media (hover: hover) {
   .checkbox-item:hover input[type="checkbox"] {
     border-color: var(--color-primary);
+  }
+
+  .checkbox-item:hover .checkbox-label-text {
+    color: var(--color-text-primary);
   }
 }
 
@@ -141,22 +152,36 @@ p {
   top: 50%;
   left: 50%;
 
-  width: 0.4em;
-  height: 0.7em;
+  width: 4px;
+  height: 8px;
   border: solid var(--color-background);
-  border-width: 0 4px 4px 0;
-  transform: translate(-50%, -60%) rotate(45deg);
+  border-width: 0 2px 2px 0;
+  transform: translate(-50%, -62%) rotate(45deg);
 }
 
 .checkbox-item label {
-  color: var(--color-text-primary);
-  font-size: var(--font-size-small);
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex: 1;
+  min-width: 0;
+  color: var(--color-text-secondary);
+  font-size: var(--font-size-extra-small);
+  line-height: 1.35;
   cursor: pointer;
   user-select: none;
+  transition: color 0.15s ease;
+}
+
+.checkbox-item input[type="checkbox"]:checked + label .checkbox-label-text {
+  color: var(--color-text-primary);
 }
 
 .checkbox-item label .checkbox-count {
-  color: var(--color-text-secondary);
-  font-weight: normal;
+  color: var(--color-text-muted);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
 }
 </style>

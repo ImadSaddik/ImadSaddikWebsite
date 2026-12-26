@@ -88,6 +88,7 @@
 <script>
 import { PAGE_KEYS, ROUTES, PAGE_NAMES } from "@/constants";
 import { tocSections, tocSelectHandler, shouldActivateTocSection } from "@/composables/useTableOfContents";
+import { useBodyScrollLock } from "@/composables/useBodyScrollLock";
 
 export default {
   name: "NavBar",
@@ -102,7 +103,7 @@ export default {
     return {
       isMenuOpen: false,
       isTocOpen: false,
-      previousBodyOverflowY: "",
+      scrollLock: useBodyScrollLock(),
       navigationBarItems: [
         { name: PAGE_NAMES[PAGE_KEYS.BLOGS], path: ROUTES.BLOGS_HUB.path, key: PAGE_KEYS.BLOGS },
         { name: PAGE_NAMES[PAGE_KEYS.COURSES], path: ROUTES.COURSES_HUB.path, key: PAGE_KEYS.COURSES },
@@ -172,12 +173,7 @@ export default {
       }
     },
     setBodyScrollLock(locked) {
-      if (locked) {
-        this.previousBodyOverflowY = document.body.style.overflowY;
-        document.body.style.overflowY = "hidden";
-      } else {
-        document.body.style.overflowY = this.previousBodyOverflowY;
-      }
+      this.scrollLock.setLocked(locked);
     },
     shouldActivateTocSection,
   },

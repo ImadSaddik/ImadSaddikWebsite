@@ -14,7 +14,7 @@ test.describe("Search functionality", () => {
 
       const searchInput = page.locator(".search-input");
       await expect(searchInput).toBeVisible();
-      await expect(searchInput).toHaveAttribute("placeholder", /What blogs are you curious about today?/);
+      await expect(searchInput).toHaveAttribute("placeholder", "Search blogs");
     });
 
     test("should display search bar on courses hub", async ({ page }) => {
@@ -26,7 +26,7 @@ test.describe("Search functionality", () => {
 
       const searchInput = page.locator(".search-input");
       await expect(searchInput).toBeVisible();
-      await expect(searchInput).toHaveAttribute("placeholder", /What courses are you curious about today?/);
+      await expect(searchInput).toHaveAttribute("placeholder", "Search courses");
     });
 
     test("should display search bar on astronomy hub", async ({ page }) => {
@@ -38,7 +38,7 @@ test.describe("Search functionality", () => {
 
       const searchInput = page.locator(".search-input");
       await expect(searchInput).toBeVisible();
-      await expect(searchInput).toHaveAttribute("placeholder", /What astronomy articles are you curious about today?/);
+      await expect(searchInput).toHaveAttribute("placeholder", "Search astronomy");
     });
 
     test("should allow typing in search bar", async ({ page }) => {
