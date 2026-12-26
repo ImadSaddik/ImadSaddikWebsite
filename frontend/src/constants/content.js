@@ -17,6 +17,8 @@ export const ARTICLE_COUNT_TYPES = {
   CLAPS: "claps",
 };
 
+export const ARTICLES_CONTENT_DIR = "articles";
+
 export const DIRECTORY_MAPPING = {
   [ARTICLE_TYPES.BLOG]: "blogs",
   [ARTICLE_TYPES.COURSE]: "courses",

@@ -8,7 +8,7 @@
 </template>
 
 <script>
-import { DIRECTORY_MAPPING } from "@/constants";
+import { ARTICLES_CONTENT_DIR, DIRECTORY_MAPPING } from "@/constants";
 
 export default {
   name: "EditArticleOnGitHub",
@@ -26,7 +26,7 @@ export default {
     githubEditUrl() {
       const baseRepoUrl = "https://github.com/ImadSaddik/ImadSaddikWebsite/edit/master";
       const directory = DIRECTORY_MAPPING[this.articleType];
-      const filePath = `frontend/src/${directory}/${this.slug}/content.md`;
+      const filePath = `frontend/src/${ARTICLES_CONTENT_DIR}/${directory}/${this.slug}/content.md`;
       return `${baseRepoUrl}/${filePath}`;
     },
   },

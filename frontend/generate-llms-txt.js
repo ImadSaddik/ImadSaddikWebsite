@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 
 import { dirname, join } from "path";
 import { fileURLToPath } from "url";
 import matter from "gray-matter";
-import { DIRECTORY_MAPPING } from "./src/constants/content.js";
+import { ARTICLES_CONTENT_DIR, DIRECTORY_MAPPING } from "./src/constants/content.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -51,7 +51,7 @@ function main() {
 }
 
 function collectSectionArticles(sectionName) {
-  const sourceDir = join(__dirname, "src", sectionName);
+  const sourceDir = join(__dirname, "src", ARTICLES_CONTENT_DIR, sectionName);
   if (!existsSync(sourceDir)) return [];
 
   const slugs = readdirSync(sourceDir, { withFileTypes: true })

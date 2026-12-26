@@ -3,7 +3,7 @@ import { dirname, join } from "path";
 import { fileURLToPath } from "url";
 import { Resvg } from "@resvg/resvg-js";
 import matter from "gray-matter";
-import { DIRECTORY_MAPPING } from "./src/constants/content.js";
+import { ARTICLES_CONTENT_DIR, DIRECTORY_MAPPING } from "./src/constants/content.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -41,7 +41,7 @@ function main() {
 }
 
 function processArticleSection(sectionName, templateHtml, distDir) {
-  const sourceDir = join(__dirname, "src", sectionName);
+  const sourceDir = join(__dirname, "src", ARTICLES_CONTENT_DIR, sectionName);
   if (!existsSync(sourceDir)) return 0;
 
   const slugs = getSubdirectories(sourceDir);
@@ -58,7 +58,7 @@ function processArticleSection(sectionName, templateHtml, distDir) {
 }
 
 function processSingleArticle({ sectionName, slug, templateHtml, distDir }) {
-  const articleSourceDir = join(__dirname, "src", sectionName, slug);
+  const articleSourceDir = join(__dirname, "src", ARTICLES_CONTENT_DIR, sectionName, slug);
   const contentMdPath = join(articleSourceDir, CONTENT_FILE);
   if (!existsSync(contentMdPath)) return false;
 

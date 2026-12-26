@@ -38,7 +38,13 @@ import { useArticleTracking } from "@/composables/useArticleTracking";
 // Constants
 import { ROUTES } from "@/constants";
 import { ARTICLE_MARKDOWN_REGISTRY } from "@/registries/articles.js";
-import { ARTICLE_READ_THRESHOLD, MILLISECONDS_PER_MINUTE, DEFAULT_ARTICLE_TITLE, PAGE_KEYS } from "@/constants";
+import {
+  ARTICLES_CONTENT_DIR,
+  ARTICLE_READ_THRESHOLD,
+  MILLISECONDS_PER_MINUTE,
+  DEFAULT_ARTICLE_TITLE,
+  PAGE_KEYS,
+} from "@/constants";
 
 export default {
   name: "ArticlePage",
@@ -73,10 +79,10 @@ export default {
   },
   computed: {
     pathToContentMD() {
-      return `/src/${this.folder}/${this.slug}/content.md`;
+      return `/src/${ARTICLES_CONTENT_DIR}/${this.folder}/${this.slug}/content.md`;
     },
     pathToCoverImage() {
-      const imagePath = `/src/${this.folder}/${this.slug}/coverImage.svg`;
+      const imagePath = `/src/${ARTICLES_CONTENT_DIR}/${this.folder}/${this.slug}/coverImage.svg`;
       return ARTICLE_COVER_IMAGE_REGISTRY[this.folder]?.[imagePath];
     },
   },

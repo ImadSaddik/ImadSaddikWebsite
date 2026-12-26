@@ -4,7 +4,7 @@ import { join, dirname } from "path";
 import { fileURLToPath } from "url";
 import { format, resolveConfig } from "prettier";
 import { ROUTES } from "./src/constants/routes.js";
-import { DIRECTORY_MAPPING } from "./src/constants/content.js";
+import { ARTICLES_CONTENT_DIR, DIRECTORY_MAPPING } from "./src/constants/content.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -30,7 +30,7 @@ const getLatestFileModification = (directoryPath) => {
 };
 
 const addSectionToSitemap = (sectionName) => {
-  const sourceDir = join(__dirname, "src", sectionName);
+  const sourceDir = join(__dirname, "src", ARTICLES_CONTENT_DIR, sectionName);
   if (!existsSync(sourceDir)) return;
 
   const slugs = readdirSync(sourceDir, { withFileTypes: true })
