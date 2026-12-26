@@ -23,7 +23,11 @@ def test_search_articles(mock_service, client):
     mock_response = SearchResponse(
         hits=[mock_hit],
         total_hits=1,
-        facet_distribution=FacetDistribution(tags={"tag1": 1}, year={"2023": 1}),
+        facet_distribution=FacetDistribution(
+            tags={"tag1": 1},
+            year={"2023": 1},
+            type={ArticleType.BLOG_POST.value: 1, ArticleType.COURSE_POST.value: 2},
+        ),
         processing_time_ms=10,
     )
     mock_service.search = AsyncMock(return_value=mock_response)
@@ -40,9 +44,40 @@ def test_search_articles(mock_service, client):
     data = response.json()
     assert data["total_hits"] == 1
     assert data["hits"][0]["name"] == "search-1"
+    assert data["facet_distribution"]["type"] == {
+        ArticleType.BLOG_POST.value: 1,
+        ArticleType.COURSE_POST.value: 2,
+    }
     assert mock_service.search.called
-    assert data["hits"][0]["name"] == "search-1"
-    assert mock_service.search.called
+
+
+@patch("api.search.meilisearch_service")
+def test_search_articles_multiple_types(mock_service, client):
+    mock_response = SearchResponse(
+        hits=[],
+        total_hits=0,
+        facet_distribution=FacetDistribution(tags={}, year={}, type={}),
+        processing_time_ms=5,
+    )
+    mock_service.search = AsyncMock(return_value=mock_response)
+
+    payload = {
+        "query": "",
+        "article_types": [ArticleType.BLOG_POST.value, ArticleType.COURSE_POST.value],
+        "size": 10,
+    }
+    response = client.post("/api/search", json=payload)
+
+    assert response.status_code == 200
+    called_request = mock_service.search.call_args.args[0]
+    assert called_request.article_types == [ArticleType.BLOG_POST, ArticleType.COURSE_POST]
+
+
+def test_search_article_types_validation(client):
+    payload = {"article_types": ["invalid-type"]}
+    response = client.post("/api/search", json=payload)
+
+    assert response.status_code == 422
 
 
 @patch("api.search.meilisearch_service")

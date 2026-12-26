@@ -26,7 +26,8 @@ class SearchSortBy(BaseModel):
 
 class SearchRequest(BaseModel):
     query: str = ""
-    article_type: ArticleType = ArticleType.BLOG_POST
+    article_type: Optional[ArticleType] = None
+    article_types: Optional[List[ArticleType]] = None
     sort_by: Optional[SearchSortBy] = SearchSortBy()
     filters: SearchFilters = SearchFilters()
     size: int = 10
@@ -40,6 +41,7 @@ class SearchHit(Hit):
 class FacetDistribution(BaseModel):
     tags: Dict[str, int] = {}
     year: Dict[str, int] = {}
+    type: Dict[str, int] = {}
 
 
 class SearchResponse(BaseModel):
