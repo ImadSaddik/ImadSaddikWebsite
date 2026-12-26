@@ -2,7 +2,12 @@
   <section class="articles-hub-container">
     <div>
       <h1 class="articles-hub-title">{{ articleTitle }} hub</h1>
-      <SearchBar v-model="searchQuery" :place-holder="searchPlaceholder" @perform-search="performSearchRequest" />
+      <SearchBar
+        v-model="searchQuery"
+        :place-holder="searchPlaceholder"
+        @update:model-value="scheduleDebouncedSearch"
+        @perform-search="handleImmediateSearch"
+      />
     </div>
 
     <div class="articles-hub-columns">
@@ -16,7 +21,7 @@
             />
           </h2>
           <div v-if="sortingExpanded" class="collapsible-content">
-            <DropDownMenu v-model="sortOption" clearable :placeholder="sortPlaceholder" :options="sortOptions" />
+            <DropDownMenu v-model="sortOption" :placeholder="sortPlaceholder" :options="sortOptions" />
             <div v-if="sortOption" class="order-container">
               <p>Order:</p>
               <div class="order-options">
@@ -53,7 +58,7 @@
             >
               Clear all years
             </button>
-            <CheckboxGroup v-model="selectedYears" :options="yearOptions" />
+            <CheckboxGroup v-model="selectedYears" group-id="year" :options="yearOptions" />
           </div>
         </div>
 
@@ -73,16 +78,20 @@
             >
               Clear all tags
             </button>
-            <CheckboxGroup v-model="selectedTags" :options="tagOptions" />
+            <CheckboxGroup v-model="selectedTags" group-id="tags" :options="tagOptions" />
           </div>
         </div>
       </div>
 
       <div class="articles-hub-search-result">
-        <div v-if="!isSearchResponseEmpty" class="cards-group">
+        <div v-if="showSkeletons" class="cards-group" aria-busy="true">
+          <BaseCardSkeleton v-for="n in skeletonCount" :key="`skeleton-${n}`" />
+        </div>
+
+        <div v-else-if="!isSearchResponseEmpty" class="cards-group">
           <BaseCard
             v-for="(card, idx) in cardData"
-            :key="idx"
+            :key="`${card.articleType}-${card.articleId}`"
             :image-src="card.imageSrc"
             :alt-text="card.altText"
             :title="card.title"
@@ -97,7 +106,7 @@
         </div>
 
         <div v-else class="articles-hub-no-search-results">
-          <p v-if="isSearchResponseEmpty">No results found</p>
+          <p>No results found</p>
         </div>
 
         <button v-if="showLoadMoreButton" class="load-more-button primary-button" @click="loadMoreArticles">
@@ -115,16 +124,34 @@ import axios from "axios";
 // Utils
 import { getCardsDataFromDocumentHits } from "@/utils";
 
+// Composables
+import { readHubStateFromQuery, syncHubQueryWithRouter } from "@/composables/useHubQuerySync";
+
 // Components
 import DropDownMenu from "@/components/DropDownMenu.vue";
 import CheckboxGroup from "@/components/CheckboxGroup.vue";
 import BaseCard from "@/components/BaseCard.vue";
+import BaseCardSkeleton from "@/components/BaseCardSkeleton.vue";
 import SearchBar from "@/components/SearchBar.vue";
 
 // Constants
-import { TIME_OUT_MILLISECONDS, SORT_ORDER, SORTABLE_FIELDS, DEFAULT_BATCH_SIZE } from "@/constants";
+import {
+  TIME_OUT_MILLISECONDS,
+  SEARCH_DEBOUNCE_MILLISECONDS,
+  SORT_ORDER,
+  SORTABLE_FIELDS,
+  DEFAULT_BATCH_SIZE,
+} from "@/constants";
 
 const EAGER_HUB_CARDS_COUNT = 4;
+const DEFAULT_SORT_FIELD = SORTABLE_FIELDS[0].value;
+const DEFAULT_SORT_ORDER = SORT_ORDER.DESC;
+const HUB_QUERY_DEFAULTS = {
+  defaultSortField: DEFAULT_SORT_FIELD,
+  defaultSortOrder: DEFAULT_SORT_ORDER,
+  validSortFields: new Set(SORTABLE_FIELDS.map((field) => field.value)),
+  validSortOrders: new Set(Object.values(SORT_ORDER)),
+};
 
 export default {
   name: "ArticlesHub",
@@ -132,6 +159,7 @@ export default {
     DropDownMenu,
     CheckboxGroup,
     BaseCard,
+    BaseCardSkeleton,
     SearchBar,
   },
   props: {
@@ -161,8 +189,8 @@ export default {
 
       searchQuery: "",
 
-      sortOrder: SORT_ORDER.DESC,
-      sortOption: "",
+      sortOrder: DEFAULT_SORT_ORDER,
+      sortOption: DEFAULT_SORT_FIELD,
       sortOptions: SORTABLE_FIELDS,
 
       selectedYears: [],
@@ -173,45 +201,63 @@ export default {
 
       cardData: [],
       isSearchResponseEmpty: false,
+      isLoading: false,
 
       limit: DEFAULT_BATCH_SIZE,
       offset: 0,
       totalDocumentsInIndex: 0,
+
+      isHydratingFromRoute: false,
+      debounceTimerId: null,
+      activeRequestController: null,
 
       SORT_ORDER,
       SORTABLE_FIELDS,
     };
   },
   computed: {
+    showSkeletons() {
+      return this.isLoading;
+    },
+    skeletonCount() {
+      return this.cardData.length > 0 ? Math.min(this.cardData.length, EAGER_HUB_CARDS_COUNT) : EAGER_HUB_CARDS_COUNT;
+    },
     showLoadMoreButton() {
       return (
-        !this.isSearchResponseEmpty && this.cardData.length > 0 && this.cardData.length < this.totalDocumentsInIndex
+        !this.isLoading &&
+        !this.isSearchResponseEmpty &&
+        this.cardData.length > 0 &&
+        this.cardData.length < this.totalDocumentsInIndex
       );
     },
   },
   watch: {
-    sortOption(oldValue, newValue) {
-      if (oldValue !== newValue) {
-        this.performSearchRequest();
+    sortOption(newValue, oldValue) {
+      if (this.isHydratingFromRoute || newValue === oldValue) {
+        return;
       }
+      this.handleImmediateSearch();
     },
-    selectedYears(oldValue, newValue) {
-      if (oldValue !== newValue) {
-        this.performSearchRequest();
+    selectedYears(newValue, oldValue) {
+      if (this.isHydratingFromRoute || this.areArraysEqual(newValue, oldValue)) {
+        return;
       }
+      this.handleImmediateSearch();
     },
-    selectedTags(oldValue, newValue) {
-      if (oldValue !== newValue) {
-        this.performSearchRequest();
+    selectedTags(newValue, oldValue) {
+      if (this.isHydratingFromRoute || this.areArraysEqual(newValue, oldValue)) {
+        return;
       }
+      this.handleImmediateSearch();
     },
   },
   async mounted() {
-    const selectedTag = this.$route.query.selectedTag;
-    if (selectedTag) {
-      this.selectedTags = [selectedTag];
-    }
+    this.hydrateStateFromRoute();
     await this.getCardsData();
+  },
+  beforeUnmount() {
+    this.clearDebounceTimer();
+    this.abortActiveRequest();
   },
   methods: {
     toggleSortingExpanded() {
@@ -224,14 +270,30 @@ export default {
       this.tagsExpanded = !this.tagsExpanded;
     },
     setSortOrder(order) {
+      if (this.sortOrder === order) {
+        return;
+      }
       this.sortOrder = order;
-      this.performSearchRequest();
+      this.handleImmediateSearch();
     },
     clearAllTags() {
       this.selectedTags = [];
     },
     clearAllYears() {
       this.selectedYears = [];
+    },
+    scheduleDebouncedSearch() {
+      this.clearDebounceTimer();
+      this.debounceTimerId = setTimeout(() => {
+        this.debounceTimerId = null;
+        this.syncUrlWithState();
+        this.performSearchRequest();
+      }, SEARCH_DEBOUNCE_MILLISECONDS);
+    },
+    handleImmediateSearch() {
+      this.clearDebounceTimer();
+      this.syncUrlWithState();
+      return this.performSearchRequest();
     },
     async getCardsData() {
       await this.performSearchRequest();
@@ -245,11 +307,18 @@ export default {
         this.offset = 0;
       }
 
+      this.abortActiveRequest();
+      const controller = new AbortController();
+      this.activeRequestController = controller;
+      if (!isLoadMore) {
+        this.isLoading = true;
+      }
+
       const data = {
         query: this.searchQuery,
-        article_type: this.articleType,
+        article_types: [this.articleType],
         sort_by: {
-          field: this.sortOption,
+          field: this.sortOption || DEFAULT_SORT_FIELD,
           order: this.sortOrder,
         },
         filters: {
@@ -260,12 +329,12 @@ export default {
         offset: this.offset,
       };
 
-      let searchResponse = null;
       try {
         const response = await axios.post("/api/search", data, {
           timeout: TIME_OUT_MILLISECONDS,
+          signal: controller.signal,
         });
-        searchResponse = response.data;
+        const searchResponse = response.data;
         const hits = searchResponse?.hits || [];
         const newCardData = getCardsDataFromDocumentHits({
           hits,
@@ -283,7 +352,12 @@ export default {
 
         this.updateTagsFromFacetDistribution(facetDistribution.tags || {});
         this.updateYearsFromFacetDistribution(facetDistribution.year || {});
+        this.isSearchResponseEmpty = this.cardData.length === 0;
       } catch (error) {
+        if (this.isRequestCanceled(error)) {
+          return;
+        }
+
         if (!isLoadMore) {
           this.cardData = [];
         }
@@ -300,9 +374,44 @@ export default {
             type: "error",
           });
         }
-      }
 
-      this.isSearchResponseEmpty = this.cardData.length === 0;
+        this.isSearchResponseEmpty = this.cardData.length === 0;
+      } finally {
+        if (this.activeRequestController === controller) {
+          this.activeRequestController = null;
+          if (!isLoadMore) {
+            this.isLoading = false;
+          }
+        }
+      }
+    },
+    hydrateStateFromRoute() {
+      const state = readHubStateFromQuery(this.$route?.query || {}, HUB_QUERY_DEFAULTS);
+      this.isHydratingFromRoute = true;
+
+      this.searchQuery = state.searchQuery;
+      this.selectedYears = state.selectedYears;
+      this.selectedTags = state.selectedTags;
+      this.sortOption = state.sortOption;
+      this.sortOrder = state.sortOrder;
+
+      this.$nextTick(() => {
+        this.isHydratingFromRoute = false;
+      });
+    },
+    syncUrlWithState() {
+      syncHubQueryWithRouter({
+        router: this.$router,
+        route: this.$route,
+        state: {
+          searchQuery: this.searchQuery,
+          selectedYears: this.selectedYears,
+          selectedTags: this.selectedTags,
+          sortOption: this.sortOption,
+          sortOrder: this.sortOrder,
+        },
+        defaults: HUB_QUERY_DEFAULTS,
+      });
     },
     updateTagsFromFacetDistribution(tagsFacet) {
       const sortedTags = Object.entries(tagsFacet)
@@ -325,6 +434,32 @@ export default {
         .sort((firstYear, secondYear) => secondYear.count - firstYear.count);
 
       this.yearOptions = sortedYears;
+    },
+    clearDebounceTimer() {
+      if (this.debounceTimerId !== null) {
+        clearTimeout(this.debounceTimerId);
+        this.debounceTimerId = null;
+      }
+    },
+    abortActiveRequest() {
+      if (this.activeRequestController) {
+        this.activeRequestController.abort();
+        this.activeRequestController = null;
+      }
+    },
+    isRequestCanceled(error) {
+      return (
+        axios.isCancel?.(error) ||
+        error?.code === "ERR_CANCELED" ||
+        error?.name === "CanceledError" ||
+        error?.name === "AbortError"
+      );
+    },
+    areArraysEqual(first, second) {
+      if (!Array.isArray(first) || !Array.isArray(second) || first.length !== second.length) {
+        return false;
+      }
+      return first.every((value, index) => value === second[index]);
     },
     getCardLoadingMode(index) {
       return index < EAGER_HUB_CARDS_COUNT ? "eager" : "lazy";

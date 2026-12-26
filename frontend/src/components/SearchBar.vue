@@ -28,7 +28,7 @@
       />
     </div>
   </div>
-  <p>To search, type your query and press Enter or click the search icon on the right.</p>
+  <p>Results update as you type, or press Enter to search right away.</p>
 </template>
 
 <script>
