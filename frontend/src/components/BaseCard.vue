@@ -6,8 +6,13 @@
     <div class="card-body">
       <h3 class="card-title">{{ title }}</h3>
       <div class="card-subtitle">
-        <p class="card-date">{{ creationDate }}</p>
-        <p v-if="canShowDotSeparator" class="card-dot-separator">&bull;</p>
+        <p class="card-date">
+          <template v-if="articleTypeLabel"
+            ><span class="card-type-label">{{ articleTypeLabel }}</span
+            ><span class="card-dot-separator card-type-dot" aria-hidden="true">&bull;</span></template
+          ><span>{{ creationDate }}</span>
+        </p>
+        <p v-if="canShowDotSeparator" class="card-dot-separator card-stats-dot" aria-hidden="true">&bull;</p>
         <p class="card-stats">
           <span v-if="viewCount" class="stat-item"
             ><AppIcon name="eye" class="fa-eye stat-icon" /><span class="stat-num">{{ viewCount }}</span></span
@@ -29,6 +34,8 @@
 </template>
 
 <script>
+import { ARTICLE_TYPE_SINGULAR_LABELS } from "@/constants";
+
 export default {
   name: "BaseCard",
   props: {
@@ -76,6 +83,10 @@ export default {
       default: "lazy",
       validator: (value) => ["lazy", "eager"].includes(value),
     },
+    showArticleType: {
+      type: Boolean,
+      default: false,
+    },
   },
   data() {
     return {};
@@ -83,6 +94,12 @@ export default {
   computed: {
     articleRoute() {
       return { name: this.articleType, params: { slug: this.articleId } };
+    },
+    articleTypeLabel() {
+      if (!this.showArticleType) {
+        return "";
+      }
+      return ARTICLE_TYPE_SINGULAR_LABELS[this.articleType] || "";
     },
     canShowDotSeparator() {
       return this.viewCount || this.readCount || this.clapsCount;
@@ -154,6 +171,7 @@ a.card-container {
   padding: 1.25rem;
   min-height: 6.5rem;
   box-sizing: border-box;
+  container-type: inline-size;
 }
 
 .card-title {
@@ -178,16 +196,25 @@ a.card-container {
   flex-wrap: wrap;
   margin-top: auto;
   padding-top: var(--gap-sm);
-  gap: 0.625rem;
+  gap: 0.55rem;
   color: var(--color-text-muted);
 }
 
 .card-date {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
   color: var(--color-text-muted);
+  white-space: nowrap;
+}
+
+.card-type-label {
+  color: var(--color-text-secondary);
 }
 
 .card-dot-separator {
   color: var(--color-border-hover);
+  line-height: 1;
 }
 
 .card-stats {
@@ -195,6 +222,7 @@ a.card-container {
   align-items: center;
   flex-wrap: wrap;
   gap: 0.75rem;
+  white-space: nowrap;
 }
 
 .stat-item {
@@ -209,14 +237,26 @@ a.card-container {
   font-size: 0.85rem;
 }
 
+@container (max-width: 390px) {
+  .card-subtitle {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 0.45rem;
+  }
+
+  .card-stats-dot {
+    display: none;
+  }
+}
+
 @media screen and (max-width: 900px) {
   .card-subtitle {
     align-items: flex-start;
     flex-direction: column;
-    gap: var(--gap-xs);
+    gap: 0.45rem;
   }
 
-  .card-dot-separator {
+  .card-stats-dot {
     display: none;
   }
 }
