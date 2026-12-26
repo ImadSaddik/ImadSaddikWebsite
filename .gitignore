@@ -8,6 +8,8 @@ node_modules
 /frontend/public/astronomy/
 
 /frontend/public/sitemap.xml
+/frontend/public/llms.txt
+/frontend/public/llms-full.txt
 
 
 # local env files
