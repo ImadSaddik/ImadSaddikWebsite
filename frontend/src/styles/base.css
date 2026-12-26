@@ -40,8 +40,10 @@ a {
   transition: color 0.2s ease;
 }
 
-a:hover {
-  color: var(--color-primary-hover);
+@media (hover: hover) {
+  a:hover {
+    color: var(--color-primary-hover);
+  }
 }
 
 a:focus-visible,
