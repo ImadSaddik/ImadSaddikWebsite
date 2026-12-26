@@ -15,6 +15,7 @@
         type="button"
         class="mobile-filters-toggle"
         :class="{ active: isFiltersOpen || activeFilterCount > 0 }"
+        :aria-label="filtersToggleLabel"
         :aria-expanded="isFiltersOpen"
         :aria-controls="!isMobileViewport || isFiltersOpen ? 'hub-filters-panel' : undefined"
         @click="toggleMobileFilters"
@@ -238,6 +239,7 @@
             :show-article-type="showCardArticleType"
             :loading="getCardLoadingMode(idx)"
             :fetchpriority="idx === 0 ? 'high' : 'auto'"
+            heading-tag="h2"
           />
         </div>
 
@@ -393,6 +395,9 @@ export default {
     },
     showCardArticleType() {
       return this.selectedTypes.length !== 1;
+    },
+    filtersToggleLabel() {
+      return this.activeFilterCount > 0 ? `Filters (${this.activeFilterCount})` : "Filters";
     },
     activeFilterCount() {
       return this.selectedTypes.length + this.selectedYears.length + this.selectedTags.length;

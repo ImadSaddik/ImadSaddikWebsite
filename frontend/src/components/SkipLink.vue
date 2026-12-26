@@ -1,6 +1,6 @@
 <template>
   <div>
-    <a href="#skip-link" class="skip-link">Skip to main content</a>
+    <a href="#main-content" class="skip-link">Skip to main content</a>
   </div>
 </template>
 

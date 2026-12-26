@@ -4,7 +4,7 @@
       <img :src="imageSrc" :alt="altText" :loading="loading" :fetchpriority="fetchpriority" :decoding="decoding" />
     </div>
     <div class="card-body">
-      <h3 class="card-title">{{ title }}</h3>
+      <component :is="headingTag" class="card-title">{{ title }}</component>
       <div class="card-subtitle">
         <p class="card-date">
           <template v-if="articleTypeLabel"
@@ -91,6 +91,11 @@ export default {
     showArticleType: {
       type: Boolean,
       default: false,
+    },
+    headingTag: {
+      type: String,
+      default: "h3",
+      validator: (value) => ["h2", "h3"].includes(value),
     },
   },
   data() {

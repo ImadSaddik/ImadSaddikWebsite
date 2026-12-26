@@ -8,7 +8,7 @@
       </p>
 
       <div class="buttons-container">
-        <button id="skip-link" class="hero-button primary-button" @click="navigateToPath(ROUTES.ARTICLES_HUB.path)">
+        <button class="hero-button primary-button" @click="navigateToPath(ROUTES.ARTICLES_HUB.path)">
           Explore articles
         </button>
         <button
@@ -40,6 +40,7 @@
           :claps-count="featuredArticle.clapsCount"
           loading="eager"
           fetchpriority="high"
+          heading-tag="h2"
         />
       </div>
 
