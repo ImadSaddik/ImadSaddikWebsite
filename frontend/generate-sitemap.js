@@ -52,9 +52,9 @@ const addSectionToSitemap = (sectionName) => {
 
 const now = new Date().toISOString();
 sitemap.write({ url: ROUTES.HOME.path, lastmod: now, changefreq: "daily", priority: 1.0 });
+sitemap.write({ url: ROUTES.ARTICLES_HUB.path, lastmod: now, changefreq: "weekly", priority: 0.9 });
 sitemap.write({ url: ROUTES.ABOUT_ME.path, lastmod: now, changefreq: "monthly", priority: 0.8 });
 sitemap.write({ url: ROUTES.HIRE_ME.path, lastmod: now, changefreq: "monthly", priority: 0.8 });
-sitemap.write({ url: ROUTES.RESUME.path, lastmod: now, changefreq: "yearly", priority: 0.5 });
 
 Object.values(DIRECTORY_MAPPING).forEach((section) => {
   addSectionToSitemap(section);
