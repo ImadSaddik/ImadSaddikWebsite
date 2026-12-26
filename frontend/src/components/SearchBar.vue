@@ -1,34 +1,37 @@
 <template>
-  <div class="search-bar">
-    <AppIcon name="magnifying-glass" class="fa-search search-icon" />
-    <input
-      class="search-input"
-      type="text"
-      :value="modelValue"
-      :placeholder="placeHolder"
-      @input="updateSearchQuery($event.target.value)"
-      @keydown.enter="sendRequestToPerformSearch"
-    />
-    <div v-if="modelValue" class="search-actions">
-      <AppIcon
-        name="xmark"
-        class="fa-times search-clear"
-        aria-label="Clear search"
-        role="button"
-        title="Click to clear search"
-        @click="clearSearch"
+  <div class="search-bar-wrapper">
+    <div class="search-bar">
+      <AppIcon name="magnifying-glass" class="fa-search search-icon" />
+      <input
+        class="search-input"
+        type="text"
+        :value="modelValue"
+        :placeholder="placeHolder"
+        :aria-label="placeHolder"
+        @input="updateSearchQuery($event.target.value)"
+        @keydown.enter="sendRequestToPerformSearch"
       />
-      <AppIcon
-        name="paper-plane"
-        class="fa-paper-plane search-send"
-        aria-label="Perform search"
-        role="button"
-        title="Click to search or press Enter"
-        @click="sendRequestToPerformSearch"
-      />
+      <div v-if="modelValue" class="search-actions">
+        <AppIcon
+          name="xmark"
+          class="fa-times search-clear"
+          aria-label="Clear search"
+          role="button"
+          title="Click to clear search"
+          @click="clearSearch"
+        />
+        <AppIcon
+          name="paper-plane"
+          class="fa-paper-plane search-send"
+          aria-label="Perform search"
+          role="button"
+          title="Click to search or press Enter"
+          @click="sendRequestToPerformSearch"
+        />
+      </div>
     </div>
+    <p class="search-hint">Results update as you type, or press Enter to search right away.</p>
   </div>
-  <p>Results update as you type, or press Enter to search right away.</p>
 </template>
 
 <script>
@@ -64,18 +67,28 @@ export default {
 </script>
 
 <style scoped>
-p {
-  font-size: var(--font-size-small);
-  color: var(--color-text-secondary);
-  margin: var(--gap-sm) 0;
+.search-bar-wrapper {
+  width: 100%;
+  min-width: 0;
+}
+
+.search-hint {
+  font-size: 0.8125rem;
+  color: var(--color-text-muted);
+  margin: 0.45rem 0 0;
 }
 
 .search-bar {
   display: flex;
   align-items: center;
   width: 100%;
-  border: 4px solid var(--color-disabled);
-  transition: border-color 0.3s ease;
+  min-height: 2.75rem;
+  box-sizing: border-box;
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border-hover);
+  transition:
+    border-color 0.2s ease,
+    background-color 0.2s ease;
 }
 
 @media (hover: hover) {
@@ -92,19 +105,21 @@ p {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 20px;
-  height: 20px;
-  padding: 5px;
-  margin-left: var(--gap-xs);
-  color: var(--color-text-secondary);
+  width: 1rem;
+  height: 1rem;
+  padding: 0 0.75rem;
+  color: var(--color-text-muted);
+  flex-shrink: 0;
 }
 
 .search-input {
   flex: 1;
+  min-width: 0;
   border: none;
-  background: var(--color-background);
-  padding: var(--gap-sm) var(--gap-xs);
-  font-size: var(--font-size-small);
+  background: transparent;
+  padding: 0.65rem 0.25rem;
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-extra-small);
   color: var(--color-text-primary);
 }
 
@@ -113,49 +128,40 @@ p {
 }
 
 .search-input::placeholder {
-  color: var(--color-text-secondary);
+  color: var(--color-text-muted);
 }
 
 .search-actions {
   display: flex;
   align-items: center;
-  height: 100%;
-  margin-right: var(--gap-xs);
+  gap: 0.15rem;
+  margin-right: 0.35rem;
+  flex-shrink: 0;
 }
 
-.search-send {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 20px;
-  height: 20px;
-  padding: 5px;
-  color: var(--color-text-secondary);
-  cursor: pointer;
-  transition: color 0.3s ease;
-}
-
-@media (hover: hover) {
-  .search-send:hover {
-    color: var(--color-primary);
-  }
-}
-
+.search-send,
 .search-clear {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 22px;
-  height: 22px;
-  padding: 4px;
+  width: 1rem;
+  height: 1rem;
+  padding: 0.4rem;
   color: var(--color-text-secondary);
   cursor: pointer;
-  transition: color 0.3s ease;
+  transition: color 0.2s ease;
 }
 
 @media (hover: hover) {
+  .search-send:hover,
   .search-clear:hover {
     color: var(--color-primary);
+  }
+}
+
+@media screen and (max-width: 768px) {
+  .search-hint {
+    display: none;
   }
 }
 </style>

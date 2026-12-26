@@ -1,7 +1,7 @@
 <template>
   <ArticlesHub
     article-title="Courses"
-    search-placeholder="What courses are you curious about today?"
+    search-placeholder="Search courses"
     sort-placeholder="Show me courses sorted by..."
     :article-type="ARTICLE_TYPES.COURSE"
     @show-toast="$emit('show-toast', $event)"

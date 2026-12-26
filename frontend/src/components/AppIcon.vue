@@ -26,6 +26,7 @@ import IconClipboard from "~icons/fa7-regular/clipboard";
 import IconCopy from "~icons/fa7-solid/copy";
 import IconEye from "~icons/fa7-solid/eye";
 import IconFileLines from "~icons/fa7-solid/file-lines";
+import IconFilter from "~icons/fa7-solid/filter";
 import IconGear from "~icons/fa7-solid/gear";
 import IconHandsClapping from "~icons/fa7-solid/hands-clapping";
 import IconMagnifyingGlass from "~icons/fa7-solid/magnifying-glass";
@@ -59,6 +60,7 @@ const ICON_MAP = {
   "exclamation-triangle": IconTriangleExclamation,
   eye: IconEye,
   "file-lines": IconFileLines,
+  filter: IconFilter,
   gear: IconGear,
   "hands-clapping": IconHandsClapping,
   "info-circle": IconCircleInfo,
