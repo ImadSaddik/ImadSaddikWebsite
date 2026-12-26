@@ -3,6 +3,7 @@ from enum import Enum
 
 class VisitorPageType(str, Enum):
     HOME = "HOME"
+    ARTICLES = "ARTICLES"
     BLOGS = "BLOGS"
     COURSES = "COURSES"
     ASTRONOMY = "ASTRONOMY"

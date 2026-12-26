@@ -26,8 +26,7 @@ class SearchSortBy(BaseModel):
 
 class SearchRequest(BaseModel):
     query: str = ""
-    article_type: Optional[ArticleType] = None
-    article_types: Optional[List[ArticleType]] = None
+    article_types: List[ArticleType] = []
     sort_by: Optional[SearchSortBy] = SearchSortBy()
     filters: SearchFilters = SearchFilters()
     size: int = 10
