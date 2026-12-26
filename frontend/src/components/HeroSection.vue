@@ -8,10 +8,15 @@
       </p>
 
       <div class="buttons-container">
-        <button id="skip-link" class="hero-button primary-button" @click="navigateToPath('blogs')">
+        <button id="skip-link" class="hero-button primary-button" @click="navigateToPath(ROUTES.ARTICLES_HUB.path)">
           Explore articles
         </button>
-        <button class="hero-button secondary-button" @click="navigateToPath('courses')">View courses</button>
+        <button
+          class="hero-button secondary-button"
+          @click="navigateToPath(`${ROUTES.ARTICLES_HUB.path}?type=${ARTICLE_TYPES.COURSE}`)"
+        >
+          View courses
+        </button>
       </div>
     </div>
 
@@ -39,21 +44,21 @@
 
       <div v-else class="hero-index-panel">
         <p class="featured-label">Browse by section</p>
-        <RouterLink :to="ROUTES.BLOGS_HUB.path" class="index-row">
+        <RouterLink :to="`${ROUTES.ARTICLES_HUB.path}?type=${ARTICLE_TYPES.BLOG}`" class="index-row">
           <div class="index-row-text">
             <span class="index-row-title">Blogs</span>
             <span class="index-row-desc">Guides on Linux, local AI, search, and web performance.</span>
           </div>
           <span class="index-row-arrow" aria-hidden="true">&rarr;</span>
         </RouterLink>
-        <RouterLink :to="ROUTES.COURSES_HUB.path" class="index-row">
+        <RouterLink :to="`${ROUTES.ARTICLES_HUB.path}?type=${ARTICLE_TYPES.COURSE}`" class="index-row">
           <div class="index-row-text">
             <span class="index-row-title">Courses</span>
             <span class="index-row-desc">Step-by-step series from deployment to language models.</span>
           </div>
           <span class="index-row-arrow" aria-hidden="true">&rarr;</span>
         </RouterLink>
-        <RouterLink :to="ROUTES.ASTRONOMY_HUB.path" class="index-row">
+        <RouterLink :to="`${ROUTES.ARTICLES_HUB.path}?type=${ARTICLE_TYPES.ASTRONOMY}`" class="index-row">
           <div class="index-row-text">
             <span class="index-row-title">Universe</span>
             <span class="index-row-desc">Stargazing notes, planetarium tools, and night-sky photos.</span>
@@ -68,7 +73,7 @@
 <script>
 import BaseCard from "@/components/BaseCard.vue";
 import BaseCardSkeleton from "@/components/BaseCardSkeleton.vue";
-import { ROUTES } from "@/constants";
+import { ROUTES, ARTICLE_TYPES } from "@/constants";
 
 export default {
   name: "HeroSection",
@@ -89,11 +94,12 @@ export default {
   data() {
     return {
       ROUTES,
+      ARTICLE_TYPES,
     };
   },
   methods: {
     navigateToPath(path) {
-      this.$router.push({ path });
+      this.$router.push(path);
     },
   },
 };

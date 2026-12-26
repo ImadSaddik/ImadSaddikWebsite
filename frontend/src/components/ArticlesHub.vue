@@ -1,7 +1,7 @@
 <template>
   <section class="articles-hub-container">
     <div class="hub-header">
-      <h1 class="articles-hub-title">{{ articleTitle }} hub</h1>
+      <h1 class="articles-hub-title">{{ articleTitle }}</h1>
     </div>
 
     <div class="hub-toolbar">
@@ -91,6 +91,27 @@
                     </button>
                   </div>
                 </div>
+              </div>
+            </div>
+
+            <div class="articles-hub-filters-type filter-section">
+              <h2 class="collapsible-header" @click="toggleTypeExpanded">
+                Type
+                <AppIcon
+                  :name="typeExpanded ? 'chevron-up' : 'chevron-down'"
+                  :class="typeExpanded ? 'fa-chevron-up' : 'fa-chevron-down'"
+                />
+              </h2>
+              <div v-if="typeExpanded" class="collapsible-content">
+                <button
+                  v-if="selectedTypes.length > 0"
+                  type="button"
+                  class="unselect-all-selected-checkboxes-button"
+                  @click="clearAllTypes"
+                >
+                  Clear all types
+                </button>
+                <CheckboxGroup v-model="selectedTypes" group-id="type" :options="typeOptions" />
               </div>
             </div>
 
@@ -214,6 +235,7 @@
             :view-count="card.viewCount"
             :read-count="card.readCount"
             :claps-count="card.clapsCount"
+            :show-article-type="showCardArticleType"
             :loading="getCardLoadingMode(idx)"
           />
         </div>
@@ -246,7 +268,12 @@ import axios from "axios";
 import { getCardsDataFromDocumentHits } from "@/utils";
 
 // Composables
-import { readHubStateFromQuery, syncHubQueryWithRouter } from "@/composables/useHubQuerySync";
+import {
+  readHubStateFromQuery,
+  syncHubQueryWithRouter,
+  buildHubQueryFromState,
+  normalizeQueryForComparison,
+} from "@/composables/useHubQuerySync";
 import { useBodyScrollLock } from "@/composables/useBodyScrollLock";
 
 // Components
@@ -263,17 +290,20 @@ import {
   SORT_ORDER,
   SORTABLE_FIELDS,
   DEFAULT_BATCH_SIZE,
+  ARTICLE_TYPE_OPTIONS,
 } from "@/constants";
 
 const EAGER_HUB_CARDS_COUNT = 4;
 const MOBILE_BREAKPOINT_QUERY = "(max-width: 1100px)";
 const DEFAULT_SORT_FIELD = SORTABLE_FIELDS[0].value;
 const DEFAULT_SORT_ORDER = SORT_ORDER.DESC;
+const ARTICLE_TYPE_LABELS = Object.fromEntries(ARTICLE_TYPE_OPTIONS.map((option) => [option.value, option.label]));
 const HUB_QUERY_DEFAULTS = {
   defaultSortField: DEFAULT_SORT_FIELD,
   defaultSortOrder: DEFAULT_SORT_ORDER,
   validSortFields: new Set(SORTABLE_FIELDS.map((field) => field.value)),
   validSortOrders: new Set(Object.values(SORT_ORDER)),
+  validArticleTypes: new Set(ARTICLE_TYPE_OPTIONS.map((option) => option.value)),
 };
 
 export default {
@@ -288,11 +318,7 @@ export default {
   props: {
     articleTitle: {
       type: String,
-      required: true,
-    },
-    articleType: {
-      type: String,
-      required: true,
+      default: "Articles",
     },
     searchPlaceholder: {
       type: String,
@@ -307,6 +333,7 @@ export default {
   data() {
     return {
       sortingExpanded: true,
+      typeExpanded: true,
       yearExpanded: true,
       tagsExpanded: true,
       isFiltersOpen: false,
@@ -321,6 +348,9 @@ export default {
       sortOrder: DEFAULT_SORT_ORDER,
       sortOption: DEFAULT_SORT_FIELD,
       sortOptions: SORTABLE_FIELDS,
+
+      selectedTypes: [],
+      typeOptions: ARTICLE_TYPE_OPTIONS.map((option) => ({ ...option, count: 0 })),
 
       selectedYears: [],
       yearOptions: [],
@@ -360,8 +390,11 @@ export default {
         this.cardData.length < this.totalDocumentsInIndex
       );
     },
+    showCardArticleType() {
+      return this.selectedTypes.length !== 1;
+    },
     activeFilterCount() {
-      return this.selectedYears.length + this.selectedTags.length;
+      return this.selectedTypes.length + this.selectedYears.length + this.selectedTags.length;
     },
     activeFilterGroups() {
       const groups = [];
@@ -371,6 +404,18 @@ export default {
           key: "query",
           label: "Search",
           tokens: [{ key: `q:${trimmedQuery}`, type: "query", value: trimmedQuery, label: `"${trimmedQuery}"` }],
+        });
+      }
+      if (this.selectedTypes.length > 0) {
+        groups.push({
+          key: "type",
+          label: "Type",
+          tokens: this.selectedTypes.map((type) => ({
+            key: `type:${type}`,
+            type: "type",
+            value: type,
+            label: ARTICLE_TYPE_LABELS[type] || type,
+          })),
         });
       }
       if (this.selectedYears.length > 0) {
@@ -420,6 +465,12 @@ export default {
       }
       this.handleImmediateSearch();
     },
+    selectedTypes(newValue, oldValue) {
+      if (this.isHydratingFromRoute || this.areArraysEqual(newValue, oldValue)) {
+        return;
+      }
+      this.handleImmediateSearch();
+    },
     selectedYears(newValue, oldValue) {
       if (this.isHydratingFromRoute || this.areArraysEqual(newValue, oldValue)) {
         return;
@@ -431,6 +482,17 @@ export default {
         return;
       }
       this.handleImmediateSearch();
+    },
+    "$route.query"(newQuery) {
+      if (this.isHydratingFromRoute) {
+        return;
+      }
+      const currentStateQuery = buildHubQueryFromState(this.getHubFilterState(), HUB_QUERY_DEFAULTS);
+      if (normalizeQueryForComparison(newQuery) === normalizeQueryForComparison(currentStateQuery)) {
+        return;
+      }
+      this.hydrateStateFromRoute();
+      this.performSearchRequest();
     },
     isFiltersOpen(isOpen) {
       this.setBodyScrollLock(isOpen);
@@ -455,6 +517,9 @@ export default {
   methods: {
     toggleSortingExpanded() {
       this.sortingExpanded = !this.sortingExpanded;
+    },
+    toggleTypeExpanded() {
+      this.typeExpanded = !this.typeExpanded;
     },
     toggleYearExpanded() {
       this.yearExpanded = !this.yearExpanded;
@@ -489,6 +554,9 @@ export default {
       this.sortOrder = order;
       this.handleImmediateSearch();
     },
+    clearAllTypes() {
+      this.selectedTypes = [];
+    },
     clearAllTags() {
       this.selectedTags = [];
     },
@@ -501,6 +569,10 @@ export default {
         this.handleImmediateSearch();
         return;
       }
+      if (token.type === "type") {
+        this.selectedTypes = this.selectedTypes.filter((type) => type !== token.value);
+        return;
+      }
       if (token.type === "year") {
         this.selectedYears = this.selectedYears.filter((year) => year !== token.value);
         return;
@@ -511,13 +583,14 @@ export default {
     },
     clearAllFilters() {
       const hadQuery = this.searchQuery.trim().length > 0;
-      const hadFilters = this.selectedYears.length > 0 || this.selectedTags.length > 0;
+      const hadFilters = this.selectedTypes.length > 0 || this.selectedYears.length > 0 || this.selectedTags.length > 0;
       if (!hadQuery && !hadFilters) {
         return;
       }
 
       this.isHydratingFromRoute = true;
       this.searchQuery = "";
+      this.selectedTypes = [];
       this.selectedYears = [];
       this.selectedTags = [];
       this.$nextTick(() => {
@@ -559,7 +632,7 @@ export default {
 
       const data = {
         query: this.searchQuery,
-        article_types: [this.articleType],
+        article_types: this.selectedTypes,
         sort_by: {
           field: this.sortOption || DEFAULT_SORT_FIELD,
           order: this.sortOrder,
@@ -579,10 +652,7 @@ export default {
         });
         const searchResponse = response.data;
         const hits = searchResponse?.hits || [];
-        const newCardData = getCardsDataFromDocumentHits({
-          hits,
-          articleType: this.articleType,
-        });
+        const newCardData = getCardsDataFromDocumentHits({ hits });
 
         if (isLoadMore) {
           this.cardData.push(...newCardData);
@@ -593,6 +663,7 @@ export default {
         this.totalDocumentsInIndex = searchResponse?.total_hits || 0;
         const facetDistribution = searchResponse?.facet_distribution || {};
 
+        this.updateTypeOptionsFromFacetDistribution(facetDistribution.type || {});
         this.updateTagsFromFacetDistribution(facetDistribution.tags || {});
         this.updateYearsFromFacetDistribution(facetDistribution.year || {});
         this.isSearchResponseEmpty = this.cardData.length === 0;
@@ -629,11 +700,22 @@ export default {
         }
       }
     },
+    getHubFilterState() {
+      return {
+        searchQuery: this.searchQuery,
+        selectedTypes: this.selectedTypes,
+        selectedYears: this.selectedYears,
+        selectedTags: this.selectedTags,
+        sortOption: this.sortOption,
+        sortOrder: this.sortOrder,
+      };
+    },
     hydrateStateFromRoute() {
       const state = readHubStateFromQuery(this.$route?.query || {}, HUB_QUERY_DEFAULTS);
       this.isHydratingFromRoute = true;
 
       this.searchQuery = state.searchQuery;
+      this.selectedTypes = state.selectedTypes;
       this.selectedYears = state.selectedYears;
       this.selectedTags = state.selectedTags;
       this.sortOption = state.sortOption;
@@ -647,15 +729,15 @@ export default {
       syncHubQueryWithRouter({
         router: this.$router,
         route: this.$route,
-        state: {
-          searchQuery: this.searchQuery,
-          selectedYears: this.selectedYears,
-          selectedTags: this.selectedTags,
-          sortOption: this.sortOption,
-          sortOrder: this.sortOrder,
-        },
+        state: this.getHubFilterState(),
         defaults: HUB_QUERY_DEFAULTS,
       });
+    },
+    updateTypeOptionsFromFacetDistribution(typeFacet) {
+      this.typeOptions = ARTICLE_TYPE_OPTIONS.map((option) => ({
+        ...option,
+        count: typeFacet[option.value] || 0,
+      }));
     },
     updateTagsFromFacetDistribution(tagsFacet) {
       const sortedTags = Object.entries(tagsFacet)

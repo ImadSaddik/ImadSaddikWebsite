@@ -8,21 +8,21 @@
         :cards-data="displayedBlogsCardData"
         :is-loading="isLoading"
         button-text="View all blogs"
-        path="blogs"
+        :path="`/articles?type=${ARTICLE_TYPES.BLOG}`"
       />
       <CardGroup
         title="Courses"
         :cards-data="coursesCardData"
         :is-loading="isLoading"
         button-text="View all courses"
-        path="courses"
+        :path="`/articles?type=${ARTICLE_TYPES.COURSE}`"
       />
       <CardGroup
         title="Universe"
         :cards-data="universeImagesCardData"
         :is-loading="isLoading"
         button-text="View all images"
-        path="astronomy"
+        :path="`/articles?type=${ARTICLE_TYPES.ASTRONOMY}`"
       />
 
       <AboutMeSection />
@@ -59,6 +59,7 @@ export default {
       coursesCardData: [],
       blogsCardData: [],
       universeImagesCardData: [],
+      ARTICLE_TYPES,
     };
   },
   computed: {

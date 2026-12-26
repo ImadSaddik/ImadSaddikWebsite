@@ -41,13 +41,16 @@ export function normalizeQueryForComparison(query = {}) {
  * @param {string} config.defaultSortOrder
  * @param {Set<string>} config.validSortFields
  * @param {Set<string>} config.validSortOrders
- * @returns {{ searchQuery: string, selectedYears: string[], selectedTags: string[], sortOption: string, sortOrder: string }}
+ * @param {Set<string>} [config.validArticleTypes]
+ * @returns {{ searchQuery: string, selectedTypes: string[], selectedYears: string[], selectedTags: string[], sortOption: string, sortOrder: string }}
  */
 export function readHubStateFromQuery(
   query = {},
-  { defaultSortField, defaultSortOrder, validSortFields, validSortOrders }
+  { defaultSortField, defaultSortOrder, validSortFields, validSortOrders, validArticleTypes }
 ) {
   const searchQuery = typeof query.q === "string" ? query.q : "";
+  const rawTypes = parseQueryList(query.type);
+  const selectedTypes = validArticleTypes ? rawTypes.filter((type) => validArticleTypes.has(type)) : rawTypes;
   const selectedYears = parseQueryList(query.year).filter((year) => YEAR_PATTERN.test(year));
 
   const tagsFromQuery = parseQueryList(query.tags);
@@ -62,6 +65,7 @@ export function readHubStateFromQuery(
 
   return {
     searchQuery,
+    selectedTypes,
     selectedYears,
     selectedTags,
     sortOption,
@@ -74,6 +78,7 @@ export function readHubStateFromQuery(
  *
  * @param {Object} state
  * @param {string} state.searchQuery
+ * @param {string[]} [state.selectedTypes]
  * @param {string[]} state.selectedYears
  * @param {string[]} state.selectedTags
  * @param {string} state.sortOption
@@ -88,6 +93,9 @@ export function buildHubQueryFromState(state, { defaultSortField, defaultSortOrd
   const trimmedSearch = state.searchQuery.trim();
   if (trimmedSearch) {
     query.q = trimmedSearch;
+  }
+  if (Array.isArray(state.selectedTypes) && state.selectedTypes.length > 0) {
+    query.type = state.selectedTypes.join(",");
   }
   if (state.selectedYears.length > 0) {
     query.year = state.selectedYears.join(",");

@@ -3,7 +3,7 @@
 </template>
 
 <script>
-import { DIRECTORY_MAPPING } from "@/constants";
+import { ROUTES } from "@/constants";
 
 export default {
   name: "BaseTag",
@@ -14,19 +14,16 @@ export default {
     },
     articleType: {
       type: String,
-      required: true,
+      required: false,
+      default: "",
     },
   },
   methods: {
     handleClick() {
-      const routeName = DIRECTORY_MAPPING[this.articleType];
-
-      if (routeName) {
-        this.$router.push({
-          name: routeName,
-          query: { selectedTag: this.name },
-        });
-      }
+      this.$router.push({
+        name: ROUTES.ARTICLES_HUB.name,
+        query: { tags: this.name },
+      });
     },
   },
 };
