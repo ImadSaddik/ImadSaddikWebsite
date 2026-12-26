@@ -237,6 +237,7 @@
             :claps-count="card.clapsCount"
             :show-article-type="showCardArticleType"
             :loading="getCardLoadingMode(idx)"
+            :fetchpriority="idx === 0 ? 'high' : 'auto'"
           />
         </div>
 

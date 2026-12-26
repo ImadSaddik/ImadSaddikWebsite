@@ -39,6 +39,7 @@
           :read-count="featuredArticle.readCount"
           :claps-count="featuredArticle.clapsCount"
           loading="eager"
+          fetchpriority="high"
         />
       </div>
 

@@ -1,7 +1,7 @@
 <template>
   <RouterLink :to="articleRoute" class="card-container">
     <div class="image-wrapper">
-      <img :src="imageSrc" :alt="altText" :loading="loading" />
+      <img :src="imageSrc" :alt="altText" :loading="loading" :fetchpriority="fetchpriority" :decoding="decoding" />
     </div>
     <div class="card-body">
       <h3 class="card-title">{{ title }}</h3>
@@ -83,6 +83,11 @@ export default {
       default: "lazy",
       validator: (value) => ["lazy", "eager"].includes(value),
     },
+    fetchpriority: {
+      type: String,
+      default: "auto",
+      validator: (value) => ["high", "low", "auto"].includes(value),
+    },
     showArticleType: {
       type: Boolean,
       default: false,
@@ -103,6 +108,9 @@ export default {
     },
     canShowDotSeparator() {
       return this.viewCount || this.readCount || this.clapsCount;
+    },
+    decoding() {
+      return this.loading === "eager" ? "sync" : "async";
     },
   },
   methods: {},

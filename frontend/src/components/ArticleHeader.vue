@@ -6,7 +6,14 @@
       <BaseTag v-for="tag in articleTags" :key="tag" :name="tag" :article-type="articleType" />
     </div>
 
-    <img class="article-header-cover-image" :src="coverImage" alt="" />
+    <img
+      class="article-header-cover-image"
+      :src="coverImage"
+      alt=""
+      loading="eager"
+      fetchpriority="high"
+      decoding="sync"
+    />
     <div class="article-header-meta-row">
       <p class="article-header-meta-info">{{ creationDate }} - {{ readingTime }} min read</p>
       <div class="article-header-share-buttons">

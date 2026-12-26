@@ -1,7 +1,14 @@
 <template>
   <section class="image-with-caption-container">
     <figure>
-      <img :src="imageSrc" :alt="imageAlt" :loading="loading" @click="handleImageClick" />
+      <img
+        :src="imageSrc"
+        :alt="imageAlt"
+        :loading="loading"
+        :fetchpriority="fetchpriority"
+        :decoding="decoding"
+        @click="handleImageClick"
+      />
       <figcaption class="image-caption">
         <slot></slot>
       </figcaption>
@@ -26,6 +33,16 @@ export default {
       type: String,
       default: "lazy",
       validator: (value) => ["lazy", "eager"].includes(value),
+    },
+    fetchpriority: {
+      type: String,
+      default: "auto",
+      validator: (value) => ["high", "low", "auto"].includes(value),
+    },
+  },
+  computed: {
+    decoding() {
+      return this.loading === "eager" ? "sync" : "async";
     },
   },
   methods: {
