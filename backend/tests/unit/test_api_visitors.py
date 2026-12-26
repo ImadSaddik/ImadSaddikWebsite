@@ -31,7 +31,7 @@ def test_track_visitor_invalid_page_type(client):
 
     data = response.json()
     assert response.status_code == 422
-    assert "Input should be 'HOME', 'BLOGS', 'COURSES'" in data["detail"][0]["msg"]
+    assert "Input should be 'HOME', 'ARTICLES', 'BLOGS', 'COURSES'" in data["detail"][0]["msg"]
 
 
 def test_track_visitor_injection_attempt(client):

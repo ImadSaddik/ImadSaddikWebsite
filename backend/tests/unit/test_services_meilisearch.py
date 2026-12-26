@@ -13,13 +13,13 @@ def test_get_filter_conditions():
     service = MeilisearchService()
 
     article_type = ArticleType.BLOG_POST
-    request = SearchRequest(article_type=article_type)
+    request = SearchRequest(article_types=[article_type])
     assert service.get_filter_conditions(request) == f"type = '{article_type.value}'"
 
-    request = SearchRequest(article_type=article_type, filters=SearchFilters(years=["2023"]))
+    request = SearchRequest(article_types=[article_type], filters=SearchFilters(years=["2023"]))
     assert service.get_filter_conditions(request) == f"type = '{article_type.value}' AND year IN ['2023']"
 
-    request = SearchRequest(article_type=article_type, filters=SearchFilters(tags=["tag1", "tag2"]))
+    request = SearchRequest(article_types=[article_type], filters=SearchFilters(tags=["tag1", "tag2"]))
     assert service.get_filter_conditions(request) == f"type = '{article_type.value}' AND tags IN ['tag1', 'tag2']"
 
     # Multi-select article_types
@@ -30,30 +30,33 @@ def test_get_filter_conditions():
     request = SearchRequest(article_types=[ArticleType.ASTRONOMY_POST, ArticleType.ASTRONOMY_POST])
     assert service.get_filter_conditions(request) == "type = 'astronomy-post'"
 
-    # Explicit empty article_types overrides legacy article_type and removes the type filter
-    request = SearchRequest(article_type=ArticleType.BLOG_POST, article_types=[])
+    # Empty article_types removes the type filter
+    request = SearchRequest(article_types=[])
     assert service.get_filter_conditions(request) == ""
 
     # No type filter specified at all
     request = SearchRequest(filters=SearchFilters(years=["2025"]))
     assert service.get_filter_conditions(request) == "year IN ['2025']"
 
-    # Disjunctive facet helper omits type filter while keeping other filters
+    # Disjunctive facet helper omits only the excluded facet dimension
     request = SearchRequest(
         article_types=[ArticleType.BLOG_POST],
         filters=SearchFilters(years=["2025"], tags=["linux"]),
     )
-    assert service.get_filter_conditions(request, include_type_filter=False) == "year IN ['2025'] AND tags IN ['linux']"
+    assert service.get_filter_conditions(request, exclude_facet="type") == "year IN ['2025'] AND tags IN ['linux']"
+    assert service.get_filter_conditions(request, exclude_facet="year") == "type = 'blog-post' AND tags IN ['linux']"
+    assert service.get_filter_conditions(request, exclude_facet="tags") == "type = 'blog-post' AND year IN ['2025']"
 
 
 def test_get_sorting_criteria():
     service = MeilisearchService()
 
-    request = SearchRequest(article_type=ArticleType.BLOG_POST)
+    request = SearchRequest(article_types=[ArticleType.BLOG_POST])
     assert service.get_sorting_criteria(request) == [f"creation_date:{SortOrder.DESC.value}"]
 
     request = SearchRequest(
-        article_type=ArticleType.BLOG_POST, sort_by=SearchSortBy(field=SortableField.POPULARITY, order=SortOrder.ASC)
+        article_types=[ArticleType.BLOG_POST],
+        sort_by=SearchSortBy(field=SortableField.POPULARITY, order=SortOrder.ASC),
     )
     assert service.get_sorting_criteria(request) == [f"view_count:{SortOrder.ASC.value}"]
 
@@ -71,34 +74,56 @@ async def test_search(mock_client_class):
     main_results = MagicMock()
     main_results.hits = []
     main_results.estimated_total_hits = 0
-    main_results.facet_distribution = {"tags": {"linux": 2}, "year": {"2025": 2}, "type": {"blog-post": 2}}
+    main_results.facet_distribution = {
+        "tags": {"linux": 2},
+        "year": {"2025": 2},
+        "type": {"course-post": 2},
+    }
     main_results.processing_time_ms = 1
 
-    disjunctive_results = MagicMock()
-    disjunctive_results.facet_distribution = {"type": {"blog-post": 2, "course-post": 1, "astronomy-post": 3}}
+    type_results = MagicMock()
+    type_results.facet_distribution = {"type": {"blog-post": 5, "course-post": 2, "astronomy-post": 1}}
 
-    mock_index.search = AsyncMock(side_effect=[main_results, disjunctive_results])
+    year_results = MagicMock()
+    year_results.facet_distribution = {"year": {"2025": 4, "2026": 2}}
 
-    article_type = ArticleType.BLOG_POST
-    request = SearchRequest(article_type=article_type, query="test", filters=SearchFilters(tags=["linux"]))
+    tags_results = MagicMock()
+    tags_results.facet_distribution = {"tags": {"linux": 2, "python": 3}}
+
+    mock_index.search = AsyncMock(side_effect=[main_results, type_results, year_results, tags_results])
+
+    request = SearchRequest(
+        article_types=[ArticleType.COURSE_POST],
+        query="test",
+        filters=SearchFilters(years=["2025"], tags=["linux"]),
+    )
     response = await service.search(request)
 
     assert response.total_hits == 0
-    assert response.facet_distribution.tags == {"linux": 2}
-    assert response.facet_distribution.year == {"2025": 2}
-    assert response.facet_distribution.type == {"blog-post": 2, "course-post": 1, "astronomy-post": 3}
+    assert response.facet_distribution.type == {"blog-post": 5, "course-post": 2, "astronomy-post": 1}
+    assert response.facet_distribution.year == {"2025": 4, "2026": 2}
+    assert response.facet_distribution.tags == {"linux": 2, "python": 3}
 
-    assert mock_index.search.call_count == 2
+    assert mock_index.search.call_count == 4
     main_call = mock_index.search.call_args_list[0].kwargs
     assert main_call["query"] == "test"
-    assert main_call["filter"] == f"type = '{article_type.value}' AND tags IN ['linux']"
+    assert main_call["filter"] == "type = 'course-post' AND year IN ['2025'] AND tags IN ['linux']"
     assert main_call["facets"] == ["tags", "year", "type"]
 
-    facet_call = mock_index.search.call_args_list[1].kwargs
-    assert facet_call["query"] == "test"
-    assert facet_call["filter"] == "tags IN ['linux']"
-    assert facet_call["facets"] == ["type"]
-    assert facet_call["limit"] == 0
+    type_call = mock_index.search.call_args_list[1].kwargs
+    assert type_call["filter"] == "year IN ['2025'] AND tags IN ['linux']"
+    assert type_call["facets"] == ["type"]
+    assert type_call["limit"] == 0
+
+    year_call = mock_index.search.call_args_list[2].kwargs
+    assert year_call["filter"] == "type = 'course-post' AND tags IN ['linux']"
+    assert year_call["facets"] == ["year"]
+    assert year_call["limit"] == 0
+
+    tags_call = mock_index.search.call_args_list[3].kwargs
+    assert tags_call["filter"] == "type = 'course-post' AND year IN ['2025']"
+    assert tags_call["facets"] == ["tags"]
+    assert tags_call["limit"] == 0
 
 
 @patch("services.meilisearch.AsyncClient")

@@ -9,7 +9,7 @@ from tests.integration.conftest import IntegrationMeilisearchService
 class TestSearch:
     @pytest.mark.asyncio
     async def test_search_returns_results(self, meilisearch_service: IntegrationMeilisearchService) -> None:
-        request = SearchRequest(article_type=ArticleType.BLOG_POST, query="", size=10)
+        request = SearchRequest(article_types=[ArticleType.BLOG_POST], query="", size=10)
         response = await meilisearch_service.search(request)
 
         assert response is not None
@@ -18,7 +18,7 @@ class TestSearch:
 
     @pytest.mark.asyncio
     async def test_search_with_query(self, meilisearch_service: IntegrationMeilisearchService) -> None:
-        request = SearchRequest(article_type=ArticleType.BLOG_POST, query="Elasticsearch", size=10)
+        request = SearchRequest(article_types=[ArticleType.BLOG_POST], query="Elasticsearch", size=10)
         response = await meilisearch_service.search(request)
 
         assert response is not None
@@ -26,7 +26,7 @@ class TestSearch:
 
     @pytest.mark.asyncio
     async def test_search_returns_facets(self, meilisearch_service: IntegrationMeilisearchService) -> None:
-        request = SearchRequest(article_type=ArticleType.BLOG_POST, query="Elasticsearch", size=10)
+        request = SearchRequest(article_types=[ArticleType.BLOG_POST], query="Elasticsearch", size=10)
         response = await meilisearch_service.search(request)
 
         assert response.facet_distribution is not None
