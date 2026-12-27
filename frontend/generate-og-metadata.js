@@ -11,9 +11,9 @@ const __dirname = dirname(__filename);
 
 const HOSTNAME = "https://imadsaddik.com";
 const SITE_AUTHOR = "Imad Saddik";
-const DEFAULT_OG_IMAGE = `${HOSTNAME}/og-image.png`;
+const DEFAULT_OG_IMAGE = `${HOSTNAME}/og-image.png?v=2`;
 const OG_IMAGE_WIDTH = 1200;
-const OG_IMAGE_HEIGHT = 675;
+const DEFAULT_OG_IMAGE_HEIGHT = 630;
 
 const CONTENT_FILE = "content.md";
 const COVER_SVG_FILE = "coverImage.svg";
@@ -24,7 +24,8 @@ const STATIC_PAGES = [
   {
     routePath: ROUTES.ARTICLES_HUB.path,
     title: "Articles by Imad Saddik",
-    description: "Browse blog posts, courses, and astronomy tutorials by Imad Saddik.",
+    description:
+      "Browse hands-on blog posts, full courses, and astronomy tutorials on software engineering, Linux, local AI, and the night sky.",
   },
   {
     routePath: ROUTES.ABOUT_ME.path,
@@ -79,7 +80,7 @@ function processStaticPages(templateHtml, distDir) {
       ogType: "website",
       imageUrl: DEFAULT_OG_IMAGE,
       imageWidth: OG_IMAGE_WIDTH,
-      imageHeight: OG_IMAGE_HEIGHT,
+      imageHeight: DEFAULT_OG_IMAGE_HEIGHT,
     });
 
     writeFileSync(join(targetDir, INDEX_HTML_FILE), htmlContent, "utf-8");
@@ -148,7 +149,7 @@ function renderCoverSvgToPng(sourceSvgPath, destinationPngPath, targetImageUrl) 
   const fallback = {
     url: DEFAULT_OG_IMAGE,
     width: OG_IMAGE_WIDTH,
-    height: OG_IMAGE_HEIGHT,
+    height: DEFAULT_OG_IMAGE_HEIGHT,
   };
 
   if (!existsSync(sourceSvgPath)) {
